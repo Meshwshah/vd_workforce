@@ -35,7 +35,6 @@ export const usersRelations = relations(users, ({ one }) => ({
 
 export const clientCompaniesRelations = relations(clientCompanies, ({ many }) => ({
   users: many(users),
-  employees: many(employees),
 }));
 
 export const candidatesRelations = relations(candidates, ({ one }) => ({
@@ -46,10 +45,6 @@ export const candidatesRelations = relations(candidates, ({ one }) => ({
 }));
 
 export const employeesRelations = relations(employees, ({ one }) => ({
-  clientCompany: one(clientCompanies, {
-    fields: [employees.clientCompanyId],
-    references: [clientCompanies.id],
-  }),
   candidate: one(candidates, {
     fields: [employees.candidateId],
     references: [candidates.id],

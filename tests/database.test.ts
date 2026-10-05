@@ -11,25 +11,30 @@ describe("Database Migration, Schema, Constraints & Relationships Suite", () => 
     db = new DatabaseSync(":memory:");
     db.exec("PRAGMA foreign_keys = ON;");
 
-    // Load the official Day 1 migration SQL file
-    const migrationPath = path.resolve(
+    // Load and execute all Day 1 migration SQL files in sequence
+    const migrationsDir = path.resolve(
       __dirname,
-      "../packages/database/drizzle/migrations/0000_loving_unus.sql"
+      "../packages/database/drizzle/migrations"
     );
-    const sqlContent = fs.readFileSync(migrationPath, "utf-8");
+    const migrationFiles = fs
+      .readdirSync(migrationsDir)
+      .filter((file) => file.endsWith(".sql"))
+      .sort();
 
-    // Split statements by Drizzle statement-breakpoint
-    const statements = sqlContent
-      .split("--> statement-breakpoint")
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0);
+    for (const file of migrationFiles) {
+      const sqlContent = fs.readFileSync(path.join(migrationsDir, file), "utf-8");
+      const statements = sqlContent
+        .split("--> statement-breakpoint")
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
 
-    for (const stmt of statements) {
-      db.exec(stmt);
+      for (const stmt of statements) {
+        db.exec(stmt);
+      }
     }
   });
 
-  it("1. Successfully executes Day 1 migration on clean database and creates all 6 tables", () => {
+  it("1. Successfully executes Day 1 migrations on clean database and creates all 6 tables", () => {
     const tablesQuery = db.prepare(
       "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name;"
     );
@@ -77,7 +82,7 @@ describe("Database Migration, Schema, Constraints & Relationships Suite", () => 
     }).toThrow();
   });
 
-  it("4. Verifies client-user relationship and client data isolation capability", () => {
+  it("4. Verifies client-user relationship and client portal data isolation capability", () => {
     const insertRole = db.prepare("INSERT INTO roles (id, name) VALUES (?, ?)");
     insertRole.run("role-client", "CLIENT");
 
@@ -102,19 +107,19 @@ describe("Database Migration, Schema, Constraints & Relationships Suite", () => 
     expect(alphaUsers[0]?.email).toBe("manager@alpha.com");
   });
 
-  it("5. Verifies employee-client relationship and employee code uniqueness", () => {
-    const insertClient = db.prepare(
-      "INSERT INTO client_companies (id, company_name) VALUES (?, ?)"
+  it("5. Verifies employee master creation, candidate link, and employee code uniqueness", () => {
+    const insertCand = db.prepare(
+      "INSERT INTO candidates (id, full_name, phone, trade, status) VALUES (?, ?, ?, ?, ?)"
     );
-    insertClient.run("client-01", "Delta Corp");
+    insertCand.run("cand-01", "Vikram Singh", "9876543210", "Electrician", "SELECTED");
 
     const insertEmp = db.prepare(
-      "INSERT INTO employees (id, employee_code, client_company_id, full_name, phone, trade, employment_status) VALUES (?, ?, ?, ?, ?, ?, ?)"
+      "INSERT INTO employees (id, employee_code, candidate_id, full_name, phone, trade, employment_status) VALUES (?, ?, ?, ?, ?, ?, ?)"
     );
     insertEmp.run(
       "emp-001",
       "VD-2026-0001",
-      "client-01",
+      "cand-01",
       "Vikram Singh",
       "9876543210",
       "Electrician",
@@ -126,7 +131,7 @@ describe("Database Migration, Schema, Constraints & Relationships Suite", () => 
       insertEmp.run(
         "emp-002",
         "VD-2026-0001",
-        "client-01",
+        null,
         "Another Worker",
         "9876543211",
         "Electrician",
@@ -134,15 +139,15 @@ describe("Database Migration, Schema, Constraints & Relationships Suite", () => 
       );
     }).toThrow();
 
-    // Invalid client_company_id foreign key constraint must fail
+    // Re-linking same candidate_id must fail due to unique candidate_id index
     expect(() => {
       insertEmp.run(
         "emp-003",
         "VD-2026-0002",
-        "invalid-client-id",
-        "Worker 3",
+        "cand-01",
+        "Duplicate Candidate Worker",
         "9876543212",
-        "Welder",
+        "Electrician",
         "ACTIVE"
       );
     }).toThrow();
@@ -256,7 +261,6 @@ describe("Database Migration, Schema, Constraints & Relationships Suite", () => 
     expect(indexes).toContain("idx_candidates_trade");
     expect(indexes).toContain("idx_candidates_phone");
     expect(indexes).toContain("idx_employees_code_unique");
-    expect(indexes).toContain("idx_employees_client_company_id");
     expect(indexes).toContain("idx_employees_status");
     expect(indexes).toContain("idx_documents_r2_key_unique");
     expect(indexes).toContain("idx_documents_owner");
@@ -264,7 +268,6 @@ describe("Database Migration, Schema, Constraints & Relationships Suite", () => 
   });
 
   it("10. Verifies sensitive-field handling assumptions using synthetic data", () => {
-    // Sensitive data must never be saved as unmasked plain values in non-sensitive fields
     const insertEmp = db.prepare(
       "INSERT INTO employees (id, employee_code, full_name, phone, trade, aadhaar_reference, pan_reference, bank_account_number) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
     );

@@ -1,6 +1,6 @@
 # VD Workforce - Database Design (Day 1 Foundation)
 
-> **Document ID**: `DB-DESIGN-DAY1-V1.0`  
+> **Document ID**: `DB-DESIGN-DAY1-V1.1`  
 > **Database Engine**: Cloudflare D1 (SQLite-compatible edge database)  
 > **ORM Layer**: Drizzle ORM  
 > **Scope**: Day 1 Entities ONLY (`roles`, `users`, `client_companies`, `candidates`, `employees`, `documents`)
@@ -17,7 +17,7 @@ The Day 1 database foundation models the 6 foundational entities of the VD Workf
 | 2 | `users` | Account identity, login credentials & portal bindings | `id` (UUID) | `role_id` -> `roles`, `client_company_id` -> `client_companies`, `employee_id` -> `employees` | `email` (unique), `phone` (unique), `role_id`, `client_company_id`, `employee_id`, `status` |
 | 3 | `client_companies` | VD Workforce client corporate accounts & legal entities | `id` (UUID) | None | `status`, `pan` |
 | 4 | `candidates` | Talent recruitment bank & candidate tracking | `id` (UUID) | None | `status`, `trade`, `phone` |
-| 5 | `employees` | Central worker master record | `id` (UUID) | `client_company_id` -> `client_companies`, `candidate_id` -> `candidates` | `employee_code` (unique), `candidate_id` (unique), `client_company_id`, `trade`, `employment_status`, `phone` |
+| 5 | `employees` | Central worker master record (Permanent worker identity at VD Workforce) | `id` (UUID) | `candidate_id` -> `candidates` | `employee_code` (unique), `candidate_id` (unique), `trade`, `employment_status`, `phone` |
 | 6 | `documents` | Metadata vault for private files stored in Cloudflare R2 | `id` (UUID) | `created_by_user_id` -> `users` | `r2_object_key` (unique), `(owner_type, owner_id)`, `document_type`, `upload_status` |
 
 ---
@@ -36,7 +36,7 @@ Defines the authorized roles recognized by the system.
 Handles platform authentication and account identity. Authentication identity is deliberately decoupled from worker and client business profiles.
 - `id` (`text`, PK, NOT NULL): Stable UUID v4 identifier.
 - `role_id` (`text`, FK -> `roles.id`, NOT NULL): Role binding. `ON DELETE RESTRICT`.
-- `client_company_id` (`text`, FK -> `client_companies.id`, NULL): Populated when `role === 'CLIENT'`. Enforces client isolation. `ON DELETE RESTRICT`.
+- `client_company_id` (`text`, FK -> `client_companies.id`, NULL): Populated when `role === 'CLIENT'`. Enforces server-side client isolation. `ON DELETE RESTRICT`.
 - `institute_id` (`text`, NULL): Populated for partner colleges/ITIs (Phase 3 / Day 53).
 - `employee_id` (`text`, FK -> `employees.id`, UNIQUE, NULL): Populated for workers. `ON DELETE RESTRICT`.
 - `email` (`text`, UNIQUE, NULL): Login identifier for web portal staff and clients.
@@ -78,10 +78,9 @@ Talent bank records created during recruitment. Separate from `employees` becaus
 - `updated_at` (`text`, NOT NULL): ISO-8601 update timestamp.
 
 ### E. `employees` Table
-The central Employee Master. Authoritative single source of truth for worker identity across multiple tenures.
+The central Employee Master. Authoritative single source of truth for worker identity across multiple client tenures.
 - `id` (`text`, PK, NOT NULL): Stable UUID v4 identifier.
 - `employee_code` (`text`, UNIQUE, NOT NULL): Unique corporate employee code (e.g., `VD-EMP-2026-0001`).
-- `client_company_id` (`text`, FK -> `client_companies.id`, NULL): Current client company placement. `ON DELETE RESTRICT`.
 - `candidate_id` (`text`, FK -> `candidates.id`, UNIQUE, NULL): The candidate record from which this employee was promoted. `ON DELETE SET NULL`.
 - `full_name` (`text`, NOT NULL): Worker's full legal name.
 - `phone` (`text`, NOT NULL): Worker's mobile number.
@@ -102,6 +101,8 @@ The central Employee Master. Authoritative single source of truth for worker ide
 - `employment_status` (`text`, NOT NULL, DEFAULT `'ACTIVE'`): `'ACTIVE'`, `'PROBATION'`, `'NOTICE_PERIOD'`, `'SUSPENDED'`, `'RESIGNED'`, `'TERMINATED'`.
 - `created_at` (`text`, NOT NULL): ISO-8601 creation timestamp.
 - `updated_at` (`text`, NOT NULL): ISO-8601 update timestamp.
+
+*(Architectural Decision Note)*: The `client_company_id` column was removed from `employees` during the Day 1 architecture review. In the VD Workforce business model, workers are employed by VD Workforce and assigned to client companies via the `deployments` entity (scheduled for Day 2). Embedding a direct `client_company_id` on Employee Master contradicted the requirement for "Full history across all clients" and would have created dual sources of truth once `deployments` is added.
 
 ### F. `documents` Table
 Stores metadata for files uploaded into private Cloudflare R2 object storage.
@@ -133,9 +134,7 @@ Stores metadata for files uploaded into private Cloudflare R2 object storage.
 +-------------------+           |
 | client_companies  | 1       * |
 +-------------------+-----------+
-        | 1
-        |
-        | * (optional)
+
 +---------------+           +---------------+
 |   employees   | 1       1 |  candidates   |
 +---------------+-----------+---------------+
@@ -148,13 +147,11 @@ Stores metadata for files uploaded into private Cloudflare R2 object storage.
 ```
 
 1. **Role -> Users (`1 : N`)**: Every user belongs to exactly one role.
-2. **Client Company -> Users (`1 : N`)**: A client company can have multiple portal logins.
-3. **Client Company -> Employees (`1 : N`)**: Multiple employees can be deployed to a client company.
-4. **Candidate -> Employee (`1 : 1`)**: When an onboarded candidate is promoted, a single employee record is linked to that candidate.
-5. **Polymorphic Documents (`1 : N`)**:
-   - `candidates` -> `documents` where `owner_type = 'CANDIDATE'` and `owner_id = candidates.id`.
-   - `employees` -> `documents` where `owner_type = 'EMPLOYEE'` and `owner_id = employees.id`.
-   - `client_companies` -> `documents` where `owner_type = 'CLIENT'` and `owner_id = client_companies.id`.
+2. **Client Company -> Users (`1 : N`)**: A client company has portal logins via `users.client_company_id`.
+3. **Candidate -> Employee (`1 : 1`)**: Promoted candidate converts into exactly one employee record (`candidate_id UNIQUE`).
+4. **User -> Employee (`1 : 1`)**: Authenticated mobile worker account linked via `users.employee_id UNIQUE`.
+5. **Polymorphic Documents (`1 : N`)**: Documents belong polymorphically to `candidates`, `employees`, `client_companies`, or `institutes`.
+6. **Future Client <-> Employee Bridge**: Provided by `deployments` on Day 2 (`deployments.employee_id` and `deployments.client_company_id`).
 
 ---
 
@@ -173,24 +170,10 @@ Stores metadata for files uploaded into private Cloudflare R2 object storage.
    - `idx_candidates_phone`: Enables instant duplicate candidate detection during intake.
 4. **`employees` Indexes**:
    - `idx_employees_code_unique`: Guarantees unique employee identification codes across the organization.
-   - `idx_employees_client_company_id`: Critical for client data isolation—accelerates client worker listings.
    - `idx_employees_trade`: Accelerates deployment planning by skill.
    - `idx_employees_status`: Filters currently active workers for attendance and payroll generation.
+   - `idx_employees_phone`: Fast worker lookup by mobile number.
 5. **`documents` Indexes**:
    - `idx_documents_owner` (`owner_type`, `owner_id`): Composite index accelerating retrieval of all documents for a given candidate or employee.
    - `idx_documents_r2_key_unique`: Prevents object collision in Cloudflare R2 bucket.
-   - `idx_documents_type`: Accelerates verification checklist lookups (e.g. checking whether Aadhaar document exists).
-
----
-
-## 5. Security & Isolation Safeguards
-
-1. **Sensitive Fields**:
-   - `aadhaar_reference`, `pan_reference`, `bank_account_number`: Stored as tokenized/encrypted ciphertext references.
-   - Raw statutory numbers are never exposed in generic list endpoints.
-2. **Document Privacy**:
-   - Zero public URLs in R2.
-   - Document downloads must validate ownership (`owner_id`) and role permission in Cloudflare Workers before issuing time-limited presigned URLs.
-3. **Future Extension Points**:
-   - Day 2 tables (`deployments`, `shifts`, `sites`, `attendance_punches`, `leave_records`) will foreign-key link to `employees.id` and `client_companies.id`.
-   - Day 3 tables (`audit_logs`) will track state changes across all Day 1 entities.
+   - `idx_documents_type`: Accelerates verification checklist lookups.

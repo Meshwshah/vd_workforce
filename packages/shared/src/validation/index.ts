@@ -67,7 +67,6 @@ export const CandidateCreateSchema = z.object({
 export const EmployeeMasterCreateSchema = z.object({
   id: z.string().uuid().optional(),
   employeeCode: z.string().min(3).max(50),
-  clientCompanyId: z.string().uuid().nullable().optional(),
   candidateId: z.string().uuid().nullable().optional(),
   fullName: z.string().min(2).max(100),
   phone: z.string().regex(INDIAN_MOBILE_REGEX, "Invalid mobile number"),
