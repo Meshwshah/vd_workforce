@@ -1,0 +1,51 @@
+# ==============================================================================
+# Cloudflare Worker Configuration - VD Workforce Backend API
+# Architecture: Cloudflare-First / Cloudflare-Only
+# ==============================================================================
+
+name = "vd-workforce-api"
+main = "src/index.ts"
+compatibility_date = "2024-09-23"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ENVIRONMENT = "development"
+API_VERSION = "v1"
+
+# Development D1 Database Binding
+# In local development (`wrangler dev`), Wrangler creates and uses an isolated local SQLite database.
+[[d1_databases]]
+binding = "DB"
+database_name = "vd-workforce-d1-dev"
+database_id = "local-d1-dev-database-id" # Local placeholder; real Cloudflare ID generated via `wrangler d1 create`
+
+# Development R2 Bucket Binding
+[[r2_buckets]]
+binding = "DOCUMENTS"
+bucket_name = "vd-workforce-documents-dev"
+
+# ==============================================================================
+# STAGING ENVIRONMENT CONFIGURATION
+# ==============================================================================
+[env.staging]
+name = "vd-workforce-api-staging"
+
+[env.staging.vars]
+ENVIRONMENT = "staging"
+API_VERSION = "v1"
+
+# Staging D1 Database Binding
+# Requires Cloudflare Account Interaction:
+# Execute: `pnpm --filter @vd/api wrangler d1 create vd-workforce-d1-staging`
+# and paste the resulting database_id below before running remote staging deployment.
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "vd-workforce-d1-staging"
+database_id = "REQUIRES_CLOUDFLARE_ACCOUNT_SETUP_D1_STAGING_UUID"
+
+# Staging R2 Bucket Binding
+# Requires Cloudflare Account Interaction:
+# Execute: `pnpm --filter @vd/api wrangler r2 bucket create vd-workforce-documents-staging`
+[[env.staging.r2_buckets]]
+binding = "DOCUMENTS"
+bucket_name = "vd-workforce-documents-staging"
