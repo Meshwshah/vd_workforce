@@ -52,13 +52,13 @@
 
 ### Access Scope Matrix
 
-| Entity | `OPS` Role | `CLIENT` Role | `INSTITUTE` Role | `EMPLOYEE` Role |
-| :--- | :--- | :--- | :--- | :--- |
-| **Users** | Full CRUD | Manage own client users only | Manage own institute staff | View own profile |
-| **Client Companies** | Full CRUD | Read own company profile only | None | None |
-| **Candidates** | Full CRUD | None | Read/write own registered students | None |
-| **Employee Master** | Full CRUD | Read-only for workers deployed to their company | None | View own profile only (masked PII) |
-| **Documents** | Access based on permission & audit logged | View own contracts & invoices | View own drive documents | View own uploaded KYC documents |
+| Entity               | `OPS` Role                                | `CLIENT` Role                                   | `INSTITUTE` Role                   | `EMPLOYEE` Role                    |
+| :------------------- | :---------------------------------------- | :---------------------------------------------- | :--------------------------------- | :--------------------------------- |
+| **Users**            | Full CRUD                                 | Manage own client users only                    | Manage own institute staff         | View own profile                   |
+| **Client Companies** | Full CRUD                                 | Read own company profile only                   | None                               | None                               |
+| **Candidates**       | Full CRUD                                 | None                                            | Read/write own registered students | None                               |
+| **Employee Master**  | Full CRUD                                 | Read-only for workers deployed to their company | None                               | View own profile only (masked PII) |
+| **Documents**        | Access based on permission & audit logged | View own contracts & invoices                   | View own drive documents           | View own uploaded KYC documents    |
 
 ---
 
@@ -71,15 +71,20 @@ export interface AuthContext {
   userId: string;
   role: "OPS" | "CLIENT" | "INSTITUTE" | "EMPLOYEE";
   clientCompanyId?: string; // Required if role === 'CLIENT'
-  instituteId?: string;     // Required if role === 'INSTITUTE'
-  employeeId?: string;      // Required if role === 'EMPLOYEE'
+  instituteId?: string; // Required if role === 'INSTITUTE'
+  employeeId?: string; // Required if role === 'EMPLOYEE'
 }
 ```
 
 ### Query Scoping Rules:
+
 ```typescript
 // Example: Client retrieving an employee
-export async function getEmployeeForClient(db: D1Database, auth: AuthContext, employeeId: string) {
+export async function getEmployeeForClient(
+  db: D1Database,
+  auth: AuthContext,
+  employeeId: string,
+) {
   if (auth.role !== "CLIENT" && auth.role !== "OPS") {
     throw new ForbiddenError("Insufficient permissions");
   }
@@ -87,11 +92,13 @@ export async function getEmployeeForClient(db: D1Database, auth: AuthContext, em
   if (auth.role === "CLIENT") {
     // HARD SERVER-SIDE SCOPING: Client ID condition CANNOT be bypassed
     const employee = await db
-      .prepare(`
+      .prepare(
+        `
         SELECT id, employee_code, full_name, trade, employment_status
         FROM employees
         WHERE id = ? AND client_company_id = ?
-      `)
+      `,
+      )
       .bind(employeeId, auth.clientCompanyId)
       .first();
 
@@ -115,6 +122,7 @@ export async function getEmployeeForClient(db: D1Database, auth: AuthContext, em
 
 Private documents stored in Cloudflare R2 are never served via public bucket URLs.
 All downloads follow this strict flow:
+
 1. Client requests document download via `GET /api/v1/documents/:id/download`.
 2. API inspects document metadata in D1 (`owner_type`, `owner_id`).
 3. Authorization check:

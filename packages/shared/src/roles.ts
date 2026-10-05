@@ -3,10 +3,10 @@
  * Based on approved Project Overview Report & Project Timeline
  */
 export const SystemRole = {
-  OPS: "OPS",             // Internal VD Workforce staff (Admins, Recruiters, Payroll, Compliance)
-  CLIENT: "CLIENT",       // Client company representatives (Scoped to their company's deployed workers)
+  OPS: "OPS", // Internal VD Workforce staff (Admins, Recruiters, Payroll, Compliance)
+  CLIENT: "CLIENT", // Client company representatives (Scoped to their company's deployed workers)
   INSTITUTE: "INSTITUTE", // Partner Colleges / ITIs for campus hiring
-  EMPLOYEE: "EMPLOYEE",   // Placed field workers (Mobile app identity)
+  EMPLOYEE: "EMPLOYEE", // Placed field workers (Mobile app identity)
 } as const;
 
 export type SystemRoleType = (typeof SystemRole)[keyof typeof SystemRole];
@@ -21,4 +21,5 @@ export const PermissionScope = {
   SELF_SCOPED: "SELF_SCOPED",
 } as const;
 
-export type PermissionScopeType = (typeof PermissionScope)[keyof typeof PermissionScope];
+export type PermissionScopeType =
+  (typeof PermissionScope)[keyof typeof PermissionScope];

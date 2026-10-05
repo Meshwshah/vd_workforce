@@ -48,9 +48,7 @@
       "indexes": {
         "roles_name_unique": {
           "name": "roles_name_unique",
-          "columns": [
-            "name"
-          ],
+          "columns": ["name"],
           "isUnique": true
         }
       },
@@ -153,51 +151,37 @@
       "indexes": {
         "idx_users_role_id": {
           "name": "idx_users_role_id",
-          "columns": [
-            "role_id"
-          ],
+          "columns": ["role_id"],
           "isUnique": false
         },
         "idx_users_client_company_id": {
           "name": "idx_users_client_company_id",
-          "columns": [
-            "client_company_id"
-          ],
+          "columns": ["client_company_id"],
           "isUnique": false
         },
         "idx_users_institute_id": {
           "name": "idx_users_institute_id",
-          "columns": [
-            "institute_id"
-          ],
+          "columns": ["institute_id"],
           "isUnique": false
         },
         "idx_users_employee_id_unique": {
           "name": "idx_users_employee_id_unique",
-          "columns": [
-            "employee_id"
-          ],
+          "columns": ["employee_id"],
           "isUnique": true
         },
         "idx_users_email_unique": {
           "name": "idx_users_email_unique",
-          "columns": [
-            "email"
-          ],
+          "columns": ["email"],
           "isUnique": true
         },
         "idx_users_phone_unique": {
           "name": "idx_users_phone_unique",
-          "columns": [
-            "phone"
-          ],
+          "columns": ["phone"],
           "isUnique": true
         },
         "idx_users_status": {
           "name": "idx_users_status",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         }
       },
@@ -206,12 +190,8 @@
           "name": "users_role_id_roles_id_fk",
           "tableFrom": "users",
           "tableTo": "roles",
-          "columnsFrom": [
-            "role_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["role_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -219,12 +199,8 @@
           "name": "users_client_company_id_client_companies_id_fk",
           "tableFrom": "users",
           "tableTo": "client_companies",
-          "columnsFrom": [
-            "client_company_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["client_company_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -232,12 +208,8 @@
           "name": "users_employee_id_employees_id_fk",
           "tableFrom": "users",
           "tableTo": "employees",
-          "columnsFrom": [
-            "employee_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["employee_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -340,16 +312,12 @@
       "indexes": {
         "idx_client_companies_status": {
           "name": "idx_client_companies_status",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         },
         "idx_client_companies_pan": {
           "name": "idx_client_companies_pan",
-          "columns": [
-            "pan"
-          ],
+          "columns": ["pan"],
           "isUnique": false
         }
       },
@@ -523,37 +491,27 @@
       "indexes": {
         "idx_employees_code_unique": {
           "name": "idx_employees_code_unique",
-          "columns": [
-            "employee_code"
-          ],
+          "columns": ["employee_code"],
           "isUnique": true
         },
         "idx_employees_candidate_id_unique": {
           "name": "idx_employees_candidate_id_unique",
-          "columns": [
-            "candidate_id"
-          ],
+          "columns": ["candidate_id"],
           "isUnique": true
         },
         "idx_employees_status": {
           "name": "idx_employees_status",
-          "columns": [
-            "employment_status"
-          ],
+          "columns": ["employment_status"],
           "isUnique": false
         },
         "idx_employees_trade": {
           "name": "idx_employees_trade",
-          "columns": [
-            "trade"
-          ],
+          "columns": ["trade"],
           "isUnique": false
         },
         "idx_employees_phone": {
           "name": "idx_employees_phone",
-          "columns": [
-            "phone"
-          ],
+          "columns": ["phone"],
           "isUnique": false
         }
       },
@@ -562,12 +520,8 @@
           "name": "employees_candidate_id_candidates_id_fk",
           "tableFrom": "employees",
           "tableTo": "candidates",
-          "columnsFrom": [
-            "candidate_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["candidate_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -671,23 +625,17 @@
       "indexes": {
         "idx_candidates_status": {
           "name": "idx_candidates_status",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         },
         "idx_candidates_trade": {
           "name": "idx_candidates_trade",
-          "columns": [
-            "trade"
-          ],
+          "columns": ["trade"],
           "isUnique": false
         },
         "idx_candidates_phone": {
           "name": "idx_candidates_phone",
-          "columns": [
-            "phone"
-          ],
+          "columns": ["phone"],
           "isUnique": false
         }
       },
@@ -797,31 +745,22 @@
       "indexes": {
         "idx_documents_r2_key_unique": {
           "name": "idx_documents_r2_key_unique",
-          "columns": [
-            "r2_object_key"
-          ],
+          "columns": ["r2_object_key"],
           "isUnique": true
         },
         "idx_documents_owner": {
           "name": "idx_documents_owner",
-          "columns": [
-            "owner_type",
-            "owner_id"
-          ],
+          "columns": ["owner_type", "owner_id"],
           "isUnique": false
         },
         "idx_documents_type": {
           "name": "idx_documents_type",
-          "columns": [
-            "document_type"
-          ],
+          "columns": ["document_type"],
           "isUnique": false
         },
         "idx_documents_status": {
           "name": "idx_documents_status",
-          "columns": [
-            "upload_status"
-          ],
+          "columns": ["upload_status"],
           "isUnique": false
         }
       },
@@ -830,12 +769,8 @@
           "name": "documents_created_by_user_id_users_id_fk",
           "tableFrom": "documents",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }

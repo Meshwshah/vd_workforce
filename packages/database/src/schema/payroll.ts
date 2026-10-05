@@ -1,4 +1,11 @@
-import { sqliteTable, text, integer, real, index, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  sqliteTable,
+  text,
+  integer,
+  real,
+  index,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 import { employees } from "./employees";
 import { users } from "./users";
@@ -12,14 +19,16 @@ export const salaryStructures = sqliteTable(
       .notNull()
       .references(() => employees.id, { onDelete: "restrict" }),
     effectiveFrom: text("effective_from").notNull(), // 'YYYY-MM-DD'
-    effectiveTo: text("effective_to"),               // 'YYYY-MM-DD' (nullable = current active)
+    effectiveTo: text("effective_to"), // 'YYYY-MM-DD' (nullable = current active)
     baseSalaryPaise: integer("base_salary_paise").notNull(),
     hraPaise: integer("hra_paise").default(0),
     conveyancePaise: integer("conveyance_paise").default(0),
     specialAllowancePaise: integer("special_allowance_paise").default(0),
     grossSalaryPaise: integer("gross_salary_paise").notNull(),
     pfApplicable: integer("pf_applicable", { mode: "boolean" }).default(true),
-    esicApplicable: integer("esic_applicable", { mode: "boolean" }).default(true),
+    esicApplicable: integer("esic_applicable", { mode: "boolean" }).default(
+      true,
+    ),
     ptApplicable: integer("pt_applicable", { mode: "boolean" }).default(true),
     status: text("status").notNull().default("ACTIVE"), // 'ACTIVE', 'SUPERSEDED'
     createdAt: text("created_at")
@@ -31,7 +40,7 @@ export const salaryStructures = sqliteTable(
   },
   (table) => [
     index("idx_salary_structures_emp").on(table.employeeId, table.status),
-  ]
+  ],
 );
 
 export const payrollPeriods = sqliteTable(
@@ -39,9 +48,9 @@ export const payrollPeriods = sqliteTable(
   {
     id: text("id").primaryKey(), // UUID v4
     periodMonth: integer("period_month").notNull(), // 1 - 12
-    periodYear: integer("period_year").notNull(),   // e.g. 2026
-    startDate: text("start_date").notNull(),        // 'YYYY-MM-DD'
-    endDate: text("end_date").notNull(),            // 'YYYY-MM-DD'
+    periodYear: integer("period_year").notNull(), // e.g. 2026
+    startDate: text("start_date").notNull(), // 'YYYY-MM-DD'
+    endDate: text("end_date").notNull(), // 'YYYY-MM-DD'
     totalCalendarDays: integer("total_calendar_days").notNull(),
     status: text("status").notNull().default("OPEN"), // 'OPEN', 'PROCESSING', 'LOCKED', 'DISBURSED'
     createdAt: text("created_at")
@@ -52,9 +61,12 @@ export const payrollPeriods = sqliteTable(
       .default(sql`(CURRENT_TIMESTAMP)`),
   },
   (table) => [
-    uniqueIndex("idx_payroll_period_month_year").on(table.periodMonth, table.periodYear),
+    uniqueIndex("idx_payroll_period_month_year").on(
+      table.periodMonth,
+      table.periodYear,
+    ),
     index("idx_payroll_period_status").on(table.status),
-  ]
+  ],
 );
 
 export const payrollRuns = sqliteTable(
@@ -85,7 +97,7 @@ export const payrollRuns = sqliteTable(
   (table) => [
     index("idx_payroll_runs_period").on(table.payrollPeriodId),
     index("idx_payroll_runs_status").on(table.status),
-  ]
+  ],
 );
 
 export const payslips = sqliteTable(
@@ -98,7 +110,7 @@ export const payslips = sqliteTable(
     employeeId: text("employee_id")
       .notNull()
       .references(() => employees.id, { onDelete: "restrict" }),
-    
+
     // Attendance summary for pay cycle
     payableDays: real("payable_days").notNull(),
     presentDays: real("present_days").notNull(),
@@ -127,7 +139,9 @@ export const payslips = sqliteTable(
     // Final Net Pay
     netPayablePaise: integer("net_payable_paise").notNull(),
     paymentStatus: text("payment_status").notNull().default("UNPAID"), // 'UNPAID', 'PAID', 'ON_HOLD'
-    documentId: text("document_id").references(() => documents.id, { onDelete: "set null" }), // PDF in R2
+    documentId: text("document_id").references(() => documents.id, {
+      onDelete: "set null",
+    }), // PDF in R2
     createdAt: text("created_at")
       .notNull()
       .default(sql`(CURRENT_TIMESTAMP)`),
@@ -136,9 +150,12 @@ export const payslips = sqliteTable(
       .default(sql`(CURRENT_TIMESTAMP)`),
   },
   (table) => [
-    uniqueIndex("idx_payslips_run_emp").on(table.payrollRunId, table.employeeId),
+    uniqueIndex("idx_payslips_run_emp").on(
+      table.payrollRunId,
+      table.employeeId,
+    ),
     index("idx_payslips_employee_id").on(table.employeeId),
-  ]
+  ],
 );
 
 export type SalaryStructure = typeof salaryStructures.$inferSelect;

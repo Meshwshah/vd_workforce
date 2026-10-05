@@ -44,6 +44,7 @@ The VD Workforce system consists of **4 distinct user-facing products** sharing 
 ```
 
 ### Products:
+
 1. **VD Ops Web Panel** (`OPS` Role):
    - Internal "control room" website for VD Workforce operations, recruiters, payroll managers, compliance officers, and system administrators.
    - Full administration of clients, deployments, attendance rules, payroll runs, statutory compliance registers, and invoicing.
@@ -63,20 +64,21 @@ The VD Workforce system consists of **4 distinct user-facing products** sharing 
 
 ## 2. Core User Roles & Permission Matrix
 
-| Role Code | Product / Interface | Target Users | Data Access & Isolation Scope |
-| :--- | :--- | :--- | :--- |
-| `OPS` | VD Ops Web Panel | VD Workforce Internal Staff (Admins, Recruiters, Payroll, Compliance) | Global access across all client companies, candidates, employees, and financial ledgers. |
-| `CLIENT` | Client Web Portal | Client Organization Representatives | Strictly scoped to the authenticated user's `client_company_id`. Zero access to other clients or non-deployed workers. |
-| `INSTITUTE` | Institute Portal | Partner Colleges / ITI Coordinators | Strictly scoped to the authenticated user's `institute_id` and registered students. |
-| `EMPLOYEE` | Employee Mobile App | Placed Field Workers | Strictly scoped to the authenticated worker's `employee_id`. Zero access to peer workers. |
+| Role Code   | Product / Interface | Target Users                                                          | Data Access & Isolation Scope                                                                                          |
+| :---------- | :------------------ | :-------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
+| `OPS`       | VD Ops Web Panel    | VD Workforce Internal Staff (Admins, Recruiters, Payroll, Compliance) | Global access across all client companies, candidates, employees, and financial ledgers.                               |
+| `CLIENT`    | Client Web Portal   | Client Organization Representatives                                   | Strictly scoped to the authenticated user's `client_company_id`. Zero access to other clients or non-deployed workers. |
+| `INSTITUTE` | Institute Portal    | Partner Colleges / ITI Coordinators                                   | Strictly scoped to the authenticated user's `institute_id` and registered students.                                    |
+| `EMPLOYEE`  | Employee Mobile App | Placed Field Workers                                                  | Strictly scoped to the authenticated worker's `employee_id`. Zero access to peer workers.                              |
 
-*Note*: Internal Ops permissions are extensible to accommodate fine-grained sub-roles (Recruiter, Payroll Specialist, Compliance Auditor) in subsequent phases.
+_Note_: Internal Ops permissions are extensible to accommodate fine-grained sub-roles (Recruiter, Payroll Specialist, Compliance Auditor) in subsequent phases.
 
 ---
 
 ## 3. Major Functional Modules
 
 ### Ops Web Panel
+
 1. **Dashboard / Analytics**: Live metrics (active workers, deployment %, attrition %, cost per employee, today's attendance %, trade-wise hiring).
 2. **Recruitment**: Candidate talent bank, trade/skill classification, resume storage, duplicate detection, PII masking.
 3. **Onboarding**: 8-point verification checklist (Aadhaar, PAN, Bank, Photo, UAN, ESIC, Education, Police Verification), "Generate Joining Kit" gating (100% completion required).
@@ -90,6 +92,7 @@ The VD Workforce system consists of **4 distinct user-facing products** sharing 
 11. **Announcements**: Broadcast messaging to worker mobile devices.
 
 ### Client Web Portal
+
 1. **Dashboard**: Daily snapshot (present, absent, late, OT for deployed workers only).
 2. **Attendance View**: Real-time attendance list for client facilities.
 3. **OT Approval**: Approve/reject overtime requests prior to payroll execution.
@@ -99,6 +102,7 @@ The VD Workforce system consists of **4 distinct user-facing products** sharing 
 7. **Compliance View**: View proof of PF/ESIC challan payments for deployed workers.
 
 ### Employee Mobile App
+
 1. **OTP Login**: Mobile number + secure OTP verification.
 2. **Punch Attendance**: One-tap punch enforcing site method (GPS, QR, Face, Biometric sync).
 3. **Leave Management**: Apply for leaves, view approval status.
@@ -108,6 +112,7 @@ The VD Workforce system consists of **4 distinct user-facing products** sharing 
 7. **Training & Certificates**: Access assigned training, download completion certificates.
 
 ### Institute Portal
+
 1. **Dashboard**: Placement drive metrics and progress.
 2. **Campus Calendar**: Drive dates and interview schedules.
 3. **Student Registration**: Batch student talent registration.

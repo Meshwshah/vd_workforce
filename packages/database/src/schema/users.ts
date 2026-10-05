@@ -11,9 +11,12 @@ export const users = sqliteTable(
     roleId: text("role_id")
       .notNull()
       .references(() => roles.id, { onDelete: "restrict" }),
-    clientCompanyId: text("client_company_id").references(() => clientCompanies.id, {
-      onDelete: "restrict",
-    }),
+    clientCompanyId: text("client_company_id").references(
+      () => clientCompanies.id,
+      {
+        onDelete: "restrict",
+      },
+    ),
     instituteId: text("institute_id"), // Reserved for Institute Portal (Phase 3 / Day 53)
     employeeId: text("employee_id").references(() => employees.id, {
       onDelete: "restrict",
@@ -38,7 +41,7 @@ export const users = sqliteTable(
     uniqueIndex("idx_users_email_unique").on(table.email),
     uniqueIndex("idx_users_phone_unique").on(table.phone),
     index("idx_users_status").on(table.status),
-  ]
+  ],
 );
 
 export type User = typeof users.$inferSelect;

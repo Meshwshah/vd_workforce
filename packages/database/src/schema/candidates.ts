@@ -12,7 +12,7 @@ export const candidates = sqliteTable(
     trade: text("trade").notNull(),
     experienceYears: integer("experience_years").notNull().default(0),
     aadhaarReference: text("aadhaar_reference"), // Sensitive PII token / encrypted reference
-    panReference: text("pan_reference"),         // Sensitive PII token / encrypted reference
+    panReference: text("pan_reference"), // Sensitive PII token / encrypted reference
     status: text("status").notNull().default("SOURCED"), // 'SOURCED', 'SCREENING', 'INTERVIEW_SCHEDULED', 'SELECTED', 'REJECTED', 'ONBOARDING', 'HIRED'
     createdAt: text("created_at")
       .notNull()
@@ -25,7 +25,7 @@ export const candidates = sqliteTable(
     index("idx_candidates_status").on(table.status),
     index("idx_candidates_trade").on(table.trade),
     index("idx_candidates_phone").on(table.phone),
-  ]
+  ],
 );
 
 export type Candidate = typeof candidates.$inferSelect;

@@ -1,4 +1,10 @@
-import { sqliteTable, text, real, index, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  sqliteTable,
+  text,
+  real,
+  index,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 import { employees } from "./employees";
 import { documents } from "./documents";
@@ -22,7 +28,7 @@ export const trainings = sqliteTable(
   (table) => [
     index("idx_trainings_status").on(table.status),
     index("idx_trainings_trade").on(table.trade),
-  ]
+  ],
 );
 
 export const employeeTrainings = sqliteTable(
@@ -37,9 +43,12 @@ export const employeeTrainings = sqliteTable(
       .references(() => employees.id, { onDelete: "restrict" }),
     status: text("status").notNull().default("ASSIGNED"), // 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED'
     completionDate: text("completion_date"), // 'YYYY-MM-DD'
-    certificateDocumentId: text("certificate_document_id").references(() => documents.id, {
-      onDelete: "set null",
-    }), // PDF certificate in R2
+    certificateDocumentId: text("certificate_document_id").references(
+      () => documents.id,
+      {
+        onDelete: "set null",
+      },
+    ), // PDF certificate in R2
     createdAt: text("created_at")
       .notNull()
       .default(sql`(CURRENT_TIMESTAMP)`),
@@ -48,10 +57,13 @@ export const employeeTrainings = sqliteTable(
       .default(sql`(CURRENT_TIMESTAMP)`),
   },
   (table) => [
-    uniqueIndex("idx_emp_trainings_unique").on(table.trainingId, table.employeeId),
+    uniqueIndex("idx_emp_trainings_unique").on(
+      table.trainingId,
+      table.employeeId,
+    ),
     index("idx_emp_trainings_employee").on(table.employeeId),
     index("idx_emp_trainings_status").on(table.status),
-  ]
+  ],
 );
 
 export type Training = typeof trainings.$inferSelect;

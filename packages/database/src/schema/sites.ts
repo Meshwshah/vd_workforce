@@ -1,4 +1,10 @@
-import { sqliteTable, text, integer, real, index } from "drizzle-orm/sqlite-core";
+import {
+  sqliteTable,
+  text,
+  integer,
+  real,
+  index,
+} from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 import { clientCompanies } from "./clients";
 
@@ -27,7 +33,7 @@ export const sites = sqliteTable(
   (table) => [
     index("idx_sites_client_company_id").on(table.clientCompanyId),
     index("idx_sites_status").on(table.status),
-  ]
+  ],
 );
 
 export type Site = typeof sites.$inferSelect;

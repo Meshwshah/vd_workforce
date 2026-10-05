@@ -10,7 +10,9 @@ export const shifts = sqliteTable(
     clientCompanyId: text("client_company_id")
       .notNull()
       .references(() => clientCompanies.id, { onDelete: "restrict" }),
-    siteId: text("site_id").references(() => sites.id, { onDelete: "restrict" }), // Extensible: NULL = client-wide default; Set = site-specific
+    siteId: text("site_id").references(() => sites.id, {
+      onDelete: "restrict",
+    }), // Extensible: NULL = client-wide default; Set = site-specific
     shiftName: text("shift_name").notNull(),
     shiftCode: text("shift_code"), // e.g. 'S1', 'GEN', 'NIGHT'
     startTime: text("start_time").notNull(), // 'HH:MM' e.g. '08:00'
@@ -29,7 +31,7 @@ export const shifts = sqliteTable(
     index("idx_shifts_client_company_id").on(table.clientCompanyId),
     index("idx_shifts_site_id").on(table.siteId),
     index("idx_shifts_status").on(table.status),
-  ]
+  ],
 );
 
 export type Shift = typeof shifts.$inferSelect;

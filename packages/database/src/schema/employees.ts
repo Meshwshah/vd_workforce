@@ -1,4 +1,10 @@
-import { sqliteTable, text, integer, index, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  sqliteTable,
+  text,
+  integer,
+  index,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 import { candidates } from "./candidates";
 
@@ -14,7 +20,7 @@ export const employees = sqliteTable(
     phone: text("phone").notNull(),
     email: text("email"),
     dateOfBirth: text("date_of_birth"), // YYYY-MM-DD
-    gender: text("gender"),             // 'MALE', 'FEMALE', 'OTHER'
+    gender: text("gender"), // 'MALE', 'FEMALE', 'OTHER'
     address: text("address"),
     qualification: text("qualification"),
     trade: text("trade").notNull(),
@@ -47,7 +53,7 @@ export const employees = sqliteTable(
     index("idx_employees_status").on(table.employmentStatus),
     index("idx_employees_trade").on(table.trade),
     index("idx_employees_phone").on(table.phone),
-  ]
+  ],
 );
 
 export type Employee = typeof employees.$inferSelect;

@@ -11,13 +11,19 @@ import { deployments } from "./deployments";
 import { attendanceRecords, attendancePunches } from "./attendance";
 import { overtimeRequests } from "./overtime";
 import { leaveRequests } from "./leaves";
-import { salaryStructures, payrollPeriods, payrollRuns, payslips } from "./payroll";
+import {
+  salaryStructures,
+  payrollPeriods,
+  payrollRuns,
+  payslips,
+} from "./payroll";
 import { complianceRecords } from "./compliance";
 import { invoices, invoiceItems } from "./invoices";
 import { announcements } from "./announcements";
 import { trainings, employeeTrainings } from "./trainings";
 import { institutes, campusDrives, campusRegistrations } from "./institutes";
 import { auditLogs } from "./audit";
+import { userSessions } from "./auth";
 
 // Export all table schemas
 export * from "./roles";
@@ -39,6 +45,7 @@ export * from "./announcements";
 export * from "./trainings";
 export * from "./institutes";
 export * from "./audit";
+export * from "./auth";
 
 // ==============================================================================
 // DRIZZLE RELATIONS DEFINITION
@@ -61,18 +68,22 @@ export const usersRelations = relations(users, ({ one, many }) => ({
     fields: [users.employeeId],
     references: [employees.id],
   }),
+  sessions: many(userSessions),
   auditLogs: many(auditLogs),
 }));
 
-export const clientCompaniesRelations = relations(clientCompanies, ({ many }) => ({
-  users: many(users),
-  sites: many(sites),
-  shifts: many(shifts),
-  deployments: many(deployments),
-  complianceRecords: many(complianceRecords),
-  invoices: many(invoices),
-  announcements: many(announcements),
-}));
+export const clientCompaniesRelations = relations(
+  clientCompanies,
+  ({ many }) => ({
+    users: many(users),
+    sites: many(sites),
+    shifts: many(shifts),
+    deployments: many(deployments),
+    complianceRecords: many(complianceRecords),
+    invoices: many(invoices),
+    announcements: many(announcements),
+  }),
+);
 
 export const candidatesRelations = relations(candidates, ({ one, many }) => ({
   employee: one(employees, {
@@ -146,60 +157,69 @@ export const deploymentsRelations = relations(deployments, ({ one, many }) => ({
   invoiceItems: many(invoiceItems),
 }));
 
-export const attendanceRecordsRelations = relations(attendanceRecords, ({ one, many }) => ({
-  employee: one(employees, {
-    fields: [attendanceRecords.employeeId],
-    references: [employees.id],
+export const attendanceRecordsRelations = relations(
+  attendanceRecords,
+  ({ one, many }) => ({
+    employee: one(employees, {
+      fields: [attendanceRecords.employeeId],
+      references: [employees.id],
+    }),
+    deployment: one(deployments, {
+      fields: [attendanceRecords.deploymentId],
+      references: [deployments.id],
+    }),
+    site: one(sites, {
+      fields: [attendanceRecords.siteId],
+      references: [sites.id],
+    }),
+    correctedByUser: one(users, {
+      fields: [attendanceRecords.correctedByUserId],
+      references: [users.id],
+    }),
+    punches: many(attendancePunches),
+    overtimeRequests: many(overtimeRequests),
   }),
-  deployment: one(deployments, {
-    fields: [attendanceRecords.deploymentId],
-    references: [deployments.id],
-  }),
-  site: one(sites, {
-    fields: [attendanceRecords.siteId],
-    references: [sites.id],
-  }),
-  correctedByUser: one(users, {
-    fields: [attendanceRecords.correctedByUserId],
-    references: [users.id],
-  }),
-  punches: many(attendancePunches),
-  overtimeRequests: many(overtimeRequests),
-}));
+);
 
-export const attendancePunchesRelations = relations(attendancePunches, ({ one }) => ({
-  attendanceRecord: one(attendanceRecords, {
-    fields: [attendancePunches.attendanceRecordId],
-    references: [attendanceRecords.id],
+export const attendancePunchesRelations = relations(
+  attendancePunches,
+  ({ one }) => ({
+    attendanceRecord: one(attendanceRecords, {
+      fields: [attendancePunches.attendanceRecordId],
+      references: [attendanceRecords.id],
+    }),
+    employee: one(employees, {
+      fields: [attendancePunches.employeeId],
+      references: [employees.id],
+    }),
+    site: one(sites, {
+      fields: [attendancePunches.siteId],
+      references: [sites.id],
+    }),
   }),
-  employee: one(employees, {
-    fields: [attendancePunches.employeeId],
-    references: [employees.id],
-  }),
-  site: one(sites, {
-    fields: [attendancePunches.siteId],
-    references: [sites.id],
-  }),
-}));
+);
 
-export const overtimeRequestsRelations = relations(overtimeRequests, ({ one }) => ({
-  employee: one(employees, {
-    fields: [overtimeRequests.employeeId],
-    references: [employees.id],
+export const overtimeRequestsRelations = relations(
+  overtimeRequests,
+  ({ one }) => ({
+    employee: one(employees, {
+      fields: [overtimeRequests.employeeId],
+      references: [employees.id],
+    }),
+    deployment: one(deployments, {
+      fields: [overtimeRequests.deploymentId],
+      references: [deployments.id],
+    }),
+    attendanceRecord: one(attendanceRecords, {
+      fields: [overtimeRequests.attendanceRecordId],
+      references: [attendanceRecords.id],
+    }),
+    approvedByUser: one(users, {
+      fields: [overtimeRequests.approvedByUserId],
+      references: [users.id],
+    }),
   }),
-  deployment: one(deployments, {
-    fields: [overtimeRequests.deploymentId],
-    references: [deployments.id],
-  }),
-  attendanceRecord: one(attendanceRecords, {
-    fields: [overtimeRequests.attendanceRecordId],
-    references: [attendanceRecords.id],
-  }),
-  approvedByUser: one(users, {
-    fields: [overtimeRequests.approvedByUserId],
-    references: [users.id],
-  }),
-}));
+);
 
 export const leaveRequestsRelations = relations(leaveRequests, ({ one }) => ({
   employee: one(employees, {
@@ -212,17 +232,23 @@ export const leaveRequestsRelations = relations(leaveRequests, ({ one }) => ({
   }),
 }));
 
-export const salaryStructuresRelations = relations(salaryStructures, ({ one }) => ({
-  employee: one(employees, {
-    fields: [salaryStructures.employeeId],
-    references: [employees.id],
+export const salaryStructuresRelations = relations(
+  salaryStructures,
+  ({ one }) => ({
+    employee: one(employees, {
+      fields: [salaryStructures.employeeId],
+      references: [employees.id],
+    }),
   }),
-}));
+);
 
-export const payrollPeriodsRelations = relations(payrollPeriods, ({ many }) => ({
-  payrollRuns: many(payrollRuns),
-  invoices: many(invoices),
-}));
+export const payrollPeriodsRelations = relations(
+  payrollPeriods,
+  ({ many }) => ({
+    payrollRuns: many(payrollRuns),
+    invoices: many(invoices),
+  }),
+);
 
 export const payrollRunsRelations = relations(payrollRuns, ({ one, many }) => ({
   payrollPeriod: one(payrollPeriods, {
@@ -251,20 +277,23 @@ export const payslipsRelations = relations(payslips, ({ one }) => ({
   }),
 }));
 
-export const complianceRecordsRelations = relations(complianceRecords, ({ one }) => ({
-  clientCompany: one(clientCompanies, {
-    fields: [complianceRecords.clientCompanyId],
-    references: [clientCompanies.id],
+export const complianceRecordsRelations = relations(
+  complianceRecords,
+  ({ one }) => ({
+    clientCompany: one(clientCompanies, {
+      fields: [complianceRecords.clientCompanyId],
+      references: [clientCompanies.id],
+    }),
+    site: one(sites, {
+      fields: [complianceRecords.siteId],
+      references: [sites.id],
+    }),
+    document: one(documents, {
+      fields: [complianceRecords.documentId],
+      references: [documents.id],
+    }),
   }),
-  site: one(sites, {
-    fields: [complianceRecords.siteId],
-    references: [sites.id],
-  }),
-  document: one(documents, {
-    fields: [complianceRecords.documentId],
-    references: [documents.id],
-  }),
-}));
+);
 
 export const invoicesRelations = relations(invoices, ({ one, many }) => ({
   clientCompany: one(clientCompanies, {
@@ -308,43 +337,52 @@ export const trainingsRelations = relations(trainings, ({ many }) => ({
   employeeTrainings: many(employeeTrainings),
 }));
 
-export const employeeTrainingsRelations = relations(employeeTrainings, ({ one }) => ({
-  training: one(trainings, {
-    fields: [employeeTrainings.trainingId],
-    references: [trainings.id],
+export const employeeTrainingsRelations = relations(
+  employeeTrainings,
+  ({ one }) => ({
+    training: one(trainings, {
+      fields: [employeeTrainings.trainingId],
+      references: [trainings.id],
+    }),
+    employee: one(employees, {
+      fields: [employeeTrainings.employeeId],
+      references: [employees.id],
+    }),
+    certificateDocument: one(documents, {
+      fields: [employeeTrainings.certificateDocumentId],
+      references: [documents.id],
+    }),
   }),
-  employee: one(employees, {
-    fields: [employeeTrainings.employeeId],
-    references: [employees.id],
-  }),
-  certificateDocument: one(documents, {
-    fields: [employeeTrainings.certificateDocumentId],
-    references: [documents.id],
-  }),
-}));
+);
 
 export const institutesRelations = relations(institutes, ({ many }) => ({
   campusDrives: many(campusDrives),
 }));
 
-export const campusDrivesRelations = relations(campusDrives, ({ one, many }) => ({
-  institute: one(institutes, {
-    fields: [campusDrives.instituteId],
-    references: [institutes.id],
+export const campusDrivesRelations = relations(
+  campusDrives,
+  ({ one, many }) => ({
+    institute: one(institutes, {
+      fields: [campusDrives.instituteId],
+      references: [institutes.id],
+    }),
+    campusRegistrations: many(campusRegistrations),
   }),
-  campusRegistrations: many(campusRegistrations),
-}));
+);
 
-export const campusRegistrationsRelations = relations(campusRegistrations, ({ one }) => ({
-  campusDrive: one(campusDrives, {
-    fields: [campusRegistrations.campusDriveId],
-    references: [campusDrives.id],
+export const campusRegistrationsRelations = relations(
+  campusRegistrations,
+  ({ one }) => ({
+    campusDrive: one(campusDrives, {
+      fields: [campusRegistrations.campusDriveId],
+      references: [campusDrives.id],
+    }),
+    candidate: one(candidates, {
+      fields: [campusRegistrations.candidateId],
+      references: [candidates.id],
+    }),
   }),
-  candidate: one(candidates, {
-    fields: [campusRegistrations.candidateId],
-    references: [candidates.id],
-  }),
-}));
+);
 
 export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
   actorUser: one(users, {
@@ -360,6 +398,13 @@ export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
 export const documentsRelations = relations(documents, ({ one }) => ({
   createdByUser: one(users, {
     fields: [documents.createdByUserId],
+    references: [users.id],
+  }),
+}));
+
+export const userSessionsRelations = relations(userSessions, ({ one }) => ({
+  user: one(users, {
+    fields: [userSessions.userId],
     references: [users.id],
   }),
 }));

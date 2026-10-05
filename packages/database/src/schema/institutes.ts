@@ -20,9 +20,7 @@ export const institutes = sqliteTable(
       .notNull()
       .default(sql`(CURRENT_TIMESTAMP)`),
   },
-  (table) => [
-    index("idx_institutes_status").on(table.status),
-  ]
+  (table) => [index("idx_institutes_status").on(table.status)],
 );
 
 export const campusDrives = sqliteTable(
@@ -46,7 +44,7 @@ export const campusDrives = sqliteTable(
   (table) => [
     index("idx_campus_drives_institute").on(table.instituteId),
     index("idx_campus_drives_date").on(table.driveDate),
-  ]
+  ],
 );
 
 export const campusRegistrations = sqliteTable(
@@ -69,10 +67,13 @@ export const campusRegistrations = sqliteTable(
       .default(sql`(CURRENT_TIMESTAMP)`),
   },
   (table) => [
-    uniqueIndex("idx_campus_reg_drive_cand").on(table.campusDriveId, table.candidateId),
+    uniqueIndex("idx_campus_reg_drive_cand").on(
+      table.campusDriveId,
+      table.candidateId,
+    ),
     index("idx_campus_reg_drive").on(table.campusDriveId),
     index("idx_campus_reg_interview").on(table.interviewStatus),
-  ]
+  ],
 );
 
 export type Institute = typeof institutes.$inferSelect;

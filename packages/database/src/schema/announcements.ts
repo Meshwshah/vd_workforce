@@ -10,9 +10,12 @@ export const announcements = sqliteTable(
     title: text("title").notNull(),
     content: text("content").notNull(),
     audienceScope: text("audience_scope").notNull().default("ALL"), // 'ALL', 'CLIENT_SCOPED', 'TRADE_SCOPED'
-    clientCompanyId: text("client_company_id").references(() => clientCompanies.id, {
-      onDelete: "set null",
-    }),
+    clientCompanyId: text("client_company_id").references(
+      () => clientCompanies.id,
+      {
+        onDelete: "set null",
+      },
+    ),
     targetTrade: text("target_trade"), // Target trade filter if audienceScope === 'TRADE_SCOPED'
     status: text("status").notNull().default("DRAFT"), // 'DRAFT', 'PUBLISHED', 'ARCHIVED'
     publishedAt: text("published_at"), // ISO-8601 UTC timestamp
@@ -30,7 +33,7 @@ export const announcements = sqliteTable(
     index("idx_announcements_status").on(table.status),
     index("idx_announcements_audience").on(table.audienceScope),
     index("idx_announcements_client").on(table.clientCompanyId),
-  ]
+  ],
 );
 
 export type Announcement = typeof announcements.$inferSelect;

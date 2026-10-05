@@ -1,8 +1,15 @@
-export type UserStatus = "ACTIVE" | "INACTIVE" | "SUSPENDED" | "PENDING_VERIFICATION";
+export type UserStatus =
+  "ACTIVE" | "INACTIVE" | "SUSPENDED" | "PENDING_VERIFICATION";
 
 export type ClientCompanyStatus = "ACTIVE" | "INACTIVE" | "SUSPENDED";
 
-export type EmploymentStatus = "ACTIVE" | "PROBATION" | "NOTICE_PERIOD" | "SUSPENDED" | "RESIGNED" | "TERMINATED";
+export type EmploymentStatus =
+  | "ACTIVE"
+  | "PROBATION"
+  | "NOTICE_PERIOD"
+  | "SUSPENDED"
+  | "RESIGNED"
+  | "TERMINATED";
 
 export type CandidateStatus =
   | "SOURCED"
@@ -13,7 +20,8 @@ export type CandidateStatus =
   | "ONBOARDING"
   | "HIRED";
 
-export type DocumentOwnerType = "CANDIDATE" | "EMPLOYEE" | "CLIENT" | "INSTITUTE";
+export type DocumentOwnerType =
+  "CANDIDATE" | "EMPLOYEE" | "CLIENT" | "INSTITUTE";
 
 export type DocumentType =
   | "AADHAAR"
@@ -29,20 +37,25 @@ export type DocumentType =
   | "ESTABLISHMENT_LICENSE"
   | "OTHER";
 
-export type DocumentUploadStatus = "PENDING_UPLOAD" | "UPLOADED" | "VERIFIED" | "REJECTED";
+export type DocumentUploadStatus =
+  "PENDING_UPLOAD" | "UPLOADED" | "VERIFIED" | "REJECTED";
 
 // Day 2 Domain Types
 export type SiteStatus = "ACTIVE" | "INACTIVE";
 export type PunchPolicy = "BIOMETRIC" | "FACE" | "GPS" | "QR";
 export type ShiftStatus = "ACTIVE" | "INACTIVE";
-export type DeploymentStatus = "ACTIVE" | "COMPLETED" | "TERMINATED" | "TRANSFERRED";
-export type AttendanceStatus = "PRESENT" | "ABSENT" | "HALF_DAY" | "ON_LEAVE" | "WEEKLY_OFF" | "HOLIDAY";
+export type DeploymentStatus =
+  "ACTIVE" | "COMPLETED" | "TERMINATED" | "TRANSFERRED";
+export type AttendanceStatus =
+  "PRESENT" | "ABSENT" | "HALF_DAY" | "ON_LEAVE" | "WEEKLY_OFF" | "HOLIDAY";
 export type PunchType = "IN" | "OUT";
 export type PunchMethod = "GPS" | "QR" | "FACE" | "BIOMETRIC";
 export type OvertimeStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type LeaveStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
-export type PayrollPeriodStatus = "OPEN" | "PROCESSING" | "LOCKED" | "DISBURSED";
-export type PayrollRunStatus = "DRAFT" | "PREVIEW" | "FINALIZED" | "SUPERSEDED" | "CANCELLED";
+export type PayrollPeriodStatus =
+  "OPEN" | "PROCESSING" | "LOCKED" | "DISBURSED";
+export type PayrollRunStatus =
+  "DRAFT" | "PREVIEW" | "FINALIZED" | "SUPERSEDED" | "CANCELLED";
 export type PaymentStatus = "UNPAID" | "PAID" | "ON_HOLD";
 export type ComplianceType =
   | "PF_CHALLAN"
@@ -57,6 +70,30 @@ export type InvoiceStatus = "DRAFT" | "ISSUED" | "PAID" | "CANCELLED";
 export type AnnouncementStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
 export type TrainingStatus = "ASSIGNED" | "IN_PROGRESS" | "COMPLETED";
 export type CampusDriveStatus = "SCHEDULED" | "COMPLETED" | "CANCELLED";
-export type CampusInterviewStatus = "REGISTERED" | "INTERVIEWED" | "SELECTED" | "REJECTED";
-export type CampusJoiningStatus = "PENDING" | "ONBOARDING" | "JOINED" | "DROPPED";
-export type AuditAction = "CREATE" | "UPDATE" | "DELETE" | "STATUS_CHANGE" | "CORRECTION" | "LOCK";
+export type CampusInterviewStatus =
+  "REGISTERED" | "INTERVIEWED" | "SELECTED" | "REJECTED";
+export type CampusJoiningStatus =
+  "PENDING" | "ONBOARDING" | "JOINED" | "DROPPED";
+export type AuditAction =
+  "CREATE" | "UPDATE" | "DELETE" | "STATUS_CHANGE" | "CORRECTION" | "LOCK";
+
+// Day 3 Auth Types
+export interface SafeUser {
+  id: string;
+  roleId: string;
+  roleName?: string;
+  clientCompanyId: string | null;
+  instituteId: string | null;
+  employeeId: string | null;
+  email: string | null;
+  phone: string | null;
+  status: UserStatus;
+  lastLoginAt: string | null;
+  createdAt: string;
+}
+
+export interface AuthSessionResponse {
+  token: string;
+  expiresAt: string;
+  user: SafeUser;
+}

@@ -24,7 +24,7 @@ export const clientCompanies = sqliteTable(
   (table) => [
     index("idx_client_companies_status").on(table.status),
     index("idx_client_companies_pan").on(table.pan),
-  ]
+  ],
 );
 
 export type ClientCompany = typeof clientCompanies.$inferSelect;

@@ -11,21 +11,23 @@
 
 The Day 1 database foundation models the 6 foundational entities of the VD Workforce platform:
 
-| # | Table Name | Purpose | Primary Key | Foreign Keys | Key Indexes |
-| :-: | :--- | :--- | :--- | :--- | :--- |
-| 1 | `roles` | System role definitions (`OPS`, `CLIENT`, `INSTITUTE`, `EMPLOYEE`) | `id` (UUID) | None | `name` (unique) |
-| 2 | `users` | Account identity, login credentials & portal bindings | `id` (UUID) | `role_id` -> `roles`, `client_company_id` -> `client_companies`, `employee_id` -> `employees` | `email` (unique), `phone` (unique), `role_id`, `client_company_id`, `employee_id`, `status` |
-| 3 | `client_companies` | VD Workforce client corporate accounts & legal entities | `id` (UUID) | None | `status`, `pan` |
-| 4 | `candidates` | Talent recruitment bank & candidate tracking | `id` (UUID) | None | `status`, `trade`, `phone` |
-| 5 | `employees` | Central worker master record (Permanent worker identity at VD Workforce) | `id` (UUID) | `candidate_id` -> `candidates` | `employee_code` (unique), `candidate_id` (unique), `trade`, `employment_status`, `phone` |
-| 6 | `documents` | Metadata vault for private files stored in Cloudflare R2 | `id` (UUID) | `created_by_user_id` -> `users` | `r2_object_key` (unique), `(owner_type, owner_id)`, `document_type`, `upload_status` |
+|  #  | Table Name         | Purpose                                                                  | Primary Key | Foreign Keys                                                                                  | Key Indexes                                                                                 |
+| :-: | :----------------- | :----------------------------------------------------------------------- | :---------- | :-------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+|  1  | `roles`            | System role definitions (`OPS`, `CLIENT`, `INSTITUTE`, `EMPLOYEE`)       | `id` (UUID) | None                                                                                          | `name` (unique)                                                                             |
+|  2  | `users`            | Account identity, login credentials & portal bindings                    | `id` (UUID) | `role_id` -> `roles`, `client_company_id` -> `client_companies`, `employee_id` -> `employees` | `email` (unique), `phone` (unique), `role_id`, `client_company_id`, `employee_id`, `status` |
+|  3  | `client_companies` | VD Workforce client corporate accounts & legal entities                  | `id` (UUID) | None                                                                                          | `status`, `pan`                                                                             |
+|  4  | `candidates`       | Talent recruitment bank & candidate tracking                             | `id` (UUID) | None                                                                                          | `status`, `trade`, `phone`                                                                  |
+|  5  | `employees`        | Central worker master record (Permanent worker identity at VD Workforce) | `id` (UUID) | `candidate_id` -> `candidates`                                                                | `employee_code` (unique), `candidate_id` (unique), `trade`, `employment_status`, `phone`    |
+|  6  | `documents`        | Metadata vault for private files stored in Cloudflare R2                 | `id` (UUID) | `created_by_user_id` -> `users`                                                               | `r2_object_key` (unique), `(owner_type, owner_id)`, `document_type`, `upload_status`        |
 
 ---
 
 ## 2. Detailed Entity Specifications
 
 ### A. `roles` Table
+
 Defines the authorized roles recognized by the system.
+
 - `id` (`text`, PK, NOT NULL): Stable UUID v4 identifier.
 - `name` (`text`, UNIQUE, NOT NULL): Role name: `'OPS'`, `'CLIENT'`, `'INSTITUTE'`, `'EMPLOYEE'`.
 - `description` (`text`, NULL): Explanation of permissions and scope.
@@ -33,7 +35,9 @@ Defines the authorized roles recognized by the system.
 - `updated_at` (`text`, NOT NULL): ISO-8601 update timestamp.
 
 ### B. `users` Table
+
 Handles platform authentication and account identity. Authentication identity is deliberately decoupled from worker and client business profiles.
+
 - `id` (`text`, PK, NOT NULL): Stable UUID v4 identifier.
 - `role_id` (`text`, FK -> `roles.id`, NOT NULL): Role binding. `ON DELETE RESTRICT`.
 - `client_company_id` (`text`, FK -> `client_companies.id`, NULL): Populated when `role === 'CLIENT'`. Enforces server-side client isolation. `ON DELETE RESTRICT`.
@@ -48,7 +52,9 @@ Handles platform authentication and account identity. Authentication identity is
 - `updated_at` (`text`, NOT NULL): ISO-8601 update timestamp.
 
 ### C. `client_companies` Table
+
 Represents client organizations that contract workforce from VD Workforce.
+
 - `id` (`text`, PK, NOT NULL): Stable UUID v4 identifier.
 - `company_name` (`text`, NOT NULL): Registered corporate legal entity name.
 - `trade_name` (`text`, NULL): Operating brand name used on invoices.
@@ -63,7 +69,9 @@ Represents client organizations that contract workforce from VD Workforce.
 - `updated_at` (`text`, NOT NULL): ISO-8601 update timestamp.
 
 ### D. `candidates` Table
+
 Talent bank records created during recruitment. Separate from `employees` because a candidate is not automatically an employee.
+
 - `id` (`text`, PK, NOT NULL): Stable UUID v4 identifier.
 - `full_name` (`text`, NOT NULL): Candidate's full legal name.
 - `phone` (`text`, NOT NULL): 10-digit mobile number.
@@ -78,7 +86,9 @@ Talent bank records created during recruitment. Separate from `employees` becaus
 - `updated_at` (`text`, NOT NULL): ISO-8601 update timestamp.
 
 ### E. `employees` Table
+
 The central Employee Master. Authoritative single source of truth for worker identity across multiple client tenures.
+
 - `id` (`text`, PK, NOT NULL): Stable UUID v4 identifier.
 - `employee_code` (`text`, UNIQUE, NOT NULL): Unique corporate employee code (e.g., `VD-EMP-2026-0001`).
 - `candidate_id` (`text`, FK -> `candidates.id`, UNIQUE, NULL): The candidate record from which this employee was promoted. `ON DELETE SET NULL`.
@@ -102,10 +112,12 @@ The central Employee Master. Authoritative single source of truth for worker ide
 - `created_at` (`text`, NOT NULL): ISO-8601 creation timestamp.
 - `updated_at` (`text`, NOT NULL): ISO-8601 update timestamp.
 
-*(Architectural Decision Note)*: The `client_company_id` column was removed from `employees` during the Day 1 architecture review. In the VD Workforce business model, workers are employed by VD Workforce and assigned to client companies via the `deployments` entity (scheduled for Day 2). Embedding a direct `client_company_id` on Employee Master contradicted the requirement for "Full history across all clients" and would have created dual sources of truth once `deployments` is added.
+_(Architectural Decision Note)_: The `client_company_id` column was removed from `employees` during the Day 1 architecture review. In the VD Workforce business model, workers are employed by VD Workforce and assigned to client companies via the `deployments` entity (scheduled for Day 2). Embedding a direct `client_company_id` on Employee Master contradicted the requirement for "Full history across all clients" and would have created dual sources of truth once `deployments` is added.
 
 ### F. `documents` Table
+
 Stores metadata for files uploaded into private Cloudflare R2 object storage.
+
 - `id` (`text`, PK, NOT NULL): Stable UUID v4 identifier.
 - `owner_type` (`text`, NOT NULL): Polymorphic owner entity (`'CANDIDATE'`, `'EMPLOYEE'`, `'CLIENT'`, `'INSTITUTE'`).
 - `owner_id` (`text`, NOT NULL): UUID of the parent entity.

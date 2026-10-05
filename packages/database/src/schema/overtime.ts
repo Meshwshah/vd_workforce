@@ -15,9 +15,12 @@ export const overtimeRequests = sqliteTable(
     deploymentId: text("deployment_id").references(() => deployments.id, {
       onDelete: "restrict",
     }),
-    attendanceRecordId: text("attendance_record_id").references(() => attendanceRecords.id, {
-      onDelete: "restrict",
-    }),
+    attendanceRecordId: text("attendance_record_id").references(
+      () => attendanceRecords.id,
+      {
+        onDelete: "restrict",
+      },
+    ),
     overtimeDate: text("overtime_date").notNull(), // 'YYYY-MM-DD'
     otHours: real("ot_hours").notNull(), // Exact calculated or requested OT hours (e.g. 2.5)
     status: text("status").notNull().default("PENDING"), // 'PENDING', 'APPROVED', 'REJECTED'
@@ -39,7 +42,7 @@ export const overtimeRequests = sqliteTable(
     index("idx_ot_deployment_id").on(table.deploymentId),
     index("idx_ot_status").on(table.status),
     index("idx_ot_date").on(table.overtimeDate),
-  ]
+  ],
 );
 
 export type OvertimeRequest = typeof overtimeRequests.$inferSelect;

@@ -1,4 +1,11 @@
-import { sqliteTable, text, integer, real, index, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  sqliteTable,
+  text,
+  integer,
+  real,
+  index,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 import { clientCompanies } from "./clients";
 import { payrollPeriods } from "./payroll";
@@ -13,19 +20,24 @@ export const invoices = sqliteTable(
       .notNull()
       .references(() => clientCompanies.id, { onDelete: "restrict" }),
     invoiceNumber: text("invoice_number").notNull(), // Unique corporate invoice number e.g. 'INV-2026-10-001'
-    billingPeriodId: text("billing_period_id").references(() => payrollPeriods.id, {
-      onDelete: "restrict",
-    }),
+    billingPeriodId: text("billing_period_id").references(
+      () => payrollPeriods.id,
+      {
+        onDelete: "restrict",
+      },
+    ),
     periodStartDate: text("period_start_date").notNull(), // 'YYYY-MM-DD'
-    periodEndDate: text("period_end_date").notNull(),     // 'YYYY-MM-DD'
+    periodEndDate: text("period_end_date").notNull(), // 'YYYY-MM-DD'
     subtotalPaise: integer("subtotal_paise").notNull(),
     taxRatePercent: real("tax_rate_percent").notNull().default(18.0), // Standard GST rate 18%
     taxAmountPaise: integer("tax_amount_paise").notNull(),
     totalAmountPaise: integer("total_amount_paise").notNull(),
     status: text("status").notNull().default("DRAFT"), // 'DRAFT', 'ISSUED', 'PAID', 'CANCELLED'
-    dueDate: text("due_date"),       // 'YYYY-MM-DD'
+    dueDate: text("due_date"), // 'YYYY-MM-DD'
     issuedDate: text("issued_date"), // 'YYYY-MM-DD'
-    documentId: text("document_id").references(() => documents.id, { onDelete: "set null" }), // PDF invoice in R2
+    documentId: text("document_id").references(() => documents.id, {
+      onDelete: "set null",
+    }), // PDF invoice in R2
     createdAt: text("created_at")
       .notNull()
       .default(sql`(CURRENT_TIMESTAMP)`),
@@ -37,7 +49,7 @@ export const invoices = sqliteTable(
     uniqueIndex("idx_invoices_number_unique").on(table.invoiceNumber),
     index("idx_invoices_client_company_id").on(table.clientCompanyId),
     index("idx_invoices_status").on(table.status),
-  ]
+  ],
 );
 
 export const invoiceItems = sqliteTable(
@@ -64,7 +76,7 @@ export const invoiceItems = sqliteTable(
   (table) => [
     index("idx_invoice_items_invoice_id").on(table.invoiceId),
     index("idx_invoice_items_deployment_id").on(table.deploymentId),
-  ]
+  ],
 );
 
 export type Invoice = typeof invoices.$inferSelect;

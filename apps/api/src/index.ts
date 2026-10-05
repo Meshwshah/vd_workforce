@@ -1,70 +1,113 @@
-import { D1Database } from "@vd/database";
+import { createD1Client, D1Client } from "@vd/database";
+import { Env, NotFoundError } from "./types";
+import { getConfig } from "./config";
+import {
+  generateRequestId,
+  jsonSuccess,
+  handleCorsPreflight,
+} from "./utils/response";
+import { handleError } from "./middleware/error";
+import { handleHealthCheck } from "./routes/health";
+import { handleLogin, handleLogout, handleMe } from "./routes/auth";
 
-export interface Env {
-  ENVIRONMENT: string;
-  API_VERSION: string;
-  DB: D1Database;
-  DOCUMENTS: any; // Cloudflare R2Bucket binding
-}
+export * from "./types";
+export * from "./config";
+export * from "./utils/crypto";
+export * from "./utils/response";
+export * from "./middleware/error";
+export * from "./middleware/auth";
+export * from "./services/auth.service";
+export * from "./routes/health";
+export * from "./routes/auth";
 
 export default {
   async fetch(request: Request, env: Env, _ctx: any): Promise<Response> {
-    const url = new URL(request.url);
+    const requestId =
+      request.headers.get("X-Request-Id") || generateRequestId();
+    const origin = request.headers.get("Origin");
+    const config = getConfig(env);
+    const allowedOrigins = config.corsAllowedOrigins;
 
-    // Standard JSON response helper
-    const json = (data: unknown, status = 200) => {
-      return new Response(JSON.stringify(data), {
-        status,
-        headers: {
-          "Content-Type": "application/json",
-          "X-Content-Type-Options": "nosniff",
-          "X-Frame-Options": "DENY",
-        },
-      });
-    };
+    // 1. CORS Preflight Handling
+    if (request.method === "OPTIONS") {
+      return handleCorsPreflight(request, requestId, allowedOrigins);
+    }
 
-    // Healthcheck endpoint
-    if (url.pathname === "/health" || url.pathname === "/api/v1/health") {
-      try {
-        let dbStatus = "untested";
-        if (env.DB) {
-          // Fast zero-impact health query
-          const result = await env.DB.prepare("SELECT 1 as healthy").first();
-          dbStatus = result && (result as any).healthy === 1 ? "connected" : "unexpected_result";
+    try {
+      const url = new URL(request.url);
+      const path = url.pathname;
+      const method = request.method;
+
+      // 2. Health Check
+      if (
+        (path === "/health" || path === "/api/v1/health") &&
+        method === "GET"
+      ) {
+        return await handleHealthCheck(request, env, requestId, allowedOrigins);
+      }
+
+      // Initialize D1 Client
+      let db: D1Client | null = null;
+      if (env.DB) {
+        db = createD1Client(env.DB);
+      }
+
+      // 3. Staff Authentication Routes
+      if (
+        (path === "/api/v1/auth/login" || path === "/api/auth/login") &&
+        method === "POST"
+      ) {
+        if (!db) {
+          throw new Error("Database service unavailable");
         }
+        return await handleLogin(request, env, db, requestId, allowedOrigins);
+      }
 
-        return json({
-          status: "healthy",
-          timestamp: new Date().toISOString(),
-          environment: env.ENVIRONMENT || "development",
-          version: env.API_VERSION || "v1",
-          services: {
-            worker: "online",
-            d1_database: dbStatus,
-          },
-        });
-      } catch (_err: unknown) {
-        return json(
+      if (
+        (path === "/api/v1/auth/logout" || path === "/api/auth/logout") &&
+        method === "POST"
+      ) {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        return await handleLogout(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/auth/me" || path === "/api/auth/me") &&
+        method === "GET"
+      ) {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        return await handleMe(request, env, db, requestId, allowedOrigins);
+      }
+
+      // 4. API Root Info
+      if (
+        (path === "/" || path === "/api" || path === "/api/v1") &&
+        method === "GET"
+      ) {
+        return jsonSuccess(
           {
-            status: "degraded",
-            timestamp: new Date().toISOString(),
-            environment: env.ENVIRONMENT || "development",
-            error: "Database connectivity check failed",
+            name: "VD Workforce Backend API",
+            environment: config.environment,
+            version: config.apiVersion,
+            status: "active",
+            documentation: "/docs",
           },
-          503
+          requestId,
+          200,
+          undefined,
+          origin,
+          allowedOrigins,
         );
       }
-    }
 
-    // Default route
-    if (url.pathname === "/" || url.pathname === "/api") {
-      return json({
-        message: "VD Workforce API (Cloudflare Workers Native)",
-        environment: env.ENVIRONMENT || "development",
-        docs: "/docs",
-      });
+      // 5. Route Not Found
+      throw new NotFoundError(`Cannot ${method} ${path}`);
+    } catch (error: unknown) {
+      return handleError(error, requestId, origin, allowedOrigins);
     }
-
-    return json({ error: "Not Found", path: url.pathname }, 404);
   },
 };

@@ -3,7 +3,8 @@ import { z } from "zod";
 export const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
 export const AADHAAR_REGEX = /^[2-9]{1}[0-9]{11}$/;
 export const INDIAN_MOBILE_REGEX = /^[6-9]\d{9}$/;
-export const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+export const GSTIN_REGEX =
+  /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
 export const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 export const UAN_REGEX = /^\d{12}$/;
 export const ESIC_REGEX = /^\d{17}$/;
@@ -23,8 +24,14 @@ export const UserCreateSchema = z.object({
   instituteId: z.string().uuid().nullable().optional(),
   employeeId: z.string().uuid().nullable().optional(),
   email: z.string().email().max(255).nullable().optional(),
-  phone: z.string().regex(INDIAN_MOBILE_REGEX, "Must be a valid 10-digit Indian mobile number").nullable().optional(),
-  status: z.enum(["ACTIVE", "INACTIVE", "SUSPENDED", "PENDING_VERIFICATION"]).default("ACTIVE"),
+  phone: z
+    .string()
+    .regex(INDIAN_MOBILE_REGEX, "Must be a valid 10-digit Indian mobile number")
+    .nullable()
+    .optional(),
+  status: z
+    .enum(["ACTIVE", "INACTIVE", "SUSPENDED", "PENDING_VERIFICATION"])
+    .default("ACTIVE"),
 });
 
 // Client Company schema
@@ -32,11 +39,25 @@ export const ClientCompanyCreateSchema = z.object({
   id: z.string().uuid().optional(),
   companyName: z.string().min(2).max(255),
   tradeName: z.string().max(255).nullable().optional(),
-  pan: z.string().regex(PAN_REGEX, "Invalid corporate PAN format").toUpperCase().nullable().optional(),
-  gstin: z.string().regex(GSTIN_REGEX, "Invalid GSTIN format").toUpperCase().nullable().optional(),
+  pan: z
+    .string()
+    .regex(PAN_REGEX, "Invalid corporate PAN format")
+    .toUpperCase()
+    .nullable()
+    .optional(),
+  gstin: z
+    .string()
+    .regex(GSTIN_REGEX, "Invalid GSTIN format")
+    .toUpperCase()
+    .nullable()
+    .optional(),
   primaryContactName: z.string().min(2).max(100).nullable().optional(),
   primaryContactEmail: z.string().email().nullable().optional(),
-  primaryContactPhone: z.string().regex(INDIAN_MOBILE_REGEX, "Invalid phone number").nullable().optional(),
+  primaryContactPhone: z
+    .string()
+    .regex(INDIAN_MOBILE_REGEX, "Invalid phone number")
+    .nullable()
+    .optional(),
   billingAddress: z.string().max(500).nullable().optional(),
   status: z.enum(["ACTIVE", "INACTIVE", "SUSPENDED"]).default("ACTIVE"),
 });
@@ -50,17 +71,28 @@ export const CandidateCreateSchema = z.object({
   qualification: z.string().max(100).nullable().optional(),
   trade: z.string().min(2).max(100),
   experienceYears: z.number().nonnegative().max(50).default(0),
-  aadhaarNumber: z.string().regex(AADHAAR_REGEX, "Aadhaar must be 12 digits").nullable().optional(),
-  panNumber: z.string().regex(PAN_REGEX, "Invalid PAN format").toUpperCase().nullable().optional(),
-  status: z.enum([
-    "SOURCED",
-    "SCREENING",
-    "INTERVIEW_SCHEDULED",
-    "SELECTED",
-    "REJECTED",
-    "ONBOARDING",
-    "HIRED"
-  ]).default("SOURCED"),
+  aadhaarNumber: z
+    .string()
+    .regex(AADHAAR_REGEX, "Aadhaar must be 12 digits")
+    .nullable()
+    .optional(),
+  panNumber: z
+    .string()
+    .regex(PAN_REGEX, "Invalid PAN format")
+    .toUpperCase()
+    .nullable()
+    .optional(),
+  status: z
+    .enum([
+      "SOURCED",
+      "SCREENING",
+      "INTERVIEW_SCHEDULED",
+      "SELECTED",
+      "REJECTED",
+      "ONBOARDING",
+      "HIRED",
+    ])
+    .default("SOURCED"),
 });
 
 // Employee Master schema
@@ -71,27 +103,55 @@ export const EmployeeMasterCreateSchema = z.object({
   fullName: z.string().min(2).max(100),
   phone: z.string().regex(INDIAN_MOBILE_REGEX, "Invalid mobile number"),
   email: z.string().email().nullable().optional(),
-  dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD").nullable().optional(),
+  dateOfBirth: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD")
+    .nullable()
+    .optional(),
   gender: z.enum(["MALE", "FEMALE", "OTHER"]).nullable().optional(),
   address: z.string().max(500).nullable().optional(),
   qualification: z.string().max(100).nullable().optional(),
   trade: z.string().min(2).max(100),
   experienceYears: z.number().nonnegative().max(50).default(0),
-  aadhaarNumber: z.string().regex(AADHAAR_REGEX, "Aadhaar must be 12 digits").nullable().optional(),
-  panNumber: z.string().regex(PAN_REGEX, "Invalid PAN format").toUpperCase().nullable().optional(),
+  aadhaarNumber: z
+    .string()
+    .regex(AADHAAR_REGEX, "Aadhaar must be 12 digits")
+    .nullable()
+    .optional(),
+  panNumber: z
+    .string()
+    .regex(PAN_REGEX, "Invalid PAN format")
+    .toUpperCase()
+    .nullable()
+    .optional(),
   bankAccountNumber: z.string().min(9).max(25).nullable().optional(),
-  bankIfscCode: z.string().regex(IFSC_REGEX, "Invalid IFSC code").toUpperCase().nullable().optional(),
+  bankIfscCode: z
+    .string()
+    .regex(IFSC_REGEX, "Invalid IFSC code")
+    .toUpperCase()
+    .nullable()
+    .optional(),
   bankName: z.string().max(100).nullable().optional(),
-  uanNumber: z.string().regex(UAN_REGEX, "UAN must be 12 digits").nullable().optional(),
-  esicNumber: z.string().regex(ESIC_REGEX, "ESIC must be 17 digits").nullable().optional(),
-  employmentStatus: z.enum([
-    "ACTIVE",
-    "PROBATION",
-    "NOTICE_PERIOD",
-    "SUSPENDED",
-    "RESIGNED",
-    "TERMINATED"
-  ]).default("ACTIVE"),
+  uanNumber: z
+    .string()
+    .regex(UAN_REGEX, "UAN must be 12 digits")
+    .nullable()
+    .optional(),
+  esicNumber: z
+    .string()
+    .regex(ESIC_REGEX, "ESIC must be 17 digits")
+    .nullable()
+    .optional(),
+  employmentStatus: z
+    .enum([
+      "ACTIVE",
+      "PROBATION",
+      "NOTICE_PERIOD",
+      "SUSPENDED",
+      "RESIGNED",
+      "TERMINATED",
+    ])
+    .default("ACTIVE"),
 });
 
 // Document schema
@@ -118,7 +178,9 @@ export const DocumentMetadataCreateSchema = z.object({
   mimeType: z.string().min(3).max(100),
   fileSizeBytes: z.number().int().positive(),
   checksumSha256: z.string().length(64).nullable().optional(),
-  uploadStatus: z.enum(["PENDING_UPLOAD", "UPLOADED", "VERIFIED", "REJECTED"]).default("PENDING_UPLOAD"),
+  uploadStatus: z
+    .enum(["PENDING_UPLOAD", "UPLOADED", "VERIFIED", "REJECTED"])
+    .default("PENDING_UPLOAD"),
   createdByUserId: z.string().uuid().nullable().optional(),
 });
 
@@ -147,8 +209,12 @@ export const ShiftCreateSchema = z.object({
   siteId: z.string().uuid().nullable().optional(),
   shiftName: z.string().min(2).max(100),
   shiftCode: z.string().max(20).optional(),
-  startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Must be HH:MM format"),
-  endTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Must be HH:MM format"),
+  startTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Must be HH:MM format"),
+  endTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Must be HH:MM format"),
   graceTimeMinutes: z.number().int().nonnegative().default(15),
   breakDurationMinutes: z.number().int().nonnegative().default(60),
   status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
@@ -161,12 +227,20 @@ export const DeploymentCreateSchema = z.object({
   clientCompanyId: z.string().uuid(),
   siteId: z.string().uuid(),
   shiftId: z.string().uuid().nullable().optional(),
-  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
-  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD").nullable().optional(),
+  startDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
+  endDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD")
+    .nullable()
+    .optional(),
   billingRatePaise: z.number().int().positive(),
   billingCycle: z.enum(["MONTHLY", "DAILY", "HOURLY"]).default("MONTHLY"),
   trade: z.string().min(2).max(100),
-  status: z.enum(["ACTIVE", "COMPLETED", "TERMINATED", "TRANSFERRED"]).default("ACTIVE"),
+  status: z
+    .enum(["ACTIVE", "COMPLETED", "TERMINATED", "TRANSFERRED"])
+    .default("ACTIVE"),
 });
 
 // Attendance Record schema
@@ -175,8 +249,19 @@ export const AttendanceRecordCreateSchema = z.object({
   employeeId: z.string().uuid(),
   deploymentId: z.string().uuid().nullable().optional(),
   siteId: z.string().uuid().nullable().optional(),
-  attendanceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
-  status: z.enum(["PRESENT", "ABSENT", "HALF_DAY", "ON_LEAVE", "WEEKLY_OFF", "HOLIDAY"]).default("PRESENT"),
+  attendanceDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
+  status: z
+    .enum([
+      "PRESENT",
+      "ABSENT",
+      "HALF_DAY",
+      "ON_LEAVE",
+      "WEEKLY_OFF",
+      "HOLIDAY",
+    ])
+    .default("PRESENT"),
   firstInTime: z.string().datetime().nullable().optional(),
   lastOutTime: z.string().datetime().nullable().optional(),
   totalWorkMinutes: z.number().int().nonnegative().default(0),
@@ -205,7 +290,9 @@ export const OvertimeRequestCreateSchema = z.object({
   employeeId: z.string().uuid(),
   deploymentId: z.string().uuid().nullable().optional(),
   attendanceRecordId: z.string().uuid().nullable().optional(),
-  overtimeDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
+  overtimeDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
   otHours: z.number().positive().max(24),
   status: z.enum(["PENDING", "APPROVED", "REJECTED"]).default("PENDING"),
   notes: z.string().max(500).nullable().optional(),
@@ -216,19 +303,29 @@ export const LeaveRequestCreateSchema = z.object({
   id: z.string().uuid().optional(),
   employeeId: z.string().uuid(),
   leaveType: z.string().min(2).max(50),
-  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
+  startDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
   endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
   daysCount: z.number().positive(),
   reason: z.string().min(3).max(500),
-  status: z.enum(["PENDING", "APPROVED", "REJECTED", "CANCELLED"]).default("PENDING"),
+  status: z
+    .enum(["PENDING", "APPROVED", "REJECTED", "CANCELLED"])
+    .default("PENDING"),
 });
 
 // Salary Structure schema
 export const SalaryStructureCreateSchema = z.object({
   id: z.string().uuid().optional(),
   employeeId: z.string().uuid(),
-  effectiveFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
-  effectiveTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD").nullable().optional(),
+  effectiveFrom: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
+  effectiveTo: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD")
+    .nullable()
+    .optional(),
   baseSalaryPaise: z.number().int().positive(),
   hraPaise: z.number().int().nonnegative().default(0),
   conveyancePaise: z.number().int().nonnegative().default(0),
@@ -245,7 +342,9 @@ export const PayrollPeriodCreateSchema = z.object({
   id: z.string().uuid().optional(),
   periodMonth: z.number().int().min(1).max(12),
   periodYear: z.number().int().min(2020).max(2100),
-  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
+  startDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
   endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
   totalCalendarDays: z.number().int().min(28).max(31),
   status: z.enum(["OPEN", "PROCESSING", "LOCKED", "DISBURSED"]).default("OPEN"),
@@ -257,8 +356,12 @@ export const InvoiceCreateSchema = z.object({
   clientCompanyId: z.string().uuid(),
   invoiceNumber: z.string().min(3).max(50),
   billingPeriodId: z.string().uuid().nullable().optional(),
-  periodStartDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
-  periodEndDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
+  periodStartDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
+  periodEndDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
   subtotalPaise: z.number().int().nonnegative(),
   taxRatePercent: z.number().nonnegative().default(18.0),
   taxAmountPaise: z.number().int().nonnegative(),
@@ -271,7 +374,9 @@ export const AnnouncementCreateSchema = z.object({
   id: z.string().uuid().optional(),
   title: z.string().min(2).max(255),
   content: z.string().min(2),
-  audienceScope: z.enum(["ALL", "CLIENT_SCOPED", "TRADE_SCOPED"]).default("ALL"),
+  audienceScope: z
+    .enum(["ALL", "CLIENT_SCOPED", "TRADE_SCOPED"])
+    .default("ALL"),
   clientCompanyId: z.string().uuid().nullable().optional(),
   targetTrade: z.string().max(100).nullable().optional(),
   status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).default("DRAFT"),
@@ -294,7 +399,10 @@ export const InstituteCreateSchema = z.object({
   instituteCode: z.string().max(50).optional(),
   contactPerson: z.string().max(100).optional(),
   email: z.string().email().optional(),
-  phone: z.string().regex(INDIAN_MOBILE_REGEX, "Invalid phone number").optional(),
+  phone: z
+    .string()
+    .regex(INDIAN_MOBILE_REGEX, "Invalid phone number")
+    .optional(),
   city: z.string().max(100).optional(),
   status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
 });
@@ -307,10 +415,32 @@ export const AuditLogCreateSchema = z.object({
   clientCompanyId: z.string().uuid().nullable().optional(),
   entityType: z.string().min(2).max(50),
   entityId: z.string().uuid(),
-  action: z.enum(["CREATE", "UPDATE", "DELETE", "STATUS_CHANGE", "CORRECTION", "LOCK"]),
+  action: z.enum([
+    "CREATE",
+    "UPDATE",
+    "DELETE",
+    "STATUS_CHANGE",
+    "CORRECTION",
+    "LOCK",
+  ]),
   beforeStateJson: z.string().nullable().optional(),
   afterStateJson: z.string().nullable().optional(),
   reason: z.string().max(500).nullable().optional(),
   ipAddress: z.string().max(45).nullable().optional(),
   userAgent: z.string().max(255).nullable().optional(),
 });
+
+// Day 3 Auth Validation
+export const LoginRequestSchema = z.object({
+  email: z
+    .string()
+    .email("Invalid email address format")
+    .max(255)
+    .trim()
+    .toLowerCase(),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(128),
+});
+export type LoginRequest = z.infer<typeof LoginRequestSchema>;

@@ -29,7 +29,7 @@ describe("Validation and Regex Suite", () => {
       expect(AADHAAR_REGEX.test("987654321098")).toBe(true);
       expect(AADHAAR_REGEX.test("234567890123")).toBe(true);
       expect(AADHAAR_REGEX.test("123456789012")).toBe(false); // cannot start with 0 or 1
-      expect(AADHAAR_REGEX.test("98765432109")).toBe(false);  // 11 digits
+      expect(AADHAAR_REGEX.test("98765432109")).toBe(false); // 11 digits
       expect(AADHAAR_REGEX.test("9876543210989")).toBe(false); // 13 digits
     });
 
@@ -119,7 +119,8 @@ describe("Validation and Regex Suite", () => {
         ownerType: "EMPLOYEE",
         ownerId: "a0000000-0000-4000-8000-000000000002",
         documentType: "AADHAAR",
-        r2ObjectKey: "documents/employees/a0000000-0000-4000-8000-000000000002/aadhaar.pdf",
+        r2ObjectKey:
+          "documents/employees/a0000000-0000-4000-8000-000000000002/aadhaar.pdf",
         originalFilename: "aadhaar_card.pdf",
         mimeType: "application/pdf",
         fileSizeBytes: 204850,

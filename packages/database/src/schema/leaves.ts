@@ -12,7 +12,7 @@ export const leaveRequests = sqliteTable(
       .references(() => employees.id, { onDelete: "restrict" }),
     leaveType: text("leave_type").notNull(), // 'CASUAL', 'SICK', 'EARNED', 'UNPAID' (Policy config: REQUIRES CONFIRMATION)
     startDate: text("start_date").notNull(), // 'YYYY-MM-DD'
-    endDate: text("end_date").notNull(),     // 'YYYY-MM-DD'
+    endDate: text("end_date").notNull(), // 'YYYY-MM-DD'
     daysCount: real("days_count").notNull(), // Supports half days (e.g. 0.5, 1.0, 3.0)
     reason: text("reason").notNull(),
     status: text("status").notNull().default("PENDING"), // 'PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'
@@ -32,7 +32,7 @@ export const leaveRequests = sqliteTable(
     index("idx_leave_employee_id").on(table.employeeId),
     index("idx_leave_status").on(table.status),
     index("idx_leave_dates").on(table.startDate, table.endDate),
-  ]
+  ],
 );
 
 export type LeaveRequest = typeof leaveRequests.$inferSelect;

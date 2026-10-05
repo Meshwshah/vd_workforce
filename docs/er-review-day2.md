@@ -66,6 +66,7 @@ erDiagram
 ## 2. Textual Architectural Review
 
 ### A. The Core Quad: Client $\rightarrow$ Site $\rightarrow$ Deployment $\rightarrow$ Employee
+
 1. **`client_companies`**: The corporate enterprise contracting workforce from VD Workforce.
 2. **`sites`**: The physical facility (warehouse, factory, office) operated by the client company. Every site strictly references `client_company_id`.
 3. **`employees`**: The lifelong Employee Master record maintained by VD Workforce. It preserves identity, permanent EPFO UAN, ESIC IP numbers, banking details, and trade skills. It does **NOT** contain `client_company_id`.

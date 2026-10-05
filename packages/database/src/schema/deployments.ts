@@ -18,12 +18,14 @@ export const deployments = sqliteTable(
     siteId: text("site_id")
       .notNull()
       .references(() => sites.id, { onDelete: "restrict" }),
-    shiftId: text("shift_id").references(() => shifts.id, { onDelete: "restrict" }),
+    shiftId: text("shift_id").references(() => shifts.id, {
+      onDelete: "restrict",
+    }),
     startDate: text("start_date").notNull(), // 'YYYY-MM-DD'
-    endDate: text("end_date"),               // 'YYYY-MM-DD' (nullable for open-ended assignments)
+    endDate: text("end_date"), // 'YYYY-MM-DD' (nullable for open-ended assignments)
     billingRatePaise: integer("billing_rate_paise").notNull(), // Client agreed billing rate in paise
     billingCycle: text("billing_cycle").notNull().default("MONTHLY"), // 'MONTHLY', 'DAILY', 'HOURLY'
-    trade: text("trade").notNull(),          // Deployed role/trade title
+    trade: text("trade").notNull(), // Deployed role/trade title
     status: text("status").notNull().default("ACTIVE"), // 'ACTIVE', 'COMPLETED', 'TERMINATED', 'TRANSFERRED'
     createdAt: text("created_at")
       .notNull()
@@ -38,7 +40,7 @@ export const deployments = sqliteTable(
     index("idx_deployments_site_id").on(table.siteId),
     index("idx_deployments_status").on(table.status),
     index("idx_deployments_dates").on(table.startDate, table.endDate),
-  ]
+  ],
 );
 
 export type Deployment = typeof deployments.$inferSelect;
