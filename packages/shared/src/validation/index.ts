@@ -121,3 +121,196 @@ export const DocumentMetadataCreateSchema = z.object({
   uploadStatus: z.enum(["PENDING_UPLOAD", "UPLOADED", "VERIFIED", "REJECTED"]).default("PENDING_UPLOAD"),
   createdByUserId: z.string().uuid().nullable().optional(),
 });
+
+// ==============================================================================
+// DAY 2 ENTITY SCHEMAS
+// ==============================================================================
+
+// Site schema
+export const SiteCreateSchema = z.object({
+  id: z.string().uuid().optional(),
+  clientCompanyId: z.string().uuid(),
+  siteName: z.string().min(2).max(255),
+  siteCode: z.string().max(50).optional(),
+  address: z.string().max(500).optional(),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  geofenceRadiusMeters: z.number().int().positive().default(100),
+  punchPolicy: z.enum(["BIOMETRIC", "FACE", "GPS", "QR"]).default("GPS"),
+  status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
+});
+
+// Shift schema
+export const ShiftCreateSchema = z.object({
+  id: z.string().uuid().optional(),
+  clientCompanyId: z.string().uuid(),
+  siteId: z.string().uuid().nullable().optional(),
+  shiftName: z.string().min(2).max(100),
+  shiftCode: z.string().max(20).optional(),
+  startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Must be HH:MM format"),
+  endTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Must be HH:MM format"),
+  graceTimeMinutes: z.number().int().nonnegative().default(15),
+  breakDurationMinutes: z.number().int().nonnegative().default(60),
+  status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
+});
+
+// Deployment schema
+export const DeploymentCreateSchema = z.object({
+  id: z.string().uuid().optional(),
+  employeeId: z.string().uuid(),
+  clientCompanyId: z.string().uuid(),
+  siteId: z.string().uuid(),
+  shiftId: z.string().uuid().nullable().optional(),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
+  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD").nullable().optional(),
+  billingRatePaise: z.number().int().positive(),
+  billingCycle: z.enum(["MONTHLY", "DAILY", "HOURLY"]).default("MONTHLY"),
+  trade: z.string().min(2).max(100),
+  status: z.enum(["ACTIVE", "COMPLETED", "TERMINATED", "TRANSFERRED"]).default("ACTIVE"),
+});
+
+// Attendance Record schema
+export const AttendanceRecordCreateSchema = z.object({
+  id: z.string().uuid().optional(),
+  employeeId: z.string().uuid(),
+  deploymentId: z.string().uuid().nullable().optional(),
+  siteId: z.string().uuid().nullable().optional(),
+  attendanceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
+  status: z.enum(["PRESENT", "ABSENT", "HALF_DAY", "ON_LEAVE", "WEEKLY_OFF", "HOLIDAY"]).default("PRESENT"),
+  firstInTime: z.string().datetime().nullable().optional(),
+  lastOutTime: z.string().datetime().nullable().optional(),
+  totalWorkMinutes: z.number().int().nonnegative().default(0),
+  overtimeMinutes: z.number().int().nonnegative().default(0),
+  isLate: z.boolean().default(false),
+  lateMinutes: z.number().int().nonnegative().default(0),
+});
+
+// Attendance Punch schema
+export const AttendancePunchCreateSchema = z.object({
+  id: z.string().uuid().optional(),
+  attendanceRecordId: z.string().uuid().nullable().optional(),
+  employeeId: z.string().uuid(),
+  siteId: z.string().uuid().nullable().optional(),
+  punchType: z.enum(["IN", "OUT"]),
+  punchMethod: z.enum(["GPS", "QR", "FACE", "BIOMETRIC"]),
+  punchTime: z.string().datetime(),
+  latitude: z.number().min(-90).max(90).nullable().optional(),
+  longitude: z.number().min(-180).max(180).nullable().optional(),
+  deviceInfo: z.string().max(255).nullable().optional(),
+});
+
+// Overtime Request schema
+export const OvertimeRequestCreateSchema = z.object({
+  id: z.string().uuid().optional(),
+  employeeId: z.string().uuid(),
+  deploymentId: z.string().uuid().nullable().optional(),
+  attendanceRecordId: z.string().uuid().nullable().optional(),
+  overtimeDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
+  otHours: z.number().positive().max(24),
+  status: z.enum(["PENDING", "APPROVED", "REJECTED"]).default("PENDING"),
+  notes: z.string().max(500).nullable().optional(),
+});
+
+// Leave Request schema
+export const LeaveRequestCreateSchema = z.object({
+  id: z.string().uuid().optional(),
+  employeeId: z.string().uuid(),
+  leaveType: z.string().min(2).max(50),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
+  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
+  daysCount: z.number().positive(),
+  reason: z.string().min(3).max(500),
+  status: z.enum(["PENDING", "APPROVED", "REJECTED", "CANCELLED"]).default("PENDING"),
+});
+
+// Salary Structure schema
+export const SalaryStructureCreateSchema = z.object({
+  id: z.string().uuid().optional(),
+  employeeId: z.string().uuid(),
+  effectiveFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
+  effectiveTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD").nullable().optional(),
+  baseSalaryPaise: z.number().int().positive(),
+  hraPaise: z.number().int().nonnegative().default(0),
+  conveyancePaise: z.number().int().nonnegative().default(0),
+  specialAllowancePaise: z.number().int().nonnegative().default(0),
+  grossSalaryPaise: z.number().int().positive(),
+  pfApplicable: z.boolean().default(true),
+  esicApplicable: z.boolean().default(true),
+  ptApplicable: z.boolean().default(true),
+  status: z.enum(["ACTIVE", "SUPERSEDED"]).default("ACTIVE"),
+});
+
+// Payroll Period schema
+export const PayrollPeriodCreateSchema = z.object({
+  id: z.string().uuid().optional(),
+  periodMonth: z.number().int().min(1).max(12),
+  periodYear: z.number().int().min(2020).max(2100),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
+  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
+  totalCalendarDays: z.number().int().min(28).max(31),
+  status: z.enum(["OPEN", "PROCESSING", "LOCKED", "DISBURSED"]).default("OPEN"),
+});
+
+// Invoice schema
+export const InvoiceCreateSchema = z.object({
+  id: z.string().uuid().optional(),
+  clientCompanyId: z.string().uuid(),
+  invoiceNumber: z.string().min(3).max(50),
+  billingPeriodId: z.string().uuid().nullable().optional(),
+  periodStartDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
+  periodEndDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
+  subtotalPaise: z.number().int().nonnegative(),
+  taxRatePercent: z.number().nonnegative().default(18.0),
+  taxAmountPaise: z.number().int().nonnegative(),
+  totalAmountPaise: z.number().int().nonnegative(),
+  status: z.enum(["DRAFT", "ISSUED", "PAID", "CANCELLED"]).default("DRAFT"),
+});
+
+// Announcement schema
+export const AnnouncementCreateSchema = z.object({
+  id: z.string().uuid().optional(),
+  title: z.string().min(2).max(255),
+  content: z.string().min(2),
+  audienceScope: z.enum(["ALL", "CLIENT_SCOPED", "TRADE_SCOPED"]).default("ALL"),
+  clientCompanyId: z.string().uuid().nullable().optional(),
+  targetTrade: z.string().max(100).nullable().optional(),
+  status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).default("DRAFT"),
+});
+
+// Training schema
+export const TrainingCreateSchema = z.object({
+  id: z.string().uuid().optional(),
+  title: z.string().min(2).max(255),
+  description: z.string().max(1000).optional(),
+  trade: z.string().max(100).optional(),
+  durationHours: z.number().nonnegative().default(0),
+  status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
+});
+
+// Institute schema
+export const InstituteCreateSchema = z.object({
+  id: z.string().uuid().optional(),
+  instituteName: z.string().min(2).max(255),
+  instituteCode: z.string().max(50).optional(),
+  contactPerson: z.string().max(100).optional(),
+  email: z.string().email().optional(),
+  phone: z.string().regex(INDIAN_MOBILE_REGEX, "Invalid phone number").optional(),
+  city: z.string().max(100).optional(),
+  status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
+});
+
+// Audit Log schema
+export const AuditLogCreateSchema = z.object({
+  id: z.string().uuid().optional(),
+  actorUserId: z.string().uuid().nullable().optional(),
+  actorRole: z.string().min(2).max(50),
+  clientCompanyId: z.string().uuid().nullable().optional(),
+  entityType: z.string().min(2).max(50),
+  entityId: z.string().uuid(),
+  action: z.enum(["CREATE", "UPDATE", "DELETE", "STATUS_CHANGE", "CORRECTION", "LOCK"]),
+  beforeStateJson: z.string().nullable().optional(),
+  afterStateJson: z.string().nullable().optional(),
+  reason: z.string().max(500).nullable().optional(),
+  ipAddress: z.string().max(45).nullable().optional(),
+  userAgent: z.string().max(255).nullable().optional(),
+});

@@ -5,20 +5,50 @@ import { clientCompanies } from "./clients";
 import { employees } from "./employees";
 import { candidates } from "./candidates";
 import { documents } from "./documents";
+import { sites } from "./sites";
+import { shifts } from "./shifts";
+import { deployments } from "./deployments";
+import { attendanceRecords, attendancePunches } from "./attendance";
+import { overtimeRequests } from "./overtime";
+import { leaveRequests } from "./leaves";
+import { salaryStructures, payrollPeriods, payrollRuns, payslips } from "./payroll";
+import { complianceRecords } from "./compliance";
+import { invoices, invoiceItems } from "./invoices";
+import { announcements } from "./announcements";
+import { trainings, employeeTrainings } from "./trainings";
+import { institutes, campusDrives, campusRegistrations } from "./institutes";
+import { auditLogs } from "./audit";
 
+// Export all table schemas
 export * from "./roles";
 export * from "./users";
 export * from "./clients";
 export * from "./employees";
 export * from "./candidates";
 export * from "./documents";
+export * from "./sites";
+export * from "./shifts";
+export * from "./deployments";
+export * from "./attendance";
+export * from "./overtime";
+export * from "./leaves";
+export * from "./payroll";
+export * from "./compliance";
+export * from "./invoices";
+export * from "./announcements";
+export * from "./trainings";
+export * from "./institutes";
+export * from "./audit";
 
-// Relations
+// ==============================================================================
+// DRIZZLE RELATIONS DEFINITION
+// ==============================================================================
+
 export const rolesRelations = relations(roles, ({ many }) => ({
   users: many(users),
 }));
 
-export const usersRelations = relations(users, ({ one }) => ({
+export const usersRelations = relations(users, ({ one, many }) => ({
   role: one(roles, {
     fields: [users.roleId],
     references: [roles.id],
@@ -31,20 +61,28 @@ export const usersRelations = relations(users, ({ one }) => ({
     fields: [users.employeeId],
     references: [employees.id],
   }),
+  auditLogs: many(auditLogs),
 }));
 
 export const clientCompaniesRelations = relations(clientCompanies, ({ many }) => ({
   users: many(users),
+  sites: many(sites),
+  shifts: many(shifts),
+  deployments: many(deployments),
+  complianceRecords: many(complianceRecords),
+  invoices: many(invoices),
+  announcements: many(announcements),
 }));
 
-export const candidatesRelations = relations(candidates, ({ one }) => ({
+export const candidatesRelations = relations(candidates, ({ one, many }) => ({
   employee: one(employees, {
     fields: [candidates.id],
     references: [employees.candidateId],
   }),
+  campusRegistrations: many(campusRegistrations),
 }));
 
-export const employeesRelations = relations(employees, ({ one }) => ({
+export const employeesRelations = relations(employees, ({ one, many }) => ({
   candidate: one(candidates, {
     fields: [employees.candidateId],
     references: [candidates.id],
@@ -52,6 +90,270 @@ export const employeesRelations = relations(employees, ({ one }) => ({
   user: one(users, {
     fields: [employees.id],
     references: [users.employeeId],
+  }),
+  deployments: many(deployments),
+  attendanceRecords: many(attendanceRecords),
+  attendancePunches: many(attendancePunches),
+  overtimeRequests: many(overtimeRequests),
+  leaveRequests: many(leaveRequests),
+  salaryStructures: many(salaryStructures),
+  payslips: many(payslips),
+  employeeTrainings: many(employeeTrainings),
+}));
+
+export const sitesRelations = relations(sites, ({ one, many }) => ({
+  clientCompany: one(clientCompanies, {
+    fields: [sites.clientCompanyId],
+    references: [clientCompanies.id],
+  }),
+  shifts: many(shifts),
+  deployments: many(deployments),
+  attendanceRecords: many(attendanceRecords),
+  complianceRecords: many(complianceRecords),
+}));
+
+export const shiftsRelations = relations(shifts, ({ one, many }) => ({
+  clientCompany: one(clientCompanies, {
+    fields: [shifts.clientCompanyId],
+    references: [clientCompanies.id],
+  }),
+  site: one(sites, {
+    fields: [shifts.siteId],
+    references: [sites.id],
+  }),
+  deployments: many(deployments),
+}));
+
+export const deploymentsRelations = relations(deployments, ({ one, many }) => ({
+  employee: one(employees, {
+    fields: [deployments.employeeId],
+    references: [employees.id],
+  }),
+  clientCompany: one(clientCompanies, {
+    fields: [deployments.clientCompanyId],
+    references: [clientCompanies.id],
+  }),
+  site: one(sites, {
+    fields: [deployments.siteId],
+    references: [sites.id],
+  }),
+  shift: one(shifts, {
+    fields: [deployments.shiftId],
+    references: [shifts.id],
+  }),
+  attendanceRecords: many(attendanceRecords),
+  overtimeRequests: many(overtimeRequests),
+  invoiceItems: many(invoiceItems),
+}));
+
+export const attendanceRecordsRelations = relations(attendanceRecords, ({ one, many }) => ({
+  employee: one(employees, {
+    fields: [attendanceRecords.employeeId],
+    references: [employees.id],
+  }),
+  deployment: one(deployments, {
+    fields: [attendanceRecords.deploymentId],
+    references: [deployments.id],
+  }),
+  site: one(sites, {
+    fields: [attendanceRecords.siteId],
+    references: [sites.id],
+  }),
+  correctedByUser: one(users, {
+    fields: [attendanceRecords.correctedByUserId],
+    references: [users.id],
+  }),
+  punches: many(attendancePunches),
+  overtimeRequests: many(overtimeRequests),
+}));
+
+export const attendancePunchesRelations = relations(attendancePunches, ({ one }) => ({
+  attendanceRecord: one(attendanceRecords, {
+    fields: [attendancePunches.attendanceRecordId],
+    references: [attendanceRecords.id],
+  }),
+  employee: one(employees, {
+    fields: [attendancePunches.employeeId],
+    references: [employees.id],
+  }),
+  site: one(sites, {
+    fields: [attendancePunches.siteId],
+    references: [sites.id],
+  }),
+}));
+
+export const overtimeRequestsRelations = relations(overtimeRequests, ({ one }) => ({
+  employee: one(employees, {
+    fields: [overtimeRequests.employeeId],
+    references: [employees.id],
+  }),
+  deployment: one(deployments, {
+    fields: [overtimeRequests.deploymentId],
+    references: [deployments.id],
+  }),
+  attendanceRecord: one(attendanceRecords, {
+    fields: [overtimeRequests.attendanceRecordId],
+    references: [attendanceRecords.id],
+  }),
+  approvedByUser: one(users, {
+    fields: [overtimeRequests.approvedByUserId],
+    references: [users.id],
+  }),
+}));
+
+export const leaveRequestsRelations = relations(leaveRequests, ({ one }) => ({
+  employee: one(employees, {
+    fields: [leaveRequests.employeeId],
+    references: [employees.id],
+  }),
+  approvedByUser: one(users, {
+    fields: [leaveRequests.approvedByUserId],
+    references: [users.id],
+  }),
+}));
+
+export const salaryStructuresRelations = relations(salaryStructures, ({ one }) => ({
+  employee: one(employees, {
+    fields: [salaryStructures.employeeId],
+    references: [employees.id],
+  }),
+}));
+
+export const payrollPeriodsRelations = relations(payrollPeriods, ({ many }) => ({
+  payrollRuns: many(payrollRuns),
+  invoices: many(invoices),
+}));
+
+export const payrollRunsRelations = relations(payrollRuns, ({ one, many }) => ({
+  payrollPeriod: one(payrollPeriods, {
+    fields: [payrollRuns.payrollPeriodId],
+    references: [payrollPeriods.id],
+  }),
+  finalizedByUser: one(users, {
+    fields: [payrollRuns.finalizedByUserId],
+    references: [users.id],
+  }),
+  payslips: many(payslips),
+}));
+
+export const payslipsRelations = relations(payslips, ({ one }) => ({
+  payrollRun: one(payrollRuns, {
+    fields: [payslips.payrollRunId],
+    references: [payrollRuns.id],
+  }),
+  employee: one(employees, {
+    fields: [payslips.employeeId],
+    references: [employees.id],
+  }),
+  document: one(documents, {
+    fields: [payslips.documentId],
+    references: [documents.id],
+  }),
+}));
+
+export const complianceRecordsRelations = relations(complianceRecords, ({ one }) => ({
+  clientCompany: one(clientCompanies, {
+    fields: [complianceRecords.clientCompanyId],
+    references: [clientCompanies.id],
+  }),
+  site: one(sites, {
+    fields: [complianceRecords.siteId],
+    references: [sites.id],
+  }),
+  document: one(documents, {
+    fields: [complianceRecords.documentId],
+    references: [documents.id],
+  }),
+}));
+
+export const invoicesRelations = relations(invoices, ({ one, many }) => ({
+  clientCompany: one(clientCompanies, {
+    fields: [invoices.clientCompanyId],
+    references: [clientCompanies.id],
+  }),
+  billingPeriod: one(payrollPeriods, {
+    fields: [invoices.billingPeriodId],
+    references: [payrollPeriods.id],
+  }),
+  document: one(documents, {
+    fields: [invoices.documentId],
+    references: [documents.id],
+  }),
+  items: many(invoiceItems),
+}));
+
+export const invoiceItemsRelations = relations(invoiceItems, ({ one }) => ({
+  invoice: one(invoices, {
+    fields: [invoiceItems.invoiceId],
+    references: [invoices.id],
+  }),
+  deployment: one(deployments, {
+    fields: [invoiceItems.deploymentId],
+    references: [deployments.id],
+  }),
+}));
+
+export const announcementsRelations = relations(announcements, ({ one }) => ({
+  clientCompany: one(clientCompanies, {
+    fields: [announcements.clientCompanyId],
+    references: [clientCompanies.id],
+  }),
+  createdByUser: one(users, {
+    fields: [announcements.createdByUserId],
+    references: [users.id],
+  }),
+}));
+
+export const trainingsRelations = relations(trainings, ({ many }) => ({
+  employeeTrainings: many(employeeTrainings),
+}));
+
+export const employeeTrainingsRelations = relations(employeeTrainings, ({ one }) => ({
+  training: one(trainings, {
+    fields: [employeeTrainings.trainingId],
+    references: [trainings.id],
+  }),
+  employee: one(employees, {
+    fields: [employeeTrainings.employeeId],
+    references: [employees.id],
+  }),
+  certificateDocument: one(documents, {
+    fields: [employeeTrainings.certificateDocumentId],
+    references: [documents.id],
+  }),
+}));
+
+export const institutesRelations = relations(institutes, ({ many }) => ({
+  campusDrives: many(campusDrives),
+}));
+
+export const campusDrivesRelations = relations(campusDrives, ({ one, many }) => ({
+  institute: one(institutes, {
+    fields: [campusDrives.instituteId],
+    references: [institutes.id],
+  }),
+  campusRegistrations: many(campusRegistrations),
+}));
+
+export const campusRegistrationsRelations = relations(campusRegistrations, ({ one }) => ({
+  campusDrive: one(campusDrives, {
+    fields: [campusRegistrations.campusDriveId],
+    references: [campusDrives.id],
+  }),
+  candidate: one(candidates, {
+    fields: [campusRegistrations.candidateId],
+    references: [candidates.id],
+  }),
+}));
+
+export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
+  actorUser: one(users, {
+    fields: [auditLogs.actorUserId],
+    references: [users.id],
+  }),
+  clientCompany: one(clientCompanies, {
+    fields: [auditLogs.clientCompanyId],
+    references: [clientCompanies.id],
   }),
 }));
 

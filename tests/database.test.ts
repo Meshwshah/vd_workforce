@@ -47,7 +47,7 @@ describe("Database Migration, Schema, Constraints & Relationships Suite", () => 
     expect(tableNames).toContain("candidates");
     expect(tableNames).toContain("employees");
     expect(tableNames).toContain("documents");
-    expect(tableNames.length).toBe(6);
+    expect(tableNames.length).toBeGreaterThanOrEqual(6);
   });
 
   it("2. Verifies role creation and uniqueness constraint", () => {

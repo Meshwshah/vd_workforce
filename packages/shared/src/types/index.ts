@@ -30,3 +30,33 @@ export type DocumentType =
   | "OTHER";
 
 export type DocumentUploadStatus = "PENDING_UPLOAD" | "UPLOADED" | "VERIFIED" | "REJECTED";
+
+// Day 2 Domain Types
+export type SiteStatus = "ACTIVE" | "INACTIVE";
+export type PunchPolicy = "BIOMETRIC" | "FACE" | "GPS" | "QR";
+export type ShiftStatus = "ACTIVE" | "INACTIVE";
+export type DeploymentStatus = "ACTIVE" | "COMPLETED" | "TERMINATED" | "TRANSFERRED";
+export type AttendanceStatus = "PRESENT" | "ABSENT" | "HALF_DAY" | "ON_LEAVE" | "WEEKLY_OFF" | "HOLIDAY";
+export type PunchType = "IN" | "OUT";
+export type PunchMethod = "GPS" | "QR" | "FACE" | "BIOMETRIC";
+export type OvertimeStatus = "PENDING" | "APPROVED" | "REJECTED";
+export type LeaveStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+export type PayrollPeriodStatus = "OPEN" | "PROCESSING" | "LOCKED" | "DISBURSED";
+export type PayrollRunStatus = "DRAFT" | "PREVIEW" | "FINALIZED" | "SUPERSEDED" | "CANCELLED";
+export type PaymentStatus = "UNPAID" | "PAID" | "ON_HOLD";
+export type ComplianceType =
+  | "PF_CHALLAN"
+  | "ESIC_CHALLAN"
+  | "CLRA_LICENSE"
+  | "LABOUR_LICENSE"
+  | "FORM_A_REGISTER"
+  | "FORM_B_REGISTER"
+  | "BONUS_RETURN";
+export type ComplianceStatus = "PENDING" | "COMPLIED" | "EXPIRED" | "OVERDUE";
+export type InvoiceStatus = "DRAFT" | "ISSUED" | "PAID" | "CANCELLED";
+export type AnnouncementStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
+export type TrainingStatus = "ASSIGNED" | "IN_PROGRESS" | "COMPLETED";
+export type CampusDriveStatus = "SCHEDULED" | "COMPLETED" | "CANCELLED";
+export type CampusInterviewStatus = "REGISTERED" | "INTERVIEWED" | "SELECTED" | "REJECTED";
+export type CampusJoiningStatus = "PENDING" | "ONBOARDING" | "JOINED" | "DROPPED";
+export type AuditAction = "CREATE" | "UPDATE" | "DELETE" | "STATUS_CHANGE" | "CORRECTION" | "LOCK";
