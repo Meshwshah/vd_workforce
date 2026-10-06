@@ -135,7 +135,7 @@ Across the first 6 days of the approved 60-day development plan, the core archit
 
 ### Day 6: Field Employee Mobile App Foundation + Navigation + API Client + Secure Storage
 - **Date:** 06 October 2026
-- **Git Commit:** `a4f12ac` (*feat(day6): add employee mobile app foundation*)
+- **Git Commit:** `438523c` (*feat(day6): add employee mobile app foundation*)
 - **Scope:** Flutter mobile project setup (`apps/mobile`), mobile application identity, 4-state auth lifecycle, platform hardware secure storage, centralized API client, error/network handling, navigation shell & feature placeholders.
 - **Key Deliverables:**
   - Initialized Flutter mobile application (`apps/mobile`) on Flutter 3.41.6 / Dart 3.11.4:
