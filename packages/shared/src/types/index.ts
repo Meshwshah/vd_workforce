@@ -90,10 +90,23 @@ export interface SafeUser {
   status: UserStatus;
   lastLoginAt: string | null;
   createdAt: string;
+  permissions?: readonly string[];
 }
 
 export interface AuthSessionResponse {
   token: string;
   expiresAt: string;
   user: SafeUser;
+}
+
+// Day 4 Authorization & Identity Context
+export interface AuthContext {
+  userId: string;
+  role: string;
+  roleName?: string;
+  clientCompanyId: string | null;
+  instituteId: string | null;
+  employeeId: string | null;
+  sessionId: string;
+  requestId: string;
 }

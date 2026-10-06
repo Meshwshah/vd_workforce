@@ -23,6 +23,8 @@ export const auditLogs = sqliteTable(
     beforeStateJson: text("before_state_json"), // Sanitized JSON snapshot (MUST NEVER contain unmasked Aadhaar/PAN/Bank)
     afterStateJson: text("after_state_json"), // Sanitized JSON snapshot
     reason: text("reason"), // Mandatory for attendance corrections and payroll adjustments
+    requestId: text("request_id"), // Correlated X-Request-Id from API gateway
+    status: text("status").notNull().default("SUCCESS"), // 'SUCCESS', 'DENIED', 'FAILURE'
     ipAddress: text("ip_address"), // Cloudflare client IP
     userAgent: text("user_agent"), // Client user agent
     createdAt: text("created_at")
@@ -34,6 +36,7 @@ export const auditLogs = sqliteTable(
     index("idx_audit_actor_created").on(table.actorUserId, table.createdAt),
     index("idx_audit_client").on(table.clientCompanyId),
     index("idx_audit_action").on(table.action),
+    index("idx_audit_request_id").on(table.requestId),
   ],
 );
 

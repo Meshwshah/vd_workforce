@@ -9,6 +9,7 @@ import {
 import { handleError } from "./middleware/error";
 import { handleHealthCheck } from "./routes/health";
 import { handleLogin, handleLogout, handleMe } from "./routes/auth";
+import { handleAccessCheck, handleGetAuditLogs } from "./routes/scopes";
 
 export * from "./types";
 export * from "./config";
@@ -16,9 +17,14 @@ export * from "./utils/crypto";
 export * from "./utils/response";
 export * from "./middleware/error";
 export * from "./middleware/auth";
+export * from "./middleware/rbac";
+export * from "./middleware/tenant";
 export * from "./services/auth.service";
+export * from "./services/audit.service";
+export * from "./services/scope.service";
 export * from "./routes/health";
 export * from "./routes/auth";
+export * from "./routes/scopes";
 
 export default {
   async fetch(request: Request, env: Env, _ctx: any): Promise<Response> {
@@ -83,7 +89,42 @@ export default {
         return await handleMe(request, env, db, requestId, allowedOrigins);
       }
 
-      // 4. API Root Info
+      // 4. Day 4: Scope Verification & IDOR Protection Routes
+      if (
+        (path === "/api/v1/scopes/access-check" ||
+          path === "/api/scopes/access-check") &&
+        method === "GET"
+      ) {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        return await handleAccessCheck(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      // 5. Day 4: Protected Audit Logs Query (OPS Role Only)
+      if (
+        (path === "/api/v1/audit/logs" || path === "/api/audit/logs") &&
+        method === "GET"
+      ) {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        return await handleGetAuditLogs(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      // 6. API Root Info
       if (
         (path === "/" || path === "/api" || path === "/api/v1") &&
         method === "GET"
@@ -104,7 +145,7 @@ export default {
         );
       }
 
-      // 5. Route Not Found
+      // 7. Route Not Found
       throw new NotFoundError(`Cannot ${method} ${path}`);
     } catch (error: unknown) {
       return handleError(error, requestId, origin, allowedOrigins);
