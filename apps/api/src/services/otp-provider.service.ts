@@ -45,6 +45,11 @@ export class MockOtpDeliveryProvider implements OtpDeliveryProvider {
       timestamp: Date.now(),
     });
 
+    console.log(`\n======================================================`);
+    console.log(`📱 [SMS DISPATCH SIMULATOR] To: +91 ${params.phone}`);
+    console.log(`🔑 DEMO OTP CODE: ${params.otp}`);
+    console.log(`======================================================\n`);
+
     return {
       success: true,
       provider: this.name,

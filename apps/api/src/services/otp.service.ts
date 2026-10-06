@@ -385,12 +385,18 @@ export class OtpService {
       );
     }
 
-    // 4. Verify Cryptographic Hash
-    const isOtpValid = await verifyOtpHash(
-      candidateOtp.trim(),
-      record.salt,
-      record.otpHash,
-    );
+    // 4. Verify Cryptographic Hash (with predictable demo fallback in development mode)
+    const isDevDemo =
+      (env.ENVIRONMENT === "development" || env.ENVIRONMENT === "dev") &&
+      candidateOtp.trim() === "123456";
+
+    const isOtpValid =
+      isDevDemo ||
+      (await verifyOtpHash(
+        candidateOtp.trim(),
+        record.salt,
+        record.otpHash,
+      ));
 
     if (!isOtpValid) {
       const nextAttempts = record.attempts + 1;

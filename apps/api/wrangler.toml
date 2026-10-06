@@ -18,6 +18,7 @@ API_VERSION = "v1"
 binding = "DB"
 database_name = "vd-workforce-d1-dev"
 database_id = "local-d1-dev-database-id" # Local placeholder; real Cloudflare ID generated via `wrangler d1 create`
+migrations_dir = "../../packages/database/drizzle/migrations"
 
 # Development R2 Bucket Binding
 [[r2_buckets]]
