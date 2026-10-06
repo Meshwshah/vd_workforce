@@ -1,0 +1,177 @@
+# VD Workforce — Master Tasks & 60-Day Development Tracker
+
+**Document ID:** `TASKS-VDWF-V1.0`  
+**System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
+**Approved Baseline:** 60-Day Official Development Timeline  
+**Start Date:** 03 October 2026  
+**Current Date:** 06 October 2026 (Day 4 Complete)  
+**Status:** Active Living Tracker (Synchronized with Codebase)  
+
+---
+
+## 1. Development Progress Summary
+
+| Phase | Days | Focus Area | Status |
+| :--- | :--- | :--- | :--- |
+| **Phase 1** | Days 1–5 | Foundation, Relational Core, Security & Candidate Sourcing | **80% Complete** (Days 1–4 Done) |
+| **Phase 2** | Days 6–12 | Onboarding, KYC Verification, Employee Master & Deployment | Planned |
+| **Phase 3** | Days 13–20 | Time & Attendance Engine, Biometrics, Geofencing & Overtime | Planned |
+| **Phase 4** | Days 21–30 | Salary Structures, Statutory Compliance, EPF/ESIC & Payroll Engine | Planned |
+| **Phase 5** | Days 31–40 | Client Portal, Attendance Verification, Invoicing & Billing | Planned |
+| **Phase 6** | Days 41–50 | Field Employee Mobile App (Flutter) & Institute Portal | Planned |
+| **Phase 7** | Days 51–60 | E2E Integration, Load Testing, Security Hardening & Launch | Planned |
+
+---
+
+## 2. Granular Task Checklist (Days 1 to 5)
+
+### Day 1: Project Setup, Monorepo & Relational Core Part 1 (03 Oct 2026) — `[x] Completed`
+- [x] Initialize Git repository and strict `.gitignore`.
+- [x] Configure `pnpm` monorepo structure (`apps/api`, `apps/web`, `apps/mobile`, `packages/database`, `packages/shared`).
+- [x] Establish strict TypeScript base configuration (`tsconfig.base.json`, `strict: true`, `noImplicitAny: true`).
+- [x] Configure Cloudflare Worker environment (`apps/api/wrangler.toml`) and D1 database binding.
+- [x] Setup Drizzle ORM and configure migration pipeline (`packages/database/drizzle.config.ts`).
+- [x] Model initial core tables:
+  - [x] `roles` schema (`packages/database/src/schema/roles.ts`)
+  - [x] `users` schema (`packages/database/src/schema/users.ts`)
+  - [x] `client_companies` schema (`packages/database/src/schema/clients.ts`)
+  - [x] `candidates` schema (`packages/database/src/schema/candidates.ts`)
+  - [x] `employees` schema (`packages/database/src/schema/employees.ts`)
+  - [x] `documents` schema (`packages/database/src/schema/documents.ts`)
+- [x] Implement statutory PII masking utilities in `@vd/shared` (Aadhaar, PAN, Bank Account).
+- [x] Implement Zod input validation schemas for initial entities.
+- [x] Generate and commit initial D1 migration (`0000_loving_unus.sql`).
+- [x] **Architecture Review:** Decouple `client_company_id` from `employees` master (assignments handled in `deployments`).
+- [x] Setup Vitest automated test suite (10 unit/validation tests passing).
+
+### Day 2: Relational Schema Expansion & Drizzle Relations (04 Oct 2026) — `[x] Completed`
+- [x] Expand database schema to full 27 operational tables:
+  - [x] Physical sites & shifts (`sites.ts`, `shifts.ts`)
+  - [x] Deployments / contract assignments (`deployments.ts`)
+  - [x] Attendance & punches (`attendance.ts`)
+  - [x] Overtime & leaves (`overtime.ts`, `leaves.ts`)
+  - [x] Compensation & payroll (`payroll.ts`)
+  - [x] Statutory compliance records (`compliance.ts`)
+  - [x] Corporate invoices & items (`invoices.ts`)
+  - [x] Announcements & training (`announcements.ts`, `trainings.ts`)
+  - [x] Partner institutes & campus drives (`institutes.ts`)
+  - [x] Permanent audit logging (`audit.ts`)
+- [x] Define complete relational graph using Drizzle `relations` in `packages/database/src/schema/index.ts`.
+- [x] Enforce the **Integer Paise Financial Guarantee** across all monetary columns.
+- [x] Generate and commit migrations `0001_damp_synch.sql` and `0002_flawless_senator_kelly.sql`.
+- [x] Document Entity-Relationship review and identify 5 open confirmation items (`docs/er-review-day2.md`).
+- [x] Expand automated test coverage to 47 passing tests.
+
+### Day 3: Backend API Skeleton, Web Crypto Auth & Sessions (05 Oct 2026) — `[x] Completed`
+- [x] Build native Cloudflare Worker API router in `apps/api/src/index.ts`.
+- [x] Implement standard API response envelopes (`{ success: true, data }` / `{ success: false, error }`).
+- [x] Create centralized error boundary middleware handling Zod errors and HTTP exceptions.
+- [x] Model session and brute-force schemas (`user_sessions`, `login_attempts` in `packages/database/src/schema/auth.ts`).
+- [x] Generate and commit migration `0003_mature_ulik.sql` (Total 29 tables).
+- [x] Implement native Web Crypto password hashing service (PBKDF2-HMAC-SHA512, 100,000 rounds).
+- [x] Implement secure session service:
+  - [x] 32-byte cryptographically random bearer token generation.
+  - [x] SHA-256 token hashing for persistent storage (`token_hash`).
+  - [x] Brute-force account lockout defense (5 failed attempts = 15-minute lock).
+- [x] Implement `/api/v1/auth/login`, `/api/v1/auth/me`, and `/api/v1/auth/logout` endpoints.
+- [x] Expand automated tests to 66 passing tests (Commit `8fa0774`).
+
+### Day 4: RBAC Engine, Multi-Tenant Client Isolation & Audit Logging (06 Oct 2026) — `[x] Completed`
+- [x] Define 14 system roles and 53 granular permissions in `packages/shared/src/permissions.ts`.
+- [x] Implement RBAC middleware (`requirePermission`, `requireRole`, `requireAnyPermission`).
+- [x] Implement fail-closed multi-tenant client isolation:
+  - [x] Tenant extraction and validation middleware (`apps/api/src/middleware/tenant.ts`).
+  - [x] Query and mutation scoping service (`apps/api/src/services/scope.service.ts`).
+  - [x] Server-side IDOR defense enforcing `client_company_id` matching on single-resource queries.
+- [x] Implement enterprise audit logging service (`apps/api/src/services/audit.service.ts`):
+  - [x] Add `request_id` (UUID v4) and `status` to `audit_logs` schema.
+  - [x] Generate and commit migration `0004_overjoyed_white_tiger.sql`.
+  - [x] Automatic credential and sensitive token redaction (`[REDACTED]`).
+- [x] Write comprehensive integration tests for RBAC, multi-tenancy, and audit logs.
+- [x] Verify all 89 tests passing with 0 TypeScript errors (Commit `26643ce`).
+
+---
+
+### Day 5: Recruitment & Candidate Sourcing APIs (Next Immediate Target) — `[ ] Not Started`
+- [ ] Define recruitment pipeline constants & candidate sourcing schemas in `@vd/shared`.
+- [ ] Implement Candidate REST endpoints in `apps/api`:
+  - [ ] `POST /api/v1/candidates` (Candidate intake / creation)
+  - [ ] `GET /api/v1/candidates` (Paginated list with status, trade, and source filters)
+  - [ ] `GET /api/v1/candidates/:id` (Detailed candidate profile with KYC references)
+  - [ ] `PATCH /api/v1/candidates/:id` (Update candidate information)
+  - [ ] `POST /api/v1/candidates/:id/status` (Transition candidate stage: `SOURCED` -> `SCREENED` -> `INTERVIEWED` -> `OFFERED`)
+  - [ ] `POST /api/v1/candidates/bulk-upload` (Batch candidate ingestion from Institute/Campus drives)
+- [ ] Integrate Cloudflare R2 presigned upload endpoint for candidate resume and Aadhaar scan.
+- [ ] Connect audit service to record candidate status transitions.
+- [ ] Write automated Vitest integration tests for Day 5 recruitment endpoints.
+
+---
+
+## 3. High-Level Roadmap (Days 6 to 60)
+
+### Phase 2: Onboarding, KYC & Deployments (Days 6–12)
+- **Day 6:** Candidate Offer & Pre-Onboarding Workflow.
+- **Day 7:** KYC Document Verification Engine (Aadhaar, PAN, Bank Account).
+- **Day 8:** Employee Master Creation (`candidates` -> `employees` transition).
+- **Day 9:** Document Management via Cloudflare R2 (Encrypted private storage).
+- **Day 10:** Client Site Master & Geofencing Configuration.
+- **Day 11:** Shift Master & Work Schedule Configuration.
+- **Day 12:** Employee Deployment Engine (Temporal assignments, site allocations, bill/pay rates).
+
+### Phase 3: Time, Attendance & Overtime Engine (Days 13–20)
+- **Day 13:** Daily Attendance Punch Ingestion API (Mobile GPS & Biometric webhook).
+- **Day 14:** Geofence Validation & Attendance Verification Rules.
+- **Day 15:** Shift Matching, Late Arrival & Early Departure Calculation.
+- **Day 16:** Daily Attendance Consolidation & Status Computation (`PRESENT`, `ABSENT`, `HALF_DAY`).
+- **Day 17:** Overtime (OT) Calculation Engine & Eligibility Rules.
+- **Day 18:** Overtime Approval Workflow (Client Supervisor & Ops approval queues).
+- **Day 19:** Leave Management Engine (Leave requests, balances, accruals).
+- **Day 20:** Attendance Reconciliation & Month-End Attendance Lock.
+
+### Phase 4: Statutory Compliance & Payroll Engine (Days 21–30)
+- **Day 21:** Employee Salary Structure Master (Basic, HRA, DA, Allowances in paise).
+- **Day 22:** Statutory EPF Calculation Engine (Employee 12%, Employer contributions).
+- **Day 23:** Statutory ESIC Calculation Engine (Gross wage limits, employee 0.75%, employer 3.25%).
+- **Day 24:** Professional Tax (PT) & Labor Welfare Fund (LWF) State Slabs.
+- **Day 25:** Income Tax / TDS Deduction Rules.
+- **Day 26:** Payroll Period Master & Calculation Pipeline.
+- **Day 27:** Payroll Run Execution & Net Salary Computation (Integer paise guarantees).
+- **Day 28:** Payslip Generation (HTML to PDF via Cloudflare Browser Rendering / Workers).
+- **Day 29:** Statutory Compliance Filing Reports (ECR for PF, Monthly ESIC returns).
+- **Day 30:** Payroll Finalization & Locking Mechanism.
+
+### Phase 5: Client Portal, Billing & Invoicing (Days 31–40)
+- **Day 31:** Client Portal Authentication & Scoped Dashboard.
+- **Day 32:** Client Deployed Worker Roster & Shift Schedules.
+- **Day 33:** Real-Time Client Attendance Monitoring.
+- **Day 34:** Client Overtime Verification & Dispute Resolution.
+- **Day 35:** Client Billing Rate Cards & Invoice Calculation Engine.
+- **Day 36:** Client Invoice Generation (GST compliance, line items, paise calculations).
+- **Day 37:** Invoice Delivery & Payment Tracking (`PAID`, `PENDING`, `OVERDUE`).
+- **Day 38:** Client Compliance Document Vault (Downloadable monthly EPF/ESIC challans).
+- **Day 39:** Client Announcements & Communication Channel.
+- **Day 40:** Client Reporting & Headcount Analytics.
+
+### Phase 6: Field Mobile App & Institute Portal (Days 41–50)
+- **Day 41:** Mobile App Authentication (Mobile OTP & PIN).
+- **Day 42:** Mobile Profile & Current Deployment Shift Card.
+- **Day 43:** Mobile Geofenced Punch-In / Punch-Out Engine with GPS Latch.
+- **Day 44:** Mobile Offline Punch Storage & Background SQLite Sync.
+- **Day 45:** Mobile Attendance Calendar & Punch History.
+- **Day 46:** Mobile Leave Request Submission & Status Tracking.
+- **Day 47:** Mobile Payslip Viewing & PDF Download.
+- **Day 48:** Institute Portal Authentication & Partner Dashboard.
+- **Day 49:** Campus Placement Drive Management.
+- **Day 50:** Batch Student Roster Upload & Joining Status Tracking.
+
+### Phase 7: System Integration, Security & Launch (Days 51–60)
+- **Day 51:** Cross-Portal End-to-End Workflow Integration.
+- **Day 52:** Bulk Data Import / Export Utilities.
+- **Day 53:** Notification Engine (SMS, WhatsApp, Email alerts).
+- **Day 54:** Role-Based Access Security Audit & Penetration Testing.
+- **Day 55:** Edge Caching, D1 Query Optimization & Index Tuning.
+- **Day 56:** Stress & Concurrency Testing (Simulating 10,000 simultaneous punches).
+- **Day 57:** User Acceptance Testing (UAT) Bug Fixes & Refinements.
+- **Day 58:** Disaster Recovery, D1 Backups & Runbook Documentation.
+- **Day 59:** Production Environment Provisioning on Cloudflare.
+- **Day 60:** Final Architecture Sign-Off & Official Production Go-Live.

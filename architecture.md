@@ -1,0 +1,319 @@
+# VD Workforce — Technical Architecture Blueprint
+
+**Document ID:** `ARCH-VDWF-V1.0`  
+**System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
+**Architecture:** Cloudflare-First / Cloudflare-Only Serverless Architecture  
+**Status:** Active Living Blueprint (Synchronized with Codebase)  
+**Last Updated:** 06 October 2026 (Day 4 Complete)  
+
+---
+
+## 1. High-Level System Architecture
+
+VD Workforce is engineered as an enterprise-grade, multi-tenant workforce management platform. The entire system is built strictly around Cloudflare serverless edge infrastructure to provide global low-latency access, zero infrastructure maintenance overhead, robust data residency, and native security isolation.
+
+```mermaid
+flowchart TD
+    subgraph Clients["User Facing Clients"]
+        WebOps["VD Ops Web Panel\n(React / Vite on Cloudflare Pages)\nRole: OPS / ADMIN"]
+        WebClient["Client Web Portal\n(React / Vite on Cloudflare Pages)\nRole: CLIENT / CLIENT_REP"]
+        WebInst["Institute Portal\n(React / Vite on Cloudflare Pages)\nRole: INSTITUTE"]
+        MobileApp["Employee Mobile App\n(Flutter Android/iOS)\nRole: EMPLOYEE"]
+    end
+
+    subgraph Edge["Cloudflare Global Network"]
+        WAF["Cloudflare WAF / DDoS Protection / Edge TLS"]
+        WorkerAPI["Cloudflare Workers API Gateway (@vd/api)\n- Native Router & Request Envelope\n- Native Web Crypto Auth (PBKDF2-HMAC-SHA512)\n- 53 Granular Permissions RBAC Engine\n- Fail-Closed Client Tenant Scoping\n- Automatic Redacted Audit Logging"]
+    end
+
+    subgraph Storage["Cloudflare Persistence & Compute"]
+        D1[("Cloudflare D1 Relational DB\n- SQLite Edge Persistence\n- 29 Tables\n- Integer Paise Financials\n- Foreign Key Enforcement")]
+        R2[("Cloudflare R2 Object Storage\n- Private S3-Compatible Storage\n- Aadhaar/PAN KYC Docs\n- Client Invoices & Payslip PDFs")]
+        Queues[("Cloudflare Queues\n(Scheduled for Day 13+)\n- Async Attendance Ingestion\n- Bulk Notification Fanout")]
+        Crons["Cloudflare Cron Triggers\n- Daily Punch Reconciliation\n- Shift Auto-Checkout"]
+    end
+
+    WebOps -->|HTTPS / REST API| WAF
+    WebClient -->|HTTPS / REST API| WAF
+    WebInst -->|HTTPS / REST API| WAF
+    MobileApp -->|HTTPS / REST API| WAF
+
+    WAF --> WorkerAPI
+    WorkerAPI -->|Drizzle ORM / SQL| D1
+    WorkerAPI -->|S3 REST API / Presigned URLs| R2
+    WorkerAPI -.->|Async Message Enqueue| Queues
+    Crons -.->|Trigger Worker Handlers| WorkerAPI
+```
+
+---
+
+## 2. Infrastructure & Cloudflare-Only Stack
+
+The architecture prohibits non-Cloudflare managed services or external BaaS platforms (no AWS, Google Cloud, Azure, Supabase, Firebase, Clerk, Auth0, PlanetScale, or Vercel).
+
+| Layer | Technology | Rationale & Configuration |
+| :--- | :--- | :--- |
+| **Edge Compute / API** | Cloudflare Workers (`@vd/api`) | Ultra-low latency cold starts (<5ms), native V8 isolate execution, zero container orchestration overhead. |
+| **Relational Database** | Cloudflare D1 | Serverless edge SQLite database. Zero server provisioning, instant branching for testing, transactional guarantees. |
+| **Object Storage** | Cloudflare R2 | Zero egress fees S3-compatible storage. Used for candidate resumes, KYC docs, contract PDFs, and signed payslips. |
+| **Background Processing** | Cloudflare Queues & Crons | Non-blocking execution for bulk punch ingest, biometric webhook processing, and scheduled payroll runs. |
+| **Edge Hosting** | Cloudflare Pages (`apps/web`) | Direct Git deployment for Vite SPA powering Ops, Client, and Institute portals. |
+| **ORM / Data Access** | Drizzle ORM | Zero-runtime overhead TypeScript ORM, native D1 adapter (`drizzle-orm/d1`), compile-time query type safety. |
+| **Validation Engine** | Zod v3 | Schema-first request boundary validation, sanitization, and transformation. |
+| **Cryptography** | Web Crypto API (`crypto.subtle`) | Standard V8 native crypto: PBKDF2-HMAC-SHA512 (100,000 iterations) for passwords; SHA-256 for session token hashing. |
+
+---
+
+## 3. Monorepo Repository Structure
+
+The project is structured as a strictly decoupled TypeScript monorepo using `pnpm` workspaces:
+
+```
+c:\vd_workforce2.1\
+├── .github/                      # CI/CD Workflows (GitHub Actions)
+├── apps/
+│   ├── api/                      # Cloudflare Worker Backend API (@vd/api)
+│   │   ├── src/
+│   │   │   ├── middleware/       # Auth, RBAC, Tenant Isolation, Error, CORS
+│   │   │   ├── routes/           # REST endpoints (auth, health, upcoming domain routes)
+│   │   │   ├── services/         # Auth, Password, Token, Scope, Audit services
+│   │   │   ├── types/            # Worker environment bindings & request context
+│   │   │   └── index.ts          # Main Worker export & request router
+│   │   ├── wrangler.toml         # Cloudflare Worker & D1 binding configuration
+│   │   ├── tsconfig.json         # Strict TypeScript worker configuration
+│   │   └── package.json
+│   ├── web/                      # Unified Web Portal (Ops, Client, Institute)
+│   │   ├── src/                  # React + Vite frontend application
+│   │   └── package.json
+│   └── mobile/                   # Field Worker Mobile Application
+│       └── ...                   # Flutter project structure (Android / iOS)
+├── packages/
+│   ├── database/                 # Core Data Persistence (@vd/database)
+│   │   ├── src/
+│   │   │   ├── migrations/       # Immutable D1 SQL migrations (0000–0004)
+│   │   │   ├── schema/           # Drizzle table schemas (29 tables)
+│   │   │   │   ├── announcements.ts
+│   │   │   │   ├── attendance.ts
+│   │   │   │   ├── audit.ts
+│   │   │   │   ├── auth.ts
+│   │   │   │   ├── candidates.ts
+│   │   │   │   ├── clients.ts
+│   │   │   │   ├── compliance.ts
+│   │   │   │   ├── deployments.ts
+│   │   │   │   ├── documents.ts
+│   │   │   │   ├── employees.ts
+│   │   │   │   ├── institutes.ts
+│   │   │   │   ├── invoices.ts
+│   │   │   │   ├── leaves.ts
+│   │   │   │   ├── overtime.ts
+│   │   │   │   ├── payroll.ts
+│   │   │   │   ├── roles.ts
+│   │   │   │   ├── shifts.ts
+│   │   │   │   ├── sites.ts
+│   │   │   │   ├── trainings.ts
+│   │   │   │   ├── users.ts
+│   │   │   │   └── index.ts      # Schema export & complete Drizzle relations
+│   │   │   ├── client.ts         # D1 database client factory
+│   │   │   └── seed.ts           # Development seed data
+│   │   ├── drizzle.config.ts     # Drizzle Kit migration configuration
+│   │   └── package.json
+│   └── shared/                   # Shared Business Logic & Types (@vd/shared)
+│       ├── src/
+│       │   ├── constants/        # System constants & error codes
+│       │   ├── masking/          # PII masking (Aadhaar, PAN, Bank Account)
+│       │   ├── permissions.ts    # 53 permissions & role-to-permission mapping
+│       │   ├── types/            # Domain interfaces, session context, enums
+│       │   └── validation/       # Zod schemas for auth, employees, candidates
+│       └── package.json
+├── docs/                         # Historical validation & specification documents
+├── tests/                        # Automated Vitest test suites (89 passing tests)
+├── pnpm-workspace.yaml           # pnpm workspace definition
+├── package.json                  # Root scripts (build, test, lint, typecheck)
+└── tsconfig.base.json            # Root strict TypeScript configuration
+```
+
+---
+
+## 4. Complete Relational Database Architecture (29 Tables)
+
+The database consists of **29 tables** partitioned into 8 operational modules. All foreign keys enforce referential integrity.
+
+### 4.1 Schema Overview & Tables
+
+```mermaid
+erDiagram
+    client_companies ||--o{ sites : "operates"
+    client_companies ||--o{ shifts : "defines"
+    client_companies ||--o{ deployments : "contracts"
+    client_companies ||--o{ invoices : "billed_to"
+    client_companies ||--o{ compliance_records : "statutory_files"
+
+    candidates ||--o| employees : "onboards_into"
+    candidates ||--o{ campus_registrations : "sourced_via"
+
+    employees ||--o{ deployments : "assigned_to"
+    employees ||--o{ attendance_records : "punches"
+    employees ||--o{ leave_requests : "submits"
+    employees ||--o{ overtime_requests : "claims"
+    employees ||--o{ payslips : "receives"
+    employees ||--o{ salary_structures : "configured_with"
+
+    sites ||--o{ shifts : "hosts"
+    sites ||--o{ deployments : "work_location"
+    sites ||--o{ attendance_records : "punch_location"
+
+    shifts ||--o{ deployments : "scheduled_time"
+
+    deployments ||--o{ attendance_records : "links"
+    deployments ||--o{ overtime_requests : "links"
+    deployments ||--o{ invoice_items : "billed_as"
+
+    attendance_records ||--o{ attendance_punches : "contains"
+    attendance_records ||--o{ overtime_requests : "triggers"
+
+    payroll_periods ||--o{ payroll_runs : "processed_in"
+    payroll_periods ||--o{ invoices : "billed_in"
+    payroll_runs ||--o{ payslips : "generates"
+
+    invoices ||--o{ invoice_items : "itemizes"
+
+    users ||--o{ user_sessions : "authenticates"
+    users ||--o{ audit_logs : "records_action"
+    roles ||--o{ users : "governs"
+```
+
+### 4.2 Module-by-Module Table Breakdown
+
+#### 1. Identity, Security & Authentication (4 Tables)
+1. **`roles`**: System roles (`SUPER_ADMIN`, `OPS_ADMIN`, `RECRUITER`, `CLIENT_ADMIN`, `EMPLOYEE`, etc.).
+2. **`users`**: User identity, email/phone, password hash, salt, active status, role reference, and optional scoping links (`client_company_id`, `employee_id`).
+3. **`user_sessions`**: Active bearer sessions. Stores `token_hash` (SHA-256), `user_id`, `expires_at`, `revoked_at`, and client telemetry (`ip_address`, `user_agent`).
+4. **`login_attempts`**: Brute-force lockout protection. Tracks consecutive failed logins per normalized identifier and sets `locked_until`.
+
+#### 2. Client Master & Physical Infrastructure (3 Tables)
+5. **`client_companies`**: Corporate clients (name, GSTIN, PAN, billing address, contact person, payment terms, contract start/end, status).
+6. **`sites`**: Physical client facilities/plants/warehouses with geofencing coordinates (`latitude`, `longitude`, `radius_meters`).
+7. **`shifts`**: Work shifts tied to clients/sites (`start_time`, `end_time`, `grace_period_minutes`, `break_duration_minutes`).
+
+#### 3. Talent Pool & Employee Master (2 Tables)
+8. **`candidates`**: Sourcing & recruitment master (`candidate_code`, contact info, status: `SOURCED` -> `SCREENED` -> `INTERVIEWED` -> `OFFERED` -> `JOINED`).
+9. **`employees`**: Permanent workforce master (`employee_code`, personal details, Aadhaar/PAN/Bank details, status: `PROBATION`, `ACTIVE`, `TERMINATED`).  
+   *Architectural Mandate:* `employees` contains **no** `client_company_id`. Client assignment is strictly temporal via `deployments`.
+
+#### 4. Dynamic Deployments & Scheduling (1 Table)
+10. **`deployments`**: Temporal contract assignment binding `employee_id` + `client_company_id` + `site_id` + `shift_id` with `start_date`, `end_date`, bill rate, and pay rate.
+
+#### 5. Attendance & Time Tracking (4 Tables)
+11. **`attendance_records`**: Daily consolidated attendance record per worker per date (`status`: `PRESENT`, `ABSENT`, `HALF_DAY`, `OVERTIME`, hours worked, OT hours).
+12. **`attendance_punches`**: Raw punch events (`IN` / `OUT`) with timestamp, GPS coordinates, device ID, verification method (`BIOMETRIC`, `MOBILE_GPS`, `MANUAL`).
+13. **`overtime_requests`**: Overtime hours claimed, reason, client approval status (`PENDING`, `APPROVED`, `REJECTED`), and approver ID.
+14. **`leave_requests`**: Worker leave requests (`type`: `CASUAL`, `SICK`, `EARNED`, `UNPAID`), date range, approval status.
+
+#### 6. Compensation, Payroll & Statutory Compliance (6 Tables)
+15. **`salary_structures`**: Salary breakdown per employee in **paise** (`basic`, `hra`, `da`, `special_allowance`, `epf_applicable`, `esic_applicable`, `pt_applicable`).
+16. **`payroll_periods`**: Calendar payroll month/year definition (`start_date`, `end_date`, `cutoff_date`, `status`: `OPEN`, `PROCESSING`, `LOCKED`).
+17. **`payroll_runs`**: Executed payroll batch linked to a period, finalized by user, summary totals.
+18. **`payslips`**: Individual employee monthly payslips with gross pay, statutory deductions (PF, ESIC, PT, TDS), and net pay (all integer paise).
+19. **`compliance_records`**: Statutory compliance challans filed per client/site (EPF, ESIC, Professional Tax, Labor Welfare Fund) with reference numbers and document links.
+20. **`documents`**: Document metadata pointing to Cloudflare R2 storage keys (`entity_type`, `entity_id`, `document_type`, `file_key`, `file_name`, `mime_type`, `file_size_bytes`).
+
+#### 7. Corporate Billing & Invoicing (2 Tables)
+21. **`invoices`**: Monthly client invoices generated from deployed headcount and verified attendance (`invoice_number`, `client_company_id`, subtotal, GST, total amount in paise, payment status).
+22. **`invoice_items`**: Line items itemizing deployed employees, days worked, OT hours, billing rate, and item subtotal.
+
+#### 8. Sourcing, Training, Operations & Governance (7 Tables)
+23. **`announcements`**: Broadcast messages targeted to specific clients, sites, or system-wide.
+24. **`trainings`**: Training courses and safety modules (`title`, `description`, `validity_months`).
+25. **`employee_trainings`**: Worker training completion records and certification document references.
+26. **`institutes`**: Partner ITIs, polytechnics, and vocational training institutes.
+27. **`campus_drives`**: Scheduled recruitment drives hosted at partner institutes.
+28. **`campus_registrations`**: Student candidates registered for specific campus drives.
+29. **`audit_logs`**: Permanent append-only security log recording every sensitive action, actor user, client company, `request_id`, diff (`old_values`, `new_values`), IP, and status.
+
+---
+
+## 5. Architectural Decision Records (ADRs) & Core Tenets
+
+### 5.1 Decoupling of Employee Master from Client Company
+- **Context:** Initial Day 1 draft had `client_company_id` directly on `employees`.
+- **Decision:** Remove `client_company_id` from `employees` completely. A worker is an employee of VD Workforce. Their assignment to a client is temporary, can change across sites/shifts, and can be ended while the employee remains active.
+- **Implementation:** All client associations are handled dynamically and historically via the `deployments` entity.
+
+### 5.2 Financial Precision: The Integer Paise Guarantee
+- **Rule:** Floating-point numbers (`FLOAT`, `REAL`, `DOUBLE`) are strictly forbidden for currency in the schema and TypeScript code.
+- **Implementation:** Every monetary field (rates, basic pay, deductions, gross, net, taxes, invoices) is typed as `INTEGER` in SQLite and stored in **paise** (1 Rupee = 100 Paise).
+- **Utility:** Formatted to Rupee decimals only at the presentation boundary via utility helpers (`formatPaiseToRupees(paise)`).
+
+### 5.3 Native Web Crypto Security Pipeline
+- **Password Hashing:** Web Crypto `crypto.subtle.deriveBits` using `PBKDF2` with `SHA-512`, 100,000 iterations, and a 16-byte cryptographically secure random salt.
+- **Session Tokens:** 32-byte cryptographically random secrets generated via `crypto.getRandomValues()`. Raw tokens are returned to clients once and never stored.
+- **Token Hashing:** Stored in the database as a SHA-256 hex digest (`user_sessions.token_hash`). Compromise of the database does not leak active session bearer secrets.
+- **Lockout Defense:** 5 failed login attempts lock the identifier for 15 minutes (`login_attempts.locked_until`).
+
+---
+
+## 6. Authorization (RBAC) & Multi-Tenant Scoping Engine
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor ClientUser as Client Admin (User)
+    participant Worker as Cloudflare Worker API
+    participant AuthMW as Auth Middleware
+    participant RbacMW as RBAC Guard
+    participant TenantMW as Tenant Scope Middleware
+    participant ScopeSvc as ScopeService
+    participant D1 as Cloudflare D1 DB
+    participant AuditSvc as AuditService
+
+    ClientUser->>Worker: GET /api/v1/client/deployments (Bearer Token)
+    Worker->>AuthMW: Validate Authorization header
+    AuthMW->>D1: Query user_sessions by token_hash
+    D1-->>AuthMW: Return session + user + role
+    AuthMW->>Worker: Attach UserContext to Request
+
+    Worker->>RbacMW: requirePermission('deployments:read')
+    RbacMW-->>Worker: Authorized (CLIENT_ADMIN has deployments:read)
+
+    Worker->>TenantMW: Enforce Tenancy
+    TenantMW->>ScopeSvc: Assert user.clientCompanyId != null
+    ScopeSvc-->>TenantMW: Validated Client Company Scope
+
+    Worker->>ScopeSvc: applyClientScope(query, user)
+    ScopeSvc->>D1: SELECT * FROM deployments WHERE client_company_id = 'c123'
+    D1-->>ScopeSvc: Filtered Roster Rows
+    ScopeSvc-->>Worker: Scoped Dataset
+
+    Worker->>AuditSvc: logSecurityEvent('READ', 'deployments', ...)
+    AuditSvc->>D1: INSERT INTO audit_logs (request_id, actor_user_id, client_company_id, ...)
+    Worker-->>ClientUser: 200 OK { success: true, data: [...] }
+```
+
+### 6.1 Role Hierarchy & Permissions
+- **14 Roles:** Grouped into Operations (`SUPER_ADMIN`, `OPS_ADMIN`, `RECRUITER`, `DEPLOYMENT_OFFICER`, `ATTENDANCE_SUPERVISOR`, `PAYROLL_OFFICER`, `COMPLIANCE_OFFICER`), Client (`CLIENT_ADMIN`, `CLIENT_SUPERVISOR`, `CLIENT_VIEWER`), Institute (`INSTITUTE_ADMIN`, `INSTITUTE_COORDINATOR`), Field (`EMPLOYEE`), and External (`AUDITOR`).
+- **53 Granular Permissions:** String-literal typed permissions covering resources: `users`, `candidates`, `employees`, `deployments`, `attendance`, `leaves`, `overtime`, `payroll`, `compliance`, `invoices`, `announcements`, `institutes`, `audit_logs`.
+- **Fail-Closed Execution:** An unauthenticated or unauthorized request halts immediately with `401 Unauthorized` or `403 Forbidden` before business services execute.
+
+### 6.2 Server-Side Client Data Isolation
+- Client users (`clientCompanyId != null`) cannot query, modify, or infer data belonging to any other corporate client or unassigned candidate pool.
+- IDOR protections: Whenever an entity ID is accessed directly (e.g., `/deployments/:id`), the lookup query enforces `AND client_company_id = :userClientId` at the SQL level.
+
+---
+
+## 7. Audit Logging & Compliance Architecture
+
+Every sensitive transaction produces an immutable record in `audit_logs`:
+- **Traceability:** Every request receives a unique `request_id` (UUID v4) propagated across logs, database audits, and API error envelopes.
+- **PII & Credential Redaction:** Passwords, tokens, Aadhaar, PAN, and bank account numbers are stripped or replaced with `[REDACTED]` before insertion into `audit_logs.new_values` or `old_values`.
+- **Statutory PII Masking:** API responses return masked statutory identifiers by default:
+  - Aadhaar: `XXXXXXXX1234`
+  - PAN: `XXXXXX1234`
+  - Bank Account: `XXXXXXXXXXXX5678`
+
+---
+
+## 8. Migration & Deployment Rules
+
+1. **Migrations Are Append-Only & Immutable:** Migrations `0000_loving_unus.sql` through `0004_overjoyed_white_tiger.sql` must never be altered or deleted. New schema changes must strictly generate `0005_...`.
+2. **Zero Breaking Schema Shifts:** Migrations must be non-destructive (add columns with defaults or nullable; do not drop columns in production without multi-stage deprecation).
+3. **Automated Verification:** All migrations and schema definitions are validated in CI through Vitest SQLite migrations and strict TypeScript typechecking.

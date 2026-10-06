@@ -1,0 +1,182 @@
+# VD Workforce — System Design & UI/UX Specification
+
+**Document ID:** `DESIGN-VDWF-V1.0`  
+**System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
+**Scope:** Design System Tokens, UI Components, UX Flows & Portal Guidelines  
+**Status:** Active Design System Specification  
+**Last Updated:** 06 October 2026 (Day 4 Complete)  
+
+---
+
+## 1. Design Philosophy & User Experience Principles
+
+VD Workforce spans industrial factory floors, campus auditoriums, corporate client offices, and central recruitment back-offices. To serve these varied environments, the design system adheres to four core principles:
+
+1. **High Information Density (Ops Panel):** Administrative operators process thousands of attendance records and deployments daily. Interfaces prioritize compact data grids, quick keyboard filters, clear status badges, and rapid bulk operations over excessive whitespace.
+2. **Executive Clarity & Transparency (Client Portal):** Corporate clients need immediate visibility into deployed headcount, shift fulfillment, real-time attendance, and transparent billing. Dashboards provide clean KPI cards, instant drill-downs, and friction-free approval queues.
+3. **Field Ergonomics & Sunlight Readability (Mobile App):** Factory and warehouse workers interact with mobile devices in industrial environments, bright sunlight, and with limited cellular connectivity. The mobile UI utilizes high-contrast palettes, large touch targets (minimum 48×48 dp), and clear visual state indicators.
+4. **Resilient Feedback & Fail-Safe Interactions:** Destructive actions (e.g., terminating an employee, locking a payroll run, rejecting overtime) require explicit confirmation dialogs highlighting operational impact.
+
+---
+
+## 2. Design Tokens
+
+### 2.1 Color Palette
+
+```
+/* Primary Brand & Structure */
+--brand-primary:      #2563EB; /* Royal Blue (Action, Primary Buttons, Active Tabs) */
+--brand-primary-dark: #1D4ED8; /* Darker Blue (Button Hover / Pressed) */
+--brand-navy:         #0F172A; /* Deep Navy (Navigation Sidebar, Headings) */
+--brand-slate:        #1E293B; /* Slate 800 (Dark Cards, Table Headers) */
+
+/* Neutral Surfaces & Borders */
+--bg-page:            #F8FAFC; /* Slate 50 (App Background) */
+--bg-surface:         #FFFFFF; /* White (Card, Modal, Drawer Backgrounds) */
+--bg-subtle:          #F1F5F9; /* Slate 100 (Table Hover, Input Disabled) */
+--border-default:     #E2E8F0; /* Slate 200 (Card Borders, Dividers) */
+--border-strong:      #CBD5E1; /* Slate 300 (Input Borders, Tab Lines) */
+--text-primary:       #0F172A; /* Slate 900 (Body Text, High Contrast) */
+--text-secondary:     #64748B; /* Slate 500 (Captions, Timestamps, Labels) */
+--text-muted:         #94A3B8; /* Slate 400 (Placeholders, Inactive Icons) */
+
+/* Semantic Status Colors */
+--status-success-bg:  #ECFDF5; /* Emerald 50 */
+--status-success-fg:  #059669; /* Emerald 600 (Present, Active, Approved, Paid) */
+--status-warning-bg:  #FFFBEB; /* Amber 50 */
+--status-warning-fg:  #D97706; /* Amber 600 (Pending, Overtime, Probation) */
+--status-danger-bg:   #FEF2F2; /* Rose 50 */
+--status-danger-fg:   #DC2626; /* Rose 600 (Absent, Terminated, Rejected, Overdue) */
+--status-info-bg:     #EFF6FF; /* Blue 50 */
+--status-info-fg:     #2563EB; /* Blue 600 (Sourced, In-Review, Shift Assigned) */
+```
+
+### 2.2 Typography Hierarchy
+
+- **Primary Font Family:** `Inter`, `-apple-system`, `BlinkMacSystemFont`, `"Segoe UI"`, `Roboto`, sans-serif.
+- **Monospace Font Family:** `"JetBrains Mono"`, `SFMono-Regular`, `Menlo`, `Monaco`, `Consolas`, monospace.  
+  *Mandatory for:* Employee Codes (`EMP-00142`), Candidate Codes (`CAND-09812`), Masked Aadhaar (`XXXXXXXX1234`), PAN (`XXXXXX1234`), UAN, GSTIN, and Invoice Numbers.
+
+| Token | Size | Weight | Line Height | Usage |
+| :--- | :--- | :--- | :--- | :--- |
+| `text-display` | 28px / 1.75rem | 700 (Bold) | 36px | Portal Overview Titles, Major Metrics |
+| `text-h1` | 22px / 1.375rem | 600 (Semibold) | 28px | Section Headings, Page Headers |
+| `text-h2` | 18px / 1.125rem | 600 (Semibold) | 24px | Card Titles, Modal Headers, Sub-sections |
+| `text-h3` | 15px / 0.9375rem | 600 (Semibold) | 20px | Table Column Headers, Form Group Titles |
+| `text-body` | 14px / 0.875rem | 400 (Regular) | 20px | Standard Body Text, Table Cell Content |
+| `text-small` | 12px / 0.75rem | 500 (Medium) | 16px | Badges, Helper Text, Form Error Messages |
+| `text-mono` | 13px / 0.8125rem | 500 (Medium) | 18px | Entity Codes, Statutory IDs, Timestamps |
+
+### 2.3 Spacing & Elevation
+
+- **Baseline Grid:** 4px incremental scale (4px, 8px, 12px, 16px, 20px, 24px, 32px, 48px).
+- **Component Radii:**
+  - `rounded-sm`: 4px (Badges, small status pills, micro tags).
+  - `rounded-md`: 6px (Input fields, buttons, dropdown menus).
+  - `rounded-lg`: 10px (Cards, modal dialogs, data grid containers).
+  - `rounded-full`: 9999px (Avatars, attendance punch action button).
+- **Shadows:**
+  - `shadow-subtle`: `0 1px 2px 0 rgba(0, 0, 0, 0.05)` (Cards, clean flat layout).
+  - `shadow-elevated`: `0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)` (Dropdowns, popovers).
+  - `shadow-modal`: `0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)` (Modals, drawers).
+
+---
+
+## 3. Experience Guidelines by Portal
+
+### 3.1 VD Ops Web Panel (`OPS` / `ADMIN` Roles)
+- **Layout Architecture:** Fixed left sidebar (collapsed/expanded states), global top navigation bar with search shortcut (`Ctrl+K`), environment pill, and role-switcher indicator.
+- **Data Table Layout:**
+  - Dense row height (38px–42px).
+  - Sticky table headers with ascending/descending column sorts.
+  - Multi-select checkboxes for batch operations (e.g., bulk onboarding approval, mass deployment allocation).
+  - Row-level quick action triggers on hover (View Profile, Edit Deployment, Download Payslip).
+- **Audit Traceability in UI:**
+  - Every detail view displays a discreet footer indicating `Created: 2026-10-04 10:30 by J. Doe | Last modified: 2026-10-06 14:15 by S. Rao`.
+
+### 3.2 Client Web Portal (`CLIENT` Role)
+- **Tenant Context Visuals:** Displays company name, corporate logo, and active site selector at the top level.
+- **Shift & Attendance Roster:**
+  - Daily site view showing scheduled headcount vs present headcount in real-time.
+  - Color-coded shift coverage indicators (Green = 100% fulfilled; Amber = Understaffed).
+- **Overtime & Approval Inbox:**
+  - Dedicated inbox for pending Overtime Requests.
+  - Summary row showing: Worker Name, Site, Shift, OT Hours Claimed, Reason, and Estimated Cost Impact.
+  - One-click `Approve All Verified` with modal recap before commit.
+- **Invoices & Statutory Hub:**
+  - Invoices list with status pills (`PAID`, `PENDING_PAYMENT`, `OVERDUE`).
+  - One-click download of itemized billing sheets and statutory EPF/ESIC compliance challans.
+
+### 3.3 Institute Portal (`INSTITUTE` Role)
+- **Campus Drive Dashboard:**
+  - Upcoming and completed campus placement drives calendar.
+  - Live progress counters: Registered Candidates → Screened → Offered → Joined.
+- **Batch Student Uploader:**
+  - Drag-and-drop CSV / Excel student roster upload.
+  - Instant client-side validation parsing: Highlights invalid Aadhaar formats, missing contact numbers, or duplicate emails before submission.
+
+### 3.4 Employee Mobile App (Flutter — Field Workers)
+- **Primary View (Home):**
+  - **Today's Assignment Card:** Prominent card showing Assigned Client, Site Name, Shift Window (`08:00 AM – 04:00 PM`), and Reporting Supervisor.
+  - **Punch Action Button:** Large central circle button (80×80 dp).
+    - States: `PUNCH IN` (Green gradient), `PUNCH OUT` (Slate gradient), `PUNCH RECORDED` (Disabled emerald check).
+    - Visual GPS Geofence Pill: `Inside Factory Gate (Valid)` vs `Outside Geofence (120m away)`.
+  - **Offline Indicator:** Persistent amber banner when device lacks connectivity: *"Offline Mode: Punches stored securely on device and will sync automatically upon reconnection."*
+- **Self-Service Tabs:**
+  - **My Payslips:** Chronological list of monthly salary slips with one-tap PDF view and download.
+  - **Apply Leave:** Clean date-range picker with leave type chips (`Sick`, `Casual`, `Earned`).
+  - **My Profile & Documents:** Display of verified Aadhaar (masked), PAN (masked), and UAN numbers.
+
+---
+
+## 4. Standard Reusable UI Components
+
+### 4.1 Status Badge Tokens
+
+```tsx
+// Status Badge Mapping
+const STATUS_VARIANTS = {
+  // Employee / Deployment
+  ACTIVE:     { bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200", dot: "bg-emerald-500" },
+  PROBATION:  { bg: "bg-amber-50",   text: "text-amber-700",   border: "border-amber-200",   dot: "bg-amber-500" },
+  TERMINATED: { bg: "bg-rose-50",    text: "text-rose-700",    border: "border-rose-200",    dot: "bg-rose-500" },
+  
+  // Attendance
+  PRESENT:    { bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200", dot: "bg-emerald-500" },
+  ABSENT:     { bg: "bg-rose-50",    text: "text-rose-700",    border: "border-rose-200",    dot: "bg-rose-500" },
+  HALF_DAY:   { bg: "bg-amber-50",   text: "text-amber-700",   border: "border-amber-200",   dot: "bg-amber-500" },
+  ON_LEAVE:   { bg: "bg-blue-50",    text: "text-blue-700",    border: "border-blue-200",    dot: "bg-blue-500" },
+
+  // Candidate
+  SOURCED:    { bg: "bg-slate-50",   text: "text-slate-700",   border: "border-slate-200",   dot: "bg-slate-400" },
+  OFFERED:    { bg: "bg-indigo-50",  text: "text-indigo-700",  border: "border-indigo-200",  dot: "bg-indigo-500" },
+  JOINED:     { bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200", dot: "bg-emerald-500" },
+
+  // Invoices & Approvals
+  PENDING:    { bg: "bg-amber-50",   text: "text-amber-700",   border: "border-amber-200",   dot: "bg-amber-500" },
+  APPROVED:   { bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200", dot: "bg-emerald-500" },
+  REJECTED:   { bg: "bg-rose-50",    text: "text-rose-700",    border: "border-rose-200",    dot: "bg-rose-500" },
+  PAID:       { bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200", dot: "bg-emerald-500" },
+};
+```
+
+### 4.2 Statutory PII Reveal Control
+- **Default State:** Statutory numbers display masked (`XXXXXXXX1234`) with a discreet eye icon.
+- **Action:** Clicking the eye triggers an explicit API request to `/api/v1/employees/:id/pii?field=aadhaar`.
+- **Security & Audit Requirement:** An audit log record (`action: 'PII_REVEAL'`) is generated immediately in `audit_logs` before the full value is decrypted and rendered in the DOM.
+
+### 4.3 Monetary Value Formatting
+- **Database / API Model:** `net_pay = 2145000` (integer paise).
+- **Component Implementation:** Formatted uniformly via shared utility:
+  ```ts
+  formatPaiseToRupees(2145000); // Renders: "₹21,450.00"
+  ```
+- Floating-point calculations are banned in component templates to avoid display anomalies (`₹21,450.0000000002`).
+
+---
+
+## 5. Accessibility & Performance Standards
+
+1. **Accessibility (WCAG 2.1 AA):** All form controls feature explicit labels and `aria-describedby` associations for error messages. Minimum contrast ratio of 4.5:1 for regular text and 3:1 for large text.
+2. **Keyboard Navigation:** In Ops grids, full row navigation is possible via `Tab`, `ArrowUp`, and `ArrowDown`, with `Space` selecting rows and `Enter` opening the detail drawer.
+3. **Optimistic UI with Background Sync (Mobile App):** Punching attendance registers immediately in the mobile UI with a timestamp and local SQLite receipt; network dispatch occurs asynchronously with zero UI freezing.

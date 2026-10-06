@@ -1,0 +1,132 @@
+# VD Workforce — System Rules & Engineering Invariants
+
+**Document ID:** `RULES-VDWF-V1.0`  
+**System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
+**Authority:** Project Lead Architect & Engineering Standards  
+**Status:** Mandatory Engineering Policy  
+**Last Updated:** 06 October 2026 (Day 4 Complete)  
+
+---
+
+## 1. Architectural & Technology Constraints
+
+### Rule 1.1: Cloudflare-First / Cloudflare-Only Infrastructure
+The platform is built strictly on the Cloudflare serverless edge ecosystem. 
+- **Permitted Technologies:**
+  - **Edge Runtime:** Cloudflare Workers (`@vd/api`).
+  - **Relational Storage:** Cloudflare D1 (SQLite-compatible edge database via Drizzle ORM).
+  - **Object Storage:** Cloudflare R2 (S3-compatible, zero-egress bucket storage).
+  - **Asynchronous Processing:** Cloudflare Queues & Scheduled Cron Triggers.
+  - **Web Frontend Hosting:** Cloudflare Pages (React / Vite single-page applications).
+  - **Local Development / CLI:** Wrangler CLI and Miniflare.
+- **Strictly Prohibited Technologies:**
+  - **External Backend as a Service (BaaS):** Supabase, Firebase, Appwrite, Backendless.
+  - **External Authentication SaaS:** Clerk, Auth0, Okta, Firebase Auth, Stytch.
+  - **Hyperscale VM / Container Hosting:** AWS (EC2, ECS, RDS), Google Cloud (GCE, Cloud Run, Cloud SQL), Azure VMs.
+  - **Serverless / Database SaaS:** Vercel, Netlify, PlanetScale, Neon, Upstash, Prisma Data Platform.
+  - **Alternative ORMs:** Prisma, TypeORM, Sequelize (Drizzle ORM is the mandatory data access layer).
+
+---
+
+## 2. Database & Data Modeling Invariants
+
+### Rule 2.1: Migration Immutability & Append-Only History
+1. Migrations already applied to source control are **immutable**.
+   - Migrations `0000_loving_unus.sql`, `0001_damp_synch.sql`, `0002_flawless_senator_kelly.sql`, `0003_mature_ulik.sql`, and `0004_overjoyed_white_tiger.sql` must **never** be edited, deleted, re-ordered, or replaced.
+2. Any new database schema changes must be produced as new, forward-only migration scripts (`0005_...sql`).
+3. Destructive schema alterations (e.g., `DROP TABLE`, `DROP COLUMN`, altering primary keys) are prohibited in single-step migrations. Any breaking changes must follow an expand-and-contract multi-phase strategy.
+
+### Rule 2.2: Decoupling of Employee Master from Corporate Clients
+- The `employees` table represents durable employment with VD Workforce.
+- `employees` **MUST NEVER** contain a `client_company_id` foreign key.
+- A worker's assignment to a client company, job site, and work shift is strictly dynamic and historical. It is modeled **exclusively** through the `deployments` table.
+- Queries seeking current client assignments must join via active records in `deployments` (`WHERE status = 'ACTIVE'`).
+
+### Rule 2.3: The Integer Paise Financial Guarantee
+- Floating-point representations (`FLOAT`, `REAL`, `DOUBLE`, `DECIMAL` with rounding bugs) are strictly forbidden for monetary data.
+- Every currency value in the database, API contracts, and calculations must be represented as an **integer in Indian Paise** (₹1 = 100 paise):
+  - Base salary, HRA, DA, Special Allowances: stored in paise.
+  - Overtime rates, hourly rates, daily rates: stored in paise.
+  - Statutory deductions (EPF, ESIC, PT, TDS): calculated and stored in paise.
+  - Invoices (subtotals, CGST, SGST, IGST, invoice totals): stored in paise.
+- Conversions to Rupees (`₹`) are permitted **only** at the final presentation/display layer in UI views or PDF generators.
+
+---
+
+## 3. Security, Authentication & Data Protection
+
+### Rule 3.1: Fail-Closed Security & Deny by Default
+- All endpoints outside explicitly public routes (`/health`, `/api/v1/auth/login`) must enforce authentication middleware.
+- If a token is expired, invalid, revoked, or missing, the request must fail immediately with `401 Unauthorized`.
+- If an authenticated user lacks the required permission or attempts to access a cross-tenant resource, the request must fail immediately with `403 Forbidden`.
+- No route handler may proceed on ambiguous access states.
+
+### Rule 3.2: Native Cryptography Standards
+- Passwords must be hashed using the W3C Web Crypto API (`crypto.subtle`):
+  - Algorithm: **PBKDF2-HMAC-SHA512**.
+  - Iteration Count: **100,000 iterations**.
+  - Salt: **16 cryptographically secure random bytes** generated via `crypto.getRandomValues()`.
+- Bearer session tokens must consist of **32 cryptographically secure random bytes** (base64url-encoded).
+- Raw bearer session tokens are **NEVER** stored in the database. Only their SHA-256 hex digest (`token_hash`) is persisted.
+- Brute-force protection: 5 consecutive failed login attempts on an identifier lock the account for 15 minutes (`login_attempts.locked_until`).
+
+### Rule 3.3: Statutory PII Protection & Redaction
+- Indian statutory identifiers must be protected:
+  - **Aadhaar Number (12 digits):** Never exposed in full in general API responses. Must be masked as `XXXXXXXX` + last 4 digits (e.g., `XXXXXXXX1234`).
+  - **PAN (10 alphanumeric):** Masked as `XXXXXX` + last 4 characters (e.g., `XXXXXX1234`).
+  - **Bank Account Number:** Masked showing only the last 4 digits (e.g., `XXXXXXXXXXXX5678`).
+- Plaintext passwords, bearer tokens, and session secrets must **NEVER** appear in:
+  - Application logs (`console.log`, console errors).
+  - API error response bodies.
+  - Audit log payloads (`old_values` or `new_values` must use `[REDACTED]`).
+
+### Rule 3.4: Server-Side Multi-Tenant Data Isolation
+- Client users (`clientCompanyId != null`) must be strictly constrained to their own organization's data.
+- Tenant isolation must be enforced in the SQL query where-clauses, not via client-side filtering.
+- Prevent Insecure Direct Object References (IDOR): Any lookup by ID (e.g., `GET /deployments/:id`) must verify `AND client_company_id = :tenantId` when executed by a client user.
+
+---
+
+## 4. Code Quality & Monorepo Governance
+
+### Rule 4.1: Strict TypeScript Enforcement
+- TypeScript `strict` mode is enabled across the monorepo.
+- `noImplicitAny: true`, `strictNullChecks: true`, and `noUncheckedIndexedAccess: true` are mandatory.
+- Use of the `any` keyword is prohibited. Complex types must use `unknown`, typed generics, or specific Discriminated Unions.
+- All request payloads and query parameters must be validated with Zod schemas before being processed by application services.
+
+### Rule 4.2: Clean Monorepo Package Boundaries
+- **`apps/api`**: Owns HTTP routing, middleware, controllers, and services. It depends on `@vd/shared` and `@vd/database`.
+- **`packages/database`**: Owns Drizzle schemas, migrations, relations, and database connection factories. It depends on `@vd/shared`.
+- **`packages/shared`**: Pure TypeScript. Contains permission matrices, validation schemas, PII masking functions, constants, and shared domain interfaces. It must **never** depend on Node.js-specific modules, database drivers, or HTTP frameworks.
+- **`apps/web`**: Owns UI components, state management, and Pages deployment. Depends on `@vd/shared`.
+- **`apps/mobile`**: Flutter mobile application for field employees. Consumes `@vd/api` REST contracts.
+
+### Rule 4.3: Testing Discipline
+- No feature is considered complete without automated tests.
+- Every new route, business service, security middleware, and database schema change must be accompanied by Vitest unit or integration tests.
+- CI must verify that `pnpm run typecheck`, `pnpm run lint`, and `pnpm test` pass with 100% success before any code merges.
+
+---
+
+## 5. Development Cadence & Living Documentation Rules
+
+### Rule 5.1: Faithful Living Documentation
+1. The 7 root-level documentation files must remain strictly synchronized with the repository state:
+   - `prd.md`
+   - `architecture.md`
+   - `rules.md`
+   - `design.md`
+   - `tasks.md`
+   - `memory.md`
+   - `report.md`
+2. **Never document unbuilt features as implemented.** If a feature is scheduled for Day 15, it must be marked as future work in `tasks.md` and absent from the "current implementation" sections of `architecture.md`.
+3. Update documentation in the **same development task** as the code changes.
+
+### Rule 5.2: Sequential Development & Scope Discipline
+1. The 60-day development plan must be executed strictly in day-by-day order.
+2. **Do not skip ahead** to future days.
+3. **Do not invent business features** not specified in the *VD Workforce Project Overview Report* or *Project Timeline*.
+4. Any business rule or data relationship that is ambiguous or not defined in the source documents must be formally tagged as:
+   `REQUIRES CONFIRMATION`
+   and escalated to the product stakeholders before implementation.

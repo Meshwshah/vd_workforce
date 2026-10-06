@@ -1,0 +1,189 @@
+# VD Workforce — Product Requirements Document (PRD)
+
+**Document ID:** `PRD-VDWF-V1.0`  
+**Author:** Lead Software Architect & Product Engineering Team  
+**Approved Sources:** *VD Workforce Project Overview Report* & *VD Workforce Project Timeline*  
+**Architecture:** Cloudflare-First / Cloudflare-Only  
+**Status:** Active Living Document (Synchronized with Codebase)  
+**Last Updated:** 06 October 2026 (Day 4 Complete)  
+
+---
+
+## 1. Product Overview
+
+**VD Workforce** is an enterprise workforce management and staffing platform designed to automate and streamline industrial and blue-collar staffing operations.
+
+The platform unifies four distinct user-facing products sharing a single Cloudflare Worker API backend (`@vd/api`) and shared Cloudflare D1 database:
+
+```
++-------------------------------------------------------------------------------+
+|                       Unified Web Platform (Cloudflare)                       |
+|   +-----------------------+ +---------------------+ +---------------------+   |
+|   |   VD Ops Web Panel    | |  Client Web Portal  | |   Institute Portal  |   |
+|   |      (`OPS` Role)     | |   (`CLIENT` Role)   | |  (`INSTITUTE` Role) |   |
+|   +-----------------------+ +---------------------+ +---------------------+   |
++-------------------------------------------------------------------------------+
+                                        │
+                                  HTTPS / JSON
+                                        ▼
++-------------------------------------------------------------------------------+
+|               Cloudflare Workers API Layer (@vd/api)                          |
+|   - Server-side RBAC & Fail-Closed Tenant Isolation                           |
+|   - Web Crypto Native PBKDF2 Auth & Hashed Session Tokens                     |
+|   - Centralized Zod Validation & Standard JSON Error Boundary                 |
++-------------------------------------------------------------------------------+
+             │                                                 │
+             ▼                                                 ▼
++-----------------------------+               +---------------------------------+
+| Cloudflare D1 Relational DB |               | Cloudflare R2 Object Storage    |
+| - 29 Relational Tables      |               | - Encrypted KYC & Contract Files|
+| - Paired Drizzle ORM        |               | - Scoped Private File Storage   |
++-----------------------------+               +---------------------------------+
+             ▲
+             │ HTTPS / JSON
++-------------------------------------------------------------------------------+
+|               Employee Mobile Application (Flutter - Android First)           |
+|   - Mobile Phone + OTP Authentication (`EMPLOYEE` Role)                       |
+|   - Attendance Punching, Leave Requests, Payslips, PF/ESIC Statements         |
++-------------------------------------------------------------------------------+
+```
+
+### The 4 User Experiences:
+1. **VD Ops Web Panel** (`OPS` Role): Internal control room for recruiters, deployment officers, attendance supervisors, payroll managers, and compliance officers. Full administrative control.
+2. **Client Web Portal** (`CLIENT` Role): Dedicated portal for corporate client representatives to view contracted worker rosters, verify real-time site attendance, approve overtime before payroll lock, view invoices, and download compliance challans.
+3. **Institute Portal** (`INSTITUTE` Role): Placement portal for partner ITIs and polytechnic colleges to register student batches, participate in campus recruitment drives, and track joining statuses.
+4. **Employee Mobile App** (`EMPLOYEE` Role): Flutter mobile app (Android first) for placed field workers to view deployed shift schedules, submit geofenced punches, request leave, and download payslip PDFs.
+
+---
+
+## 2. Business Objectives & The Complete Workforce Lifecycle
+
+VD Workforce enforces a strict, unified business lifecycle where attendance serves as the single source of truth for both employee payroll and client billing:
+
+```
+Recruitment
+    │
+    ▼
+Onboarding (KYC Verification & Document Vault)
+    │
+    ▼
+Employee Master (Permanent Lifetime Master Record)
+    │
+    ▼
+Deployment (Client / Site / Shift / Commercial Rate Assignment)
+    │
+    ▼
+Attendance (GPS Geofence / QR / Face / Biometric Sync)
+    │
+    ▼
+Overtime & Leave Management (Pre-Payroll Verification & Client Signoff)
+    │
+    ▼
+Payroll Processing (Gross Pay, Statutory PF/ESIC/PT, Net Pay in Paise)
+    │
+    ▼
+Compliance (PF ECR, ESIC Challans, CLRA Registers, Form A/B)
+    │
+    ▼
+Billing & Invoicing (GST-Compliant Client Invoices)
+    │
+    ▼
+Reporting & Forensic Audit Trail
+```
+
+---
+
+## 3. Functional Requirements
+
+### 3.1 Recruitment & Candidate Management
+- Sourcing candidates across walk-ins, mobilization drives, referrals, and institute drives.
+- Candidate pipeline: `SOURCED` → `SCREENING` → `INTERVIEW_SCHEDULED` → `SELECTED` → `REJECTED` → `ONBOARDING` → `HIRED`.
+- Deduplication by phone number and Aadhaar reference.
+
+### 3.2 Onboarding & KYC Verification
+- Digital collection of Aadhaar, PAN, Bank Passbook, and passport photographs.
+- Polymorphic document vault in Cloudflare R2 with verification status tracking (`PENDING_UPLOAD`, `UPLOADED`, `VERIFIED`, `REJECTED`).
+
+### 3.3 Employee Master
+- Lifelong master record (`employees`) retaining personal details, emergency contacts, qualification, and trade.
+- **Architectural Rule:** `employees` strictly contains **no client company reference**. Client assignment is temporal and governed solely through deployments.
+
+### 3.4 Deployments, Sites & Shifts
+- Assignment of workers to specific client companies, operational sites, and configured shifts.
+- Tracks billing rate (in paise), trade, contract start date, and contract end date.
+- Status lifecycle: `ACTIVE`, `COMPLETED`, `TERMINATED`, `TRANSFERRED`.
+
+### 3.5 Attendance Engine (Single Source of Truth)
+- Unified attendance records (`attendance_records`) consolidating raw punches from GPS, QR, Face, and Biometric hardware.
+- Status: `PRESENT`, `ABSENT`, `HALF_DAY`, `ON_LEAVE`, `WEEKLY_OFF`, `HOLIDAY`.
+- Supervisor correction workflow requiring reason and user attribution (`corrected_by_user_id`).
+
+### 3.6 Overtime & Leave Management
+- Overtime request tracking with mandatory client pre-approval before monthly payroll freeze.
+- Leave management supporting Casual, Sick, and Earned leaves with approval workflows.
+
+### 3.7 Payroll Engine
+- Financial integrity: all salaries, allowances, and deductions calculated strictly in **integer paise** (₹1 = 100 paise).
+- Monthly payroll runs (`payroll_runs`) transitioning from `DRAFT` → `PREVIEW` → `FINALIZED` → `DISBURSED`.
+- Automated statutory deductions: Provident Fund (12% employee / 12% employer), ESIC (0.75% employee / 3.25% employer), and Professional Tax.
+
+### 3.8 Statutory Compliance & Reporting
+- Monthly generation of PF ECR files, ESIC challans, and CLRA registers.
+- Compliance receipt vault accessible to clients for regulatory inspection.
+
+### 3.9 Invoicing & Commercial Billing
+- Automated client billing generated from finalized deployment attendance records.
+- GST-compliant invoice generation with itemized line items and tax breakdown in paise.
+
+### 3.10 Announcements & Training
+- Targeted notifications broadcast system-wide or scoped to client company or specific trade.
+- Safety and operational training assignment and completion tracking.
+
+### 3.11 Institute Portal & Campus Drives
+- Management of campus hiring drives with partner technical colleges and ITIs.
+- Batch candidate registration, interview evaluation, selection, and deployment onboarding.
+
+---
+
+## 4. Role & Authorization Model
+
+| Role | Intended Audience | Access Scope | Key Permissions |
+| :--- | :--- | :--- | :--- |
+| `OPS` | VD Operations Staff | Global system oversight | Full CRUD across recruitment, deployments, payroll, compliance, and audit logs |
+| `CLIENT` | Corporate Clients | Own company & deployed workers | Read-only workers roster, view attendance, approve OT, view invoices, download compliance |
+| `INSTITUTE`| ITI / College Partners | Own registered campus drives | Register students, view drive schedules, track candidate selection & joining |
+| `EMPLOYEE` | Deployed Field Workers | Self-only records | View personal profile, submit mobile punch, request leave, download payslips |
+
+---
+
+## 5. Security & Privacy Requirements
+
+1. **Statutory PII Protection**: Plaintext Aadhaar (12 digits), PAN (10 chars), and Bank Account numbers must NEVER be exposed in generic API responses or written to application logs. Utilities (`maskAadhaar`, `maskPan`, `maskBankAccount`) mask sensitive digits.
+2. **Hashed Session Storage**: The database persists only the SHA-256 hash of session bearer tokens (`token_hash`). Raw tokens are never stored in D1.
+3. **Password Security**: Native Web Crypto PBKDF2-HMAC-SHA512 with 100,000 iterations and unique 16-byte random salt per user.
+4. **Server-Side Tenant Isolation**: Multi-tenant boundaries are strictly enforced on the server. Client users can only access records linked to their validated session `clientCompanyId`.
+5. **IDOR Prevention**: All object requests (deployments, invoices, attendance) verify ownership against the authenticated identity before returning data.
+6. **Immutable Audit Trail**: Append-only audit logs capturing actor, role, entity, action, request correlation ID (`X-Request-Id`), and sanitized before/after state diffs.
+7. **Private Document Storage**: Files stored in private Cloudflare R2 buckets with pre-signed / permission-checked access URLs.
+
+---
+
+## 6. Non-Functional Requirements
+
+- **Cloudflare-Only Mandate**: Cloudflare Workers, Cloudflare D1, Cloudflare R2, Cloudflare Queues. Zero external BaaS (no Firebase, Supabase, Clerk, Auth0, AWS).
+- **Latency & Performance**: Sub-100ms API response target at the edge.
+- **Fail-Closed Security**: Any request with unverified identity, missing scope binding, or unverified permission is rejected with HTTP 401 or HTTP 403.
+- **Reliability & Auditability**: Zero loss of financial or attendance records; tamper-resistant audit logs.
+
+---
+
+## 7. 60-Day Development Timeline Summary
+
+| Phase | Days | Focus Area |
+| :--- | :---: | :--- |
+| **Phase 1: Architecture & Data Foundation** | 1–4 | Repository setup, schema design, Worker API foundation, staff auth, RBAC & tenant isolation |
+| **Phase 2: Core Master & Operations** | 5–15 | Candidate recruitment, onboarding workflows, Employee Master CRUD, client management |
+| **Phase 3: Deployments & Attendance** | 16–30 | Deployment engine, site geofencing, attendance punch engine, supervisor corrections, leave/OT |
+| **Phase 4: Payroll, Compliance & Billing** | 31–45 | Payroll calculation engine, PF/ESIC deductions, client invoice generation, compliance registers |
+| **Phase 5: Web UI & Client Portal** | 46–55 | Ops control panel, Client Web Portal, Institute Portal screens, Tailwind CSS component system |
+| **Phase 6: Mobile App & Production Release**| 56–60 | Flutter employee mobile app, end-to-end integration, performance tuning, production launch |

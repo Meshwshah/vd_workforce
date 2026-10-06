@@ -1,0 +1,121 @@
+# VD Workforce — System Memory & Architectural Decision Log
+
+**Document ID:** `MEMORY-VDWF-V1.0`  
+**System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
+**Maintainer:** Lead Software Architect & Core Engineering Team  
+**Status:** Living Architectural Memory & Decisions Repository  
+**Last Updated:** 06 October 2026 (Day 4 Complete)  
+
+---
+
+## 1. Architectural Decision Records (ADRs)
+
+### ADR 001: Decoupling `client_company_id` from Employee Master
+- **Date:** 03 October 2026 (Day 1 Review)
+- **Status:** **Accepted & Enforced**
+- **Context:** An initial draft placed `client_company_id` directly on the `employees` table.
+- **Problem:** In staffing operations, workers are legally employed by VD Workforce, not the client. A worker may be deployed to Client A for 3 months, then redeployed to Client B, or temporarily benched between contracts. Hardcoding client ownership in the Employee Master forces destructive schema updates or data corruption on redeployment.
+- **Decision:** Remove `client_company_id` permanently from `employees`. Client association is dynamic and historical, modeled strictly through the `deployments` table.
+- **Consequences:** 
+  - An employee can exist without an active client.
+  - Client-facing portals query workers by active deployments (`status = 'ACTIVE'`).
+  - Work history across multiple corporate clients is cleanly preserved.
+
+### ADR 002: Cloudflare-First / Cloudflare-Only Serverless Architecture
+- **Date:** 03 October 2026 (Day 1)
+- **Status:** **Accepted & Enforced**
+- **Context:** Deciding backend infrastructure and hosting.
+- **Alternatives Considered:** AWS (ECS/RDS), Supabase, Firebase, Vercel + PlanetScale.
+- **Decision:** Standardize 100% on Cloudflare (Workers, D1, R2, Pages, Queues).
+- **Rationale:**
+  - Zero server management overhead.
+  - Single security boundary and vendor perimeter.
+  - Instant cold-start execution (<5ms globally).
+  - Cloudflare D1 provides transactional SQLite at the edge.
+  - Zero egress fees on Cloudflare R2 for storing high volumes of candidate KYC documents and invoice PDFs.
+- **Consequences:** All backend code must run within the Cloudflare Workers V8 runtime without relying on heavy Node.js native C++ addons.
+
+### ADR 003: Native Web Crypto Auth vs External BaaS / Identity SaaS
+- **Date:** 05 October 2026 (Day 3)
+- **Status:** **Accepted & Enforced**
+- **Alternatives Considered:** Clerk, Auth0, Firebase Auth, Supabase Auth.
+- **Decision:** Implement authentication using standard W3C Web Crypto (`crypto.subtle`) directly in Cloudflare Workers.
+- **Rationale:**
+  - External BaaS services introduce external vendor lock-in, latency hops, third-party pricing cliffs, and data residency compliance questions for statutory Indian workforce data.
+  - PBKDF2-HMAC-SHA512 with 100,000 iterations is natively accelerated in V8 isolates without external dependencies.
+- **Consequences:** Authentication and session management are self-contained in `@vd/api` and `@vd/database` (`user_sessions`, `login_attempts`).
+
+### ADR 004: Token Hashing & 15-Minute Lockout Defense
+- **Date:** 05 October 2026 (Day 3)
+- **Status:** **Accepted & Enforced**
+- **Decision:**
+  - Bearer tokens are generated as 32 cryptographically secure random bytes (base64url).
+  - Raw tokens are returned to the user upon login and are **never** stored in the database.
+  - Only the SHA-256 hash (`token_hash`) is stored in `user_sessions`.
+  - 5 consecutive failed login attempts on an identifier lock the account for 15 minutes (`locked_until`).
+- **Rationale:** Protects session secrets against database leaks and thwarts automated credential stuffing attacks.
+
+### ADR 005: Multi-Tenancy Strategy (Row-Level Tenant Scoping vs Multi-Database)
+- **Date:** 06 October 2026 (Day 4)
+- **Status:** **Accepted & Enforced**
+- **Alternatives Considered:** Database-per-tenant, Schema-per-tenant.
+- **Decision:** Implement row-level multi-tenant isolation within a shared Cloudflare D1 database, strictly enforced by server-side middleware and `ScopeService`.
+- **Rationale:**
+  - Cloudflare D1 does not support dynamic database-per-tenant provisioning with transactional cross-joins required for centralized Ops management.
+  - Centralized operations (cross-client payroll reconciliation, central attendance supervision, unified compliance filings) require shared table joins.
+- **Consequences:** All client queries must pass through `ScopeService.applyClientScope()` to prevent data leakage. IDOR vulnerabilities must be prevented by mandatory SQL filtering on `client_company_id`.
+
+### ADR 006: Storing Currency as Integer Paise (Zero Floating Point)
+- **Date:** 04 October 2026 (Day 2)
+- **Status:** **Accepted & Enforced**
+- **Decision:** All monetary columns in the database and API payloads are stored strictly as integers in Indian Paise (₹1 = 100 paise).
+- **Rationale:** Floating-point representations (`0.1 + 0.2 != 0.3`) accumulate rounding errors during multi-step statutory payroll deductions (PF, ESIC, PT) and tax invoice calculations.
+- **Consequences:** Integer arithmetic is 100% deterministic across all platforms. Currency formatting occurs only at the UI display layer.
+
+### ADR 007: Append-Only Redacted Audit Logging with Request Tracing
+- **Date:** 06 October 2026 (Day 4)
+- **Status:** **Accepted & Enforced**
+- **Decision:**
+  - Every mutating request generates an immutable audit record in `audit_logs`.
+  - Every request is assigned a `request_id` (UUID v4) propagated across responses and audit records.
+  - Passwords, bearer tokens, Aadhaar, PAN, and bank details are automatically redacted (`[REDACTED]`) before database insertion.
+- **Rationale:** Provides tamper-evident compliance auditability required by enterprise clients and statutory labor regulators.
+
+---
+
+## 2. Critical Domain Invariants & Constants
+
+1. **Role Hierarchy (14 Roles):**
+   - **Operations:** `SUPER_ADMIN`, `OPS_ADMIN`, `RECRUITER`, `DEPLOYMENT_OFFICER`, `ATTENDANCE_SUPERVISOR`, `PAYROLL_OFFICER`, `COMPLIANCE_OFFICER`.
+   - **Client:** `CLIENT_ADMIN`, `CLIENT_SUPERVISOR`, `CLIENT_VIEWER`.
+   - **Institute:** `INSTITUTE_ADMIN`, `INSTITUTE_COORDINATOR`.
+   - **Field:** `EMPLOYEE`.
+   - **External:** `AUDITOR`.
+2. **Statutory Format Standards:**
+   - **Aadhaar:** 12 digits, validated via Verhoeff checksum. Masked as `XXXXXXXX` + last 4 digits.
+   - **PAN:** 10 alphanumeric characters (`[A-Z]{5}[0-9]{4}[A-Z]`). Masked as `XXXXXX` + last 4 chars.
+   - **UAN:** 12 digits.
+   - **ESIC Number:** 17 digits.
+   - **GSTIN:** 15 characters (`[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}`).
+
+---
+
+## 3. Open Product Decisions (Awaiting VD Workforce Confirmation)
+
+The following items are not fully defined in the source overview documents and are tracked as `REQUIRES CONFIRMATION`:
+
+1. **Deployment Concurrency Policy:**
+   - *Question:* Can a worker have two overlapping active deployments (e.g., dual shift at different sites on different days), or must deployment concurrency be strictly 1 active deployment per employee at any given time?
+   - *Current Schema Support:* `deployments` schema supports multiple records; currently unconstrained pending business confirmation.
+2. **Shift Scope Authority:**
+   - *Question:* Are work shifts defined at the client company level (applicable across all sites) or must each shift strictly belong to a single physical `site_id`?
+   - *Current Schema Support:* `shifts` table has `client_company_id` (NOT NULL) and `site_id` (NULLABLE) to allow both models.
+3. **Leave Accrual & Entitlement Rules:**
+   - *Question:* What are the exact accrual rates for Casual, Sick, and Earned Leave for contractual workforce, and do unused leaves carry forward or get encashed?
+   - *Current Schema Support:* Basic request and approval model; accrual logic deferred to Day 19.
+4. **Biometric Raw Punch Retention Window:**
+   - *Question:* What is the retention policy for high-volume raw punch records in `attendance_punches` (30 days, 90 days, or permanent)?
+   - *Current Schema Support:* Permanent table with indexed timestamps; archiving policy to be decided.
+5. **Corporate Invoice Numbering Pattern:**
+   - *Question:* What is the official invoice numbering scheme (e.g., `VD/{FY}/{CLIENT_CODE}/{SEQ}`) and does financial year reset sequence numbers?
+   - *Current Schema Support:* Standard string column `invoice_number` with unique constraint.
