@@ -17,7 +17,9 @@
     "db:restore": "pnpm --filter @vd/database run db:restore",
     "db:drill": "pnpm --filter @vd/database run db:drill",
     "web:dev": "pnpm --filter @vd/web run dev",
-    "web:preview": "pnpm --filter @vd/web run preview"
+    "web:preview": "pnpm --filter @vd/web run preview",
+    "mobile:preview": "tsx apps/mobile/scripts/preview.ts",
+    "mobile:test": "cd apps/mobile && flutter test"
   },
   "devDependencies": {
     "typescript": "^5.7.3",
