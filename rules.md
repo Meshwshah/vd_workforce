@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Authority:** Project Lead Architect & Engineering Standards  
 **Status:** Mandatory Engineering Policy  
-**Last Updated:** 06 October 2026 (Day 5 Complete)  
+**Last Updated:** 06 October 2026 (Day 6 Complete)  
 
 ---
 
@@ -147,3 +147,30 @@ The platform is built strictly on the Cloudflare serverless edge ecosystem.
 4. Any business rule or data relationship that is ambiguous or not defined in the source documents must be formally tagged as:
    `REQUIRES CONFIRMATION`
    and escalated to the product stakeholders before implementation.
+
+---
+
+## 6. Mobile Application Engineering & Security Invariants
+
+### Rule 6.1: Hardware-Backed Secure Token Storage
+- Mobile session tokens must be stored exclusively in platform hardware vaults (`flutter_secure_storage` backed by Android Keystore / EncryptedSharedPreferences and iOS Keychain).
+- **Prohibited Storage Mechanisms:** SharedPreferences, plaintext files, SQLite database fields, and hardcoded variables are forbidden for authentication tokens.
+
+### Rule 6.2: Zero Plaintext Credential Emission in Mobile Logs
+- Passwords, OTP codes, raw session tokens, Aadhaar, PAN, and bank account numbers must **NEVER** be printed to console logs, debug streams, or error trackers.
+- All debug printing in the mobile client must pass through `SafeLogger`, which sanitizes credentials and PII.
+
+### Rule 6.3: Mobile Client Lacks Authorization Authority
+- The mobile application is strictly an untrusted client representing field workers (`EMPLOYEE` role).
+- It must **never** contain authorization secrets, role definition tables, or override access policies.
+- The Cloudflare Worker API backend (`@vd/api`) remains the sole, final authority for permissions and resource access.
+- Any attempt by non-employee roles (`OPS_*`, `CLIENT_*`, `INSTITUTE_*`) to access the mobile application must fail closed and clear local storage.
+
+### Rule 6.4: Environment Configurable Endpoints
+- Production and staging API endpoints must **never** be hardcoded throughout UI widgets or controllers.
+- Base URLs and timeouts must be injected dynamically via `AppConfig.fromEnvironment()` or compile-time flags (`--dart-define`).
+
+### Rule 6.5: Zero Fake Business Data Invariant
+- The mobile application must **never** present fabricated attendance punches, synthetic deployment sites, or fake salary figures.
+- When backend data or active shift allocations do not exist, the UI must explicitly render structured empty states (`UNASSIGNED`, `No active shift scheduled for today`).
+

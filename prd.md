@@ -5,7 +5,7 @@
 **Approved Sources:** *VD Workforce Project Overview Report* & *VD Workforce Project Timeline*  
 **Architecture:** Cloudflare-First / Cloudflare-Only  
 **Status:** Active Living Document (Synchronized with Codebase)  
-**Last Updated:** 06 October 2026 (Day 5 Complete)  
+**Last Updated:** 06 October 2026 (Day 6 Complete)  
 
 ---
 
@@ -149,6 +149,17 @@ Reporting & Forensic Audit Trail
 - Client Portal multi-tenant isolation: Tenant identity is strictly derived from the verified backend session (`authContext.clientCompanyId`); URL parameters, query strings, and client-supplied tenant identifiers are never trusted.
 - Field worker containment: The `EMPLOYEE` role is confined to the mobile app; web access renders a controlled instruction redirecting the worker to the mobile application.
 - Private Cloudflare R2 Document Storage: Secure document upload, binary signature (magic bytes) validation, centralized upload size/extension controls, server-controlled object keys (`documents/{ownerType}/{ownerId}/{docId}.{ext}`), and streaming downloads with nosniff security headers and IDOR defense.
+
+### 3.13 Employee Mobile App Foundation (Day 6 Foundation)
+- Dedicated native mobile client built with Flutter (`apps/mobile`), targeting Android (primary) and iOS (compatible).
+- Clear product separation: The mobile app serves exclusively field workers (`EMPLOYEE` role); all other roles are directed to the web portal.
+- Four-state authentication lifecycle: `UNINITIALIZED` (checking local hardware vault), `UNAUTHENTICATED` (mobile phone sign-in shell), `AUTHENTICATED` (field worker dashboard shell), and `AUTHENTICATION_EXPIRED` (safe session expiration redirect).
+- Hardware-backed secure storage (`PlatformSecureTokenStorage` via `flutter_secure_storage` using Android Keystore/EncryptedSharedPreferences and iOS Keychain) for sensitive session tokens. Plaintext tokens, SharedPreferences, and debug log exposure are strictly prohibited.
+- Centralized `ApiClient` supporting GET, POST, PUT, DELETE with automated Bearer token injection, request correlation UUIDs (`X-Request-Id`), network timeout guards, and standardized error mapping to backend JSON envelopes.
+- Multi-tier environment configuration (`dev`, `staging`, `production`) avoiding hardcoded API endpoints and secrets.
+- Network state management tracking `ONLINE`, `OFFLINE`, and `RECONNECTING` connectivity with offline warnings; no fake offline punch synchronization.
+- Reusable UI component library matching corporate design tokens, including Home dashboard, route guards, and placeholders for Attendance, Leave, Payslips, PF/ESIC, Announcements, Training, and Profile (with strict zero fake data policy).
+- Full OTP backend generation, expiry, and SMS delivery verification scheduled for Day 7.
 
 ---
 

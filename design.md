@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Scope:** Design System Tokens, UI Components, UX Flows & Portal Guidelines  
 **Status:** Active Design System Specification  
-**Last Updated:** 06 October 2026 (Day 5 Complete)  
+**Last Updated:** 06 October 2026 (Day 6 Complete)  
 
 ---
 
@@ -194,6 +194,22 @@ const STATUS_VARIANTS = {
   - Form dialog accepting file classification (`AADHAAR`, `PAN`, `BANK_PASSBOOK`, `RESUME`, `CLIENT_CONTRACT`, etc.).
   - File picker restricted to `.pdf`, `.jpg`, `.jpeg`, `.png` (up to 10MB).
   - Document table displaying file type, sanitized name, formatted size (`formatFileSize`), status badge, upload date, and secure streaming link.
+
+### 4.6 Employee Mobile App UI System (Day 6 Foundation)
+- **Visual Identity:** Adheres to the corporate design system using Flutter Material 3 with brand colors:
+  - Deep Navy primary (`#0F172A`), Slate Dark (`#1E293B`), Accent Blue (`#2563EB`), Slate background (`#F8FAFC`), Surface cards (`#FFFFFF`).
+- **Mobile Navigation Shell (`EmployeeShell`):**
+  - Persistent 4-tab bottom navigation bar: `Home` (`Icons.home_rounded`), `Attendance` (`Icons.fingerprint_rounded`), `Payslips` (`Icons.receipt_long_rounded`), `Profile` (`Icons.person_rounded`).
+- **Reusable Mobile Componentry:**
+  - `AppButton`: Supports `primary`, `secondary`, `outline`, and `danger` variants with integrated progress indicator states.
+  - `AppCard`: Rounded 12dp container with 1dp border and optional splash ink response.
+  - `StatusBadge`: Maps business states (`ACTIVE`, `PENDING`, `TERMINATED`, `UNASSIGNED`) to corporate semantic backgrounds and high-contrast typography.
+- **Resilient Mobile System States:**
+  - `LoadingView`: Accessible centered circular indicator with state caption.
+  - `ErrorView`: Human-readable error presentations for network disconnects, server outages, and forbidden access with retry callback.
+  - `EmptyView`: Structured, iconography-backed empty placeholders preventing fake data rendering.
+  - `OfflineBanner`: Dynamic top bar warning when offline or reconnecting.
+- **Login Shell (`LoginScreen`):** Phone input card with +91 country prefix and clear instructions for receiving OTP (Day 7).
 
 ---
 

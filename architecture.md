@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Architecture:** Cloudflare-First / Cloudflare-Only Serverless Architecture  
 **Status:** Active Living Blueprint (Synchronized with Codebase)  
-**Last Updated:** 06 October 2026 (Day 5 Complete)  
+**Last Updated:** 06 October 2026 (Day 6 Complete)  
 
 ---
 
@@ -357,3 +357,56 @@ flowchart LR
   - `GET /api/v1/documents/:id` enforces tenancy before retrieval. Client A cannot access Client B's documents (HTTP 403 Forbidden).
   - Denied access attempts log tamper-evident security audit events (`DOCUMENT_ACCESS_DENIED`, status: `DENIED`).
   - Downloads are streamed with security headers (`X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'`).
+
+---
+
+## 10. Employee Mobile App Architecture (Day 6 Foundation)
+
+### 10.1 System Role & Boundaries
+The Employee Mobile App is built in Flutter (`apps/mobile`), targeting Android-first with iOS compatibility. It functions as a native, hardware-secured client exclusively for placed field workers (`EMPLOYEE` role).
+- **Separation of Concerns:** Mobile client never handles administrative or operational workflows. If an `OPS_*`, `CLIENT_*`, or `INSTITUTE_*` account attempts authentication on the mobile client, the controller fails closed, wipes local credentials, and directs the user to the web portal.
+- **Server Authority:** The mobile application contains zero authorization logic or business rule secrets. All identity contexts and access bounds are evaluated and enforced by `@vd/api`.
+
+```mermaid
+flowchart TD
+    subgraph MobileClient["Flutter Employee Mobile App (apps/mobile)"]
+        UI["Mobile UI Layer\n- Home Dashboard Shell\n- Feature Placeholders (Attendance, Leaves, Payslips)\n- Offline Connectivity Banner"]
+        Router["AppRouter & Route Guards\n- Auth State Routing Guard\n- Employee Role Enforcer"]
+        AuthCtrl["AuthController (ChangeNotifier)\n- 4-State Lifecycle Machine\n- Cold-Start Session Verification"]
+        ApiClient["Centralized ApiClient\n- Base URL Injection\n- Bearer Token Interception\n- UUID Correlation X-Request-Id\n- Error Normalization & Timeout Guards"]
+        Vault["SecureTokenStorage\n- Platform Hardware Vault\n- flutter_secure_storage\n- Android Keystore / iOS Keychain"]
+        NetCtrl["NetworkStateController\n- ONLINE / OFFLINE / RECONNECTING"]
+    end
+
+    subgraph BackendAPI["Cloudflare Workers API Gateway (@vd/api)"]
+        EdgeWAF["Edge WAF & TLS Gateway"]
+        AuthEndpoints["/api/v1/auth/me & /api/v1/auth/logout\n(OTP Login arriving on Day 7)"]
+        WorkerRouter["Worker Router & Middleware\n- Auth Middleware (Token Hash Validation)\n- RBAC Middleware (Role Verification)"]
+    end
+
+    UI --> Router
+    Router --> AuthCtrl
+    AuthCtrl --> ApiClient
+    AuthCtrl --> Vault
+    ApiClient --> Vault
+    ApiClient --> NetCtrl
+    ApiClient -->|HTTPS JSON with Bearer Token| EdgeWAF
+    EdgeWAF --> AuthEndpoints
+    AuthEndpoints --> WorkerRouter
+```
+
+### 10.2 Four-State Authentication Lifecycle
+The mobile application transitions through explicit states:
+1. `UNINITIALIZED`: App cold-start. Reads hardware secure vault. If token is absent, transitions immediately to `UNAUTHENTICATED`. If token exists, calls `/api/v1/auth/me` with Bearer header to verify backend session validity.
+2. `UNAUTHENTICATED`: No active session. Renders `LoginScreen` allowing phone number entry.
+3. `AUTHENTICATED`: Validated employee session. Displays `EmployeeShell` and bottom navigation tabs.
+4. `AUTHENTICATION_EXPIRED`: Triggered when an active request receives HTTP 401 Unauthorized. Secure vault is wiped, and user is cleanly redirected to login with an informational notice.
+
+### 10.3 Centralized API Client & Network Reliability
+- **Request Correlation:** Automatically generates UUID v4 for `X-Request-Id` and attaches it to every outgoing request.
+- **Error Normalization:** Parses backend `{ success: false, error: { code, message, requestId, details } }` contracts into strongly-typed `ApiException` subclasses (`UnauthorizedException`, `ForbiddenException`, `ValidationException`, `ServerException`, `NetworkException`, `ApiTimeoutException`).
+- **Network Resilience:** Distinguishes `ONLINE`, `OFFLINE`, and `RECONNECTING`. Offline state activates visual banners; weak network connectivity does not falsify attendance punch confirmations.
+
+### 10.4 Zero Fake Data Guarantee
+The mobile shell never displays hardcoded, mocked, or fabricated operational numbers. When backend data is not yet available, UI components explicitly render structured empty states (`UNASSIGNED`, `No active shift scheduled for today`).
+

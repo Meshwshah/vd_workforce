@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Maintainer:** Lead Software Architect & Core Engineering Team  
 **Status:** Living Architectural Memory & Decisions Repository  
-**Last Updated:** 06 October 2026 (Day 5 Complete)  
+**Last Updated:** 06 October 2026 (Day 6 Complete)  
 
 ---
 
@@ -109,6 +109,18 @@
 - **Status:** **Accepted & Enforced**
 - **Decision:** Frontend route guards provide navigation guidance and responsive UX only. Under no circumstances is frontend route matching treated as an authorization boundary.
 - **Rationale:** Frontend routing checks can be bypassed via direct HTTP client calls or manipulated browser state. The Cloudflare Worker API (`@vd/api`) with Day 4 RBAC and tenant middleware remains the sole, final authority for every request.
+
+### ADR 012: Employee Mobile App Native Client & Security Boundaries
+- **Date:** 06 October 2026 (Day 6)
+- **Status:** **Accepted & Enforced**
+- **Decision:**
+  - The Employee Mobile App is built as a separate native Flutter product (`apps/mobile`) consuming the shared Cloudflare Worker API (`@vd/api`).
+  - Session tokens must be stored exclusively in platform hardware vaults (`PlatformSecureTokenStorage` backed by `flutter_secure_storage`).
+  - Plaintext logging of tokens, passwords, OTPs, or PII is strictly forbidden; `SafeLogger` sanitizes all output.
+  - The mobile client operates exclusively as an `EMPLOYEE` role client. It contains zero authorization logic or business rule secrets. Non-employee accounts fail closed on the mobile app.
+  - Explicit 4-state authentication lifecycle (`UNINITIALIZED`, `UNAUTHENTICATED`, `AUTHENTICATED`, `AUTHENTICATION_EXPIRED`).
+  - Strict zero fake business data policy: when backend data is not present, UI explicitly renders structured empty states rather than simulated/synthetic numbers.
+- **Rationale:** Protects worker privacy, prevents token leakage on physical devices, and ensures backend integrity.
 
 ---
 

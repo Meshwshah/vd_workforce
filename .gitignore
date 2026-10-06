@@ -45,3 +45,12 @@ Thumbs.db
 *.ntvs*
 *.njsproj
 *.sln
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+*.iml
+
