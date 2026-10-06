@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "dev": "tsx scripts/preview.ts",
+    "start": "tsx scripts/preview.ts",
+    "preview": "tsx scripts/preview.ts",
     "build": "tsc",
     "typecheck": "tsc --noEmit"
   },
