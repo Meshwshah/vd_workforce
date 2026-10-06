@@ -5,7 +5,7 @@
 **Approved Sources:** *VD Workforce Project Overview Report* & *VD Workforce Project Timeline*  
 **Architecture:** Cloudflare-First / Cloudflare-Only  
 **Status:** Active Living Document (Synchronized with Codebase)  
-**Last Updated:** 06 October 2026 (Day 4 Complete)  
+**Last Updated:** 06 October 2026 (Day 5 Complete)  
 
 ---
 
@@ -142,6 +142,13 @@ Reporting & Forensic Audit Trail
 ### 3.11 Institute Portal & Campus Drives
 - Management of campus hiring drives with partner technical colleges and ITIs.
 - Batch candidate registration, interview evaluation, selection, and deployment onboarding.
+
+### 3.12 Web Application Shell & Private Document Storage (Day 5 Foundation)
+- Unified multi-role web platform (`@vd/web`) serving OPS (`/ops`), CLIENT (`/client`), and INSTITUTE (`/institute`) from a single responsive application shell.
+- Role-based routing and UX navigation guards with server-side authoritative enforcement via Day 4 RBAC.
+- Client Portal multi-tenant isolation: Tenant identity is strictly derived from the verified backend session (`authContext.clientCompanyId`); URL parameters, query strings, and client-supplied tenant identifiers are never trusted.
+- Field worker containment: The `EMPLOYEE` role is confined to the mobile app; web access renders a controlled instruction redirecting the worker to the mobile application.
+- Private Cloudflare R2 Document Storage: Secure document upload, binary signature (magic bytes) validation, centralized upload size/extension controls, server-controlled object keys (`documents/{ownerType}/{ownerId}/{docId}.{ext}`), and streaming downloads with nosniff security headers and IDOR defense.
 
 ---
 

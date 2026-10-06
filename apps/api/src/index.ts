@@ -10,6 +10,11 @@ import { handleError } from "./middleware/error";
 import { handleHealthCheck } from "./routes/health";
 import { handleLogin, handleLogout, handleMe } from "./routes/auth";
 import { handleAccessCheck, handleGetAuditLogs } from "./routes/scopes";
+import {
+  handleDocumentUpload,
+  handleDocumentDownload,
+  handleDocumentMetadata,
+} from "./routes/documents";
 
 export * from "./types";
 export * from "./config";
@@ -22,9 +27,11 @@ export * from "./middleware/tenant";
 export * from "./services/auth.service";
 export * from "./services/audit.service";
 export * from "./services/scope.service";
+export * from "./services/document.service";
 export * from "./routes/health";
 export * from "./routes/auth";
 export * from "./routes/scopes";
+export * from "./routes/documents";
 
 export default {
   async fetch(request: Request, env: Env, _ctx: any): Promise<Response> {
@@ -124,7 +131,61 @@ export default {
         );
       }
 
-      // 6. API Root Info
+      // 6. Day 5: Document Upload & Retrieval (Private R2)
+      if (
+        (path === "/api/v1/documents/upload" ||
+          path === "/api/documents/upload") &&
+        method === "POST"
+      ) {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        return await handleDocumentUpload(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      const docMetadataMatch = path.match(
+        /^\/api(?:\/v1)?\/documents\/([^/]+)\/metadata$/,
+      );
+      if (docMetadataMatch && method === "GET") {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        const documentId = docMetadataMatch[1]!;
+        return await handleDocumentMetadata(
+          request,
+          env,
+          db,
+          documentId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      const docDownloadMatch = path.match(
+        /^\/api(?:\/v1)?\/documents\/([^/]+)(?:\/download)?$/,
+      );
+      if (docDownloadMatch && method === "GET") {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        const documentId = docDownloadMatch[1]!;
+        return await handleDocumentDownload(
+          request,
+          env,
+          db,
+          documentId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      // 7. API Root Info
       if (
         (path === "/" || path === "/api" || path === "/api/v1") &&
         method === "GET"

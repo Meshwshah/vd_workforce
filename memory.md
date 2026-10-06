@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Maintainer:** Lead Software Architect & Core Engineering Team  
 **Status:** Living Architectural Memory & Decisions Repository  
-**Last Updated:** 06 October 2026 (Day 4 Complete)  
+**Last Updated:** 06 October 2026 (Day 5 Complete)  
 
 ---
 
@@ -80,6 +80,35 @@
   - Every request is assigned a `request_id` (UUID v4) propagated across responses and audit records.
   - Passwords, bearer tokens, Aadhaar, PAN, and bank details are automatically redacted (`[REDACTED]`) before database insertion.
 - **Rationale:** Provides tamper-evident compliance auditability required by enterprise clients and statutory labor regulators.
+
+### ADR 008: Shared Multi-Role Web Shell Architecture for Ops, Client, and Institute
+- **Date:** 06 October 2026 (Day 5)
+- **Status:** **Accepted & Enforced**
+- **Context:** Deciding frontend deployment topology: whether to maintain three separate frontend web applications or a single unified application shell.
+- **Decision:** Implement a single multi-role web platform (`@vd/web`) hosted on Cloudflare Pages, dynamically rendering portal layouts and navigation based on the authenticated user's role (`/ops`, `/client`, `/institute`).
+- **Rationale:** Eliminates triplication of authentication lifecycles, HTTP client layers, branding assets, and deployment pipelines. Maintains single codebase maintainability.
+
+### ADR 009: Strict Web Confinement of Field Workers (Mobile App Exclusive)
+- **Date:** 06 October 2026 (Day 5)
+- **Status:** **Accepted & Enforced**
+- **Decision:** When an authenticated user with `EMPLOYEE` role accesses the web application, they are immediately routed to a controlled notice view (`/employee-notice`) explaining that all worker services (attendance punches, leaves, payslips) are provided exclusively via the Flutter mobile app. Field workers cannot access Ops, Client, or Institute portal shells.
+- **Rationale:** Prevents accidental leakage of administrative or competitor client information to field staff while preserving clean role separation.
+
+### ADR 010: Private Cloudflare R2 Document Storage with Server-Generated Keys & Binary Validation
+- **Date:** 06 October 2026 (Day 5)
+- **Status:** **Accepted & Enforced**
+- **Decision:**
+  - All statutory and corporate documents are stored in private Cloudflare R2 buckets (`env.DOCUMENTS`). Public bucket URLs and direct storage credentials are never exposed.
+  - Object keys are server-generated (`documents/{ownerType}/{ownerId}/{docId}.{ext}`) to permanently prevent path traversal and unauthorized key selection.
+  - Centralized upload validation rejects files > 10MB, unpermitted extensions/MIMEs, and verifies binary magic byte signatures (`%PDF-`, JPEG, `\x89PNG`).
+  - Document retrieval verifies tenant ownership before streaming with `nosniff` security headers. Unauthorized access attempts log `DOCUMENT_ACCESS_DENIED` audit events.
+- **Rationale:** Prevents IDOR vulnerabilities and satisfies strict data privacy mandates for statutory Aadhaar, PAN, and payroll records.
+
+### ADR 011: Frontend Route Protection as UX Layer Only (Backend Server Authoritative)
+- **Date:** 06 October 2026 (Day 5)
+- **Status:** **Accepted & Enforced**
+- **Decision:** Frontend route guards provide navigation guidance and responsive UX only. Under no circumstances is frontend route matching treated as an authorization boundary.
+- **Rationale:** Frontend routing checks can be bypassed via direct HTTP client calls or manipulated browser state. The Cloudflare Worker API (`@vd/api`) with Day 4 RBAC and tenant middleware remains the sole, final authority for every request.
 
 ---
 

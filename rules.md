@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Authority:** Project Lead Architect & Engineering Standards  
 **Status:** Mandatory Engineering Policy  
-**Last Updated:** 06 October 2026 (Day 4 Complete)  
+**Last Updated:** 06 October 2026 (Day 5 Complete)  
 
 ---
 
@@ -84,6 +84,23 @@ The platform is built strictly on the Cloudflare serverless edge ecosystem.
 - Client users (`clientCompanyId != null`) must be strictly constrained to their own organization's data.
 - Tenant isolation must be enforced in the SQL query where-clauses, not via client-side filtering.
 - Prevent Insecure Direct Object References (IDOR): Any lookup by ID (e.g., `GET /deployments/:id`) must verify `AND client_company_id = :tenantId` when executed by a client user.
+
+### Rule 3.5: Private Cloudflare R2 Document Storage Invariants
+1. **Zero Public Storage:** Cloudflare R2 buckets (`DOCUMENTS`) are strictly private. Public bucket access and direct public object URLs are permanently forbidden.
+2. **Server-Generated Object Keys:** Storage keys are strictly generated server-side following the pattern `documents/{ownerType}/{ownerId}/{documentId}.{ext}`. Client-supplied paths and keys are unconditionally ignored.
+3. **Mandatory Centralized Upload Validation:** All uploads must pass `validateUploadFile`:
+   - Reject empty files (0 bytes) and oversized files (> 10MB).
+   - Allow only `.pdf`, `.jpg`, `.jpeg`, `.png`.
+   - Reject dangerous executable/script extensions (`.exe`, `.sh`, `.bat`, `.cmd`, `.js`, `.php`, `.svg`, etc.).
+   - Verify binary magic bytes signatures (`%PDF-`, SOI+Marker, `\x89PNG`).
+   - Detect and reject path traversal attempts (`..`, `\`, `/`).
+4. **Enforce Tenant Boundaries on Documents (IDOR Defense):** Document retrieval must verify that the requesting user's tenant matches the document owner before streaming. Denied attempts must log audit events with status `DENIED`.
+5. **No Exposure of Storage Credentials:** Raw R2 storage keys and internal storage paths must never appear in public API response envelopes.
+
+### Rule 3.6: Web Application Shell & Role Boundary Invariants
+1. **UX-Only Frontend Route Guards:** Frontend route guards provide navigation guidance and role-aware UX only. Authoritative authorization remains strictly enforced on the server.
+2. **Untrusted Client Tenant Identity:** The Client Web Portal must NEVER determine tenant identity from URL parameters, query parameters, localStorage, or frontend state. The verified server session `authContext.clientCompanyId` is the sole authority.
+3. **Field Employee Confinement:** The `EMPLOYEE` role is confined to the mobile app. Web requests by field workers must render a controlled notice redirecting them to the mobile application without exposing administrative or client UI views.
 
 ---
 

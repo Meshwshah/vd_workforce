@@ -4,20 +4,21 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Maintainer:** Lead Software Architect & Development Team  
 **Status:** Permanent Development Journal  
-**Current Sequence Date:** 06 October 2026 (Day 4 Complete)  
+**Current Sequence Date:** 06 October 2026 (Day 5 Complete)  
 
 ---
 
-## 1. Executive Summary: Days 1 to 4
+## 1. Executive Summary: Days 1 to 5
 
-Across the first 4 days of the approved 60-day development plan, the core architectural foundation of VD Workforce has been fully implemented, verified, and locked in:
+Across the first 5 days of the approved 60-day development plan, the core architectural and user interface foundation of VD Workforce has been fully implemented, verified, and locked in:
 
 - **Day 1 (03 Oct 2026):** Monorepo structure, Cloudflare Worker + D1 setup, initial 7 tables, PII masking, architectural decoupling of `client_company_id` from Employee Master.
 - **Day 2 (04 Oct 2026):** Complete enterprise relational schema expansion to 27 operational tables, Drizzle relations, Integer Paise financial standard, and ER review.
 - **Day 3 (05 Oct 2026):** Worker API skeleton, standard JSON response envelopes, native Web Crypto PBKDF2 authentication, token hashing, and 15-minute brute-force lockout protection (Commit `8fa0774`).
 - **Day 4 (06 Oct 2026):** RBAC engine with 14 roles and 53 permissions, fail-closed multi-tenant client isolation middleware & ScopeService, append-only redacted audit logging with `request_id`, migration `0004_overjoyed_white_tiger.sql` (Commit `26643ce`).
-- **Living Documentation System Established:** 7 root living documents created and synchronized with codebase.
-- **Current Quality Status:** 89 passing automated tests across 6 suites, 0 TypeScript compiler errors.
+- **Day 5 (06 Oct 2026):** Shared Web Application Shell (`apps/web`), role routing (`/ops`, `/client`, `/institute`), corporate layout, private Cloudflare R2 document storage (`env.DOCUMENTS`), centralized upload validation with magic byte verification, streaming downloads with security headers, and multi-tenant IDOR protection.
+- **Living Documentation System:** All 7 root living documents continuously maintained and synchronized.
+- **Current Quality Status:** 111 passing automated tests across 7 suites, 0 TypeScript compiler errors, `@vd/web` build passing.
 
 ---
 
@@ -102,23 +103,54 @@ Across the first 4 days of the approved 60-day development plan, the core archit
 
 ---
 
-## 3. Cumulative Metrics & System Health (As of Day 4)
+### Day 5: Website Shell + Role Routing + Corporate Layout + Private Document Storage
+- **Date:** 06 October 2026
+- **Git Commit:** `9083bc8` (*feat(day5): add web shell routing and secure document storage*)
+- **Scope:** Multi-role website shell, role-based routing, corporate layout, private Cloudflare R2 document storage, centralized upload validation, and streaming download with IDOR protection.
+- **Key Deliverables:**
+  - Implemented shared multi-role Web Shell in `apps/web`:
+    - Responsive layout with `Header`, `Sidebar`, `MainContent`, and `AppShell`.
+    - Integrated Day 3 `/api/v1/auth/me` startup session resolution and safe logout.
+    - Role-aware routing for OPS (`/ops`), CLIENT (`/client`), and INSTITUTE (`/institute`).
+    - Enforced Client Portal tenant isolation on web (strictly server session `user.clientCompanyId`; no URL or client state dependencies).
+    - Enforced field worker confinement (`EMPLOYEE` role routed to mobile notice view without web portal access).
+    - Reusable UI state views: Loading, Unauthorized 401, Forbidden 403, Not Found 404, Error Boundary 500, Employee Mobile Notice.
+    - Role navigation configurations: OPS (15 modules), CLIENT (8 modules), INSTITUTE (6 modules) with coming-soon placeholders.
+  - Implemented Centralized Document Upload Validation in `@vd/shared/src/validation/document.ts` (`validateUploadFile`):
+    - File size limits (max 10MB) and empty file rejection.
+    - Allowed extensions (`.pdf`, `.jpg`, `.jpeg`, `.png`) and allowed MIME types.
+    - Rejection of path traversal (`..`, `\`, `/`) and dangerous file formats (`.exe`, `.sh`, `.bat`, `.cmd`, `.js`, `.php`, etc.).
+    - Binary magic byte signature verification (`%PDF-`, JPEG markers, `\x89PNG`).
+    - Safe server-controlled R2 object key generation (`documents/{ownerType}/{ownerId}/{docId}.{ext}`).
+  - Built Document Backend Service & Endpoints in `apps/api`:
+    - `POST /api/v1/documents/upload` (multipart/form-data & JSON base64 support).
+    - `GET /api/v1/documents/:id` (streaming download with `nosniff` security headers).
+    - `GET /api/v1/documents/:id/metadata` (sanitized JSON metadata without leaking storage paths or credentials).
+    - Server-side multi-tenant IDOR protection: Client A cannot download or inspect Client B's documents.
+    - Audit logging integration: records `DOCUMENT_UPLOAD`, `DOCUMENT_DOWNLOAD`, and `DOCUMENT_ACCESS_DENIED`.
+- **Verification:** 111 Vitest tests passing across 7 test suites (22 new tests added in `tests/day5_web_documents.test.ts`); 0 TypeScript errors across all workspaces; `@vd/web` build passes with 0 errors.
+
+---
+
+## 3. Cumulative Metrics & System Health (As of Day 5)
 
 | Metric | Current Count | Status |
 | :--- | :--- | :--- |
 | **Database Tables** | 29 Tables | Verified & Fully Relational |
 | **D1 SQL Migrations** | 5 Migrations (`0000` to `0004`) | Immutable & Applied Cleanly |
-| **Automated Tests** | 89 Tests | 100% Passing (Vitest) |
-| **Test Suites** | 6 Suites | Passing |
+| **Automated Tests** | 111 Tests | 100% Passing (Vitest) |
+| **Test Suites** | 7 Suites | Passing |
 | **TypeScript Typecheck** | 0 Errors | Strict across all packages |
+| **Web Build Status** | Passing (0 Errors) | Compiles to dist |
 | **System Roles** | 14 Roles | Operations, Client, Institute, Field |
 | **Granular Permissions** | 53 Permissions | Strongly Typed String Literals |
 | **Living Documents** | 7 Root Documents | Fully Synchronized |
 
 ---
 
-## 4. Next Milestone: Day 5 Readiness
+## 4. Next Milestone: Day 6 Readiness
 
-The repository is fully primed to execute **Day 5: Recruitment & Candidate Sourcing APIs**:
-1. Foundation, database schema (`candidates`, `campus_drives`, `campus_registrations`), Web Crypto auth, RBAC permissions (`candidates:create`, `candidates:read`, `candidates:update`), and audit logging are active and tested.
-2. Immediate Day 5 objectives: Candidate CRUD endpoints, candidate status transition state machine, bulk candidate ingest from ITI partner institutes, and Cloudflare R2 presigned resume upload integration.
+The repository is fully primed to execute **Day 6: Candidate Sourcing & Pre-Onboarding Workflow**:
+1. Foundation, database schema (`candidates`, `campus_drives`, `campus_registrations`, `documents`), Web Crypto auth, RBAC permissions, audit logging, and private R2 storage are active and tested.
+2. Web application shell (`apps/web`) is prepared to receive candidate management and onboarding screens.
+3. Next Day 6 objectives: Candidate intake pipelines, pre-onboarding workflows, and R2 document attachments.

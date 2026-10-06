@@ -13,8 +13,8 @@
 
 | Phase | Days | Focus Area | Status |
 | :--- | :--- | :--- | :--- |
-| **Phase 1** | Days 1–5 | Foundation, Relational Core, Security & Candidate Sourcing | **80% Complete** (Days 1–4 Done) |
-| **Phase 2** | Days 6–12 | Onboarding, KYC Verification, Employee Master & Deployment | Planned |
+| **Phase 1** | Days 1–5 | Foundation, Relational Core, Security & Web Shell | **100% Complete** (Days 1–5 Done) |
+| **Phase 2** | Days 6–12 | Candidate Sourcing, Onboarding, KYC & Deployments | Planned (Next: Day 6) |
 | **Phase 3** | Days 13–20 | Time & Attendance Engine, Biometrics, Geofencing & Overtime | Planned |
 | **Phase 4** | Days 21–30 | Salary Structures, Statutory Compliance, EPF/ESIC & Payroll Engine | Planned |
 | **Phase 5** | Days 31–40 | Client Portal, Attendance Verification, Invoicing & Billing | Planned |
@@ -90,20 +90,30 @@
 - [x] Write comprehensive integration tests for RBAC, multi-tenancy, and audit logs.
 - [x] Verify all 89 tests passing with 0 TypeScript errors (Commit `26643ce`).
 
----
-
-### Day 5: Recruitment & Candidate Sourcing APIs (Next Immediate Target) — `[ ] Not Started`
-- [ ] Define recruitment pipeline constants & candidate sourcing schemas in `@vd/shared`.
-- [ ] Implement Candidate REST endpoints in `apps/api`:
-  - [ ] `POST /api/v1/candidates` (Candidate intake / creation)
-  - [ ] `GET /api/v1/candidates` (Paginated list with status, trade, and source filters)
-  - [ ] `GET /api/v1/candidates/:id` (Detailed candidate profile with KYC references)
-  - [ ] `PATCH /api/v1/candidates/:id` (Update candidate information)
-  - [ ] `POST /api/v1/candidates/:id/status` (Transition candidate stage: `SOURCED` -> `SCREENED` -> `INTERVIEWED` -> `OFFERED`)
-  - [ ] `POST /api/v1/candidates/bulk-upload` (Batch candidate ingestion from Institute/Campus drives)
-- [ ] Integrate Cloudflare R2 presigned upload endpoint for candidate resume and Aadhaar scan.
-- [ ] Connect audit service to record candidate status transitions.
-- [ ] Write automated Vitest integration tests for Day 5 recruitment endpoints.
+### Day 5: Website Shell + Role Routing + Corporate Layout + Private Document Storage (06 Oct 2026) — `[x] Completed`
+- [x] Build shared web application shell (`apps/web`): Header, Sidebar, Main Content, Breadcrumbs, Responsive Layout.
+- [x] Implement role-based routing (`/ops`, `/client`, `/institute`) and UX route protection guards.
+- [x] Integrate Day 3 session authentication with startup session resolution and safe error handling.
+- [x] Enforce Client Portal tenant isolation on web (strictly server session `user.clientCompanyId`; no URL or client state dependencies).
+- [x] Enforce field worker containment (EMPLOYEE role routed to mobile notice view without web portal access).
+- [x] Implement reusable UI states (Loading, Unauthorized 401, Forbidden 403, Not Found 404, Error Boundary 500, Employee Notice).
+- [x] Establish role navigation configurations: OPS (15 modules), CLIENT (8 modules), INSTITUTE (6 modules) with coming-soon placeholders.
+- [x] Implement centralized document upload validation in `@vd/shared` (`validateUploadFile`):
+  - [x] Allowed extensions: `.pdf`, `.jpg`, `.jpeg`, `.png`
+  - [x] Allowed MIME types: `application/pdf`, `image/jpeg`, `image/png`
+  - [x] Max file size: 10 MB (10,485,760 bytes)
+  - [x] Empty file rejection (0 bytes) and oversized file rejection
+  - [x] Path traversal rejection (`..`, `\`, `/`) and dangerous file format rejection (`.exe`, `.sh`, `.bat`, `.cmd`, `.js`, `.php`, etc.)
+  - [x] Binary magic bytes verification (`%PDF-`, SOI+Marker, `\x89PNG`)
+- [x] Integrate private Cloudflare R2 bucket storage (`env.DOCUMENTS`) in `@vd/api`.
+- [x] Implement server-controlled safe object key generation (`documents/{ownerType}/{ownerId}/{docId}.{ext}`).
+- [x] Build Document Upload API (`POST /api/v1/documents/upload`) supporting multipart/form-data and JSON base64.
+- [x] Build Document Streaming & Download API (`GET /api/v1/documents/:id`) with nosniff security headers.
+- [x] Build Document Metadata API (`GET /api/v1/documents/:id/metadata`).
+- [x] Enforce multi-tenant IDOR protection (Client A cannot access Client B's documents).
+- [x] Integrate tamper-evident audit logging for document events (`DOCUMENT_UPLOAD`, `DOCUMENT_DOWNLOAD`, `DOCUMENT_ACCESS_DENIED`).
+- [x] Add 22 automated unit/integration tests for Day 5 (Total 111 / 111 tests passing).
+- [x] TypeScript strict typecheck passing across all workspace packages with 0 errors.
 
 ---
 

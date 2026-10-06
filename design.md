@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Scope:** Design System Tokens, UI Components, UX Flows & Portal Guidelines  
 **Status:** Active Design System Specification  
-**Last Updated:** 06 October 2026 (Day 4 Complete)  
+**Last Updated:** 06 October 2026 (Day 5 Complete)  
 
 ---
 
@@ -172,6 +172,28 @@ const STATUS_VARIANTS = {
   formatPaiseToRupees(2145000); // Renders: "₹21,450.00"
   ```
 - Floating-point calculations are banned in component templates to avoid display anomalies (`₹21,450.0000000002`).
+
+### 4.4 Web Application Shell & Layout System (Day 5 Foundation)
+- **Header:** Brand mark (`VD WORKFORCE`), environment badge (`DEV / EDGE`), portal title (`Ops Control Panel`, `Client Corporate Portal`, `Institute Placement Portal`), user profile avatar & ID, tenant company name (for Client users), and Sign Out action.
+- **Sidebar:** Collapsible navigation drawer featuring role-specific routes:
+  - Ops: 15 operational modules.
+  - Client: 8 corporate modules.
+  - Institute: 6 campus placement modules.
+  - Coming-soon pills indicating future implementation days without dead links.
+- **Main Content:** Breadcrumb trail, page header with H1 title, and responsive container.
+
+### 4.5 System States & Document Management UI (Day 5 Foundation)
+- **Reusable System States:**
+  - `LoadingState`: Centered accessible spinner with status text.
+  - `UnauthorizedState` (401): Login required prompt with redirection action.
+  - `ForbiddenState` (403): Access denied dialog detailing administrative restrictions.
+  - `NotFoundState` (404): Path not found card with return-to-home button.
+  - `ErrorState` (500): Server error card displaying correlation `requestId` for support triage without leaking internal stack traces.
+  - `EmployeeMobileNotice`: Controlled view informing placed workers to use the Flutter Android application for punches and payslips.
+- **Secure Document Upload UI:**
+  - Form dialog accepting file classification (`AADHAAR`, `PAN`, `BANK_PASSBOOK`, `RESUME`, `CLIENT_CONTRACT`, etc.).
+  - File picker restricted to `.pdf`, `.jpg`, `.jpeg`, `.png` (up to 10MB).
+  - Document table displaying file type, sanitized name, formatted size (`formatFileSize`), status badge, upload date, and secure streaming link.
 
 ---
 

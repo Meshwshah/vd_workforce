@@ -444,3 +444,6 @@ export const LoginRequestSchema = z.object({
     .max(128),
 });
 export type LoginRequest = z.infer<typeof LoginRequestSchema>;
+
+// Day 5 Document Validation & Storage
+export * from "./document";

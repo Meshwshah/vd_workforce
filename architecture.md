@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Architecture:** Cloudflare-First / Cloudflare-Only Serverless Architecture  
 **Status:** Active Living Blueprint (Synchronized with Codebase)  
-**Last Updated:** 06 October 2026 (Day 4 Complete)  
+**Last Updated:** 06 October 2026 (Day 5 Complete)  
 
 ---
 
@@ -317,3 +317,43 @@ Every sensitive transaction produces an immutable record in `audit_logs`:
 1. **Migrations Are Append-Only & Immutable:** Migrations `0000_loving_unus.sql` through `0004_overjoyed_white_tiger.sql` must never be altered or deleted. New schema changes must strictly generate `0005_...`.
 2. **Zero Breaking Schema Shifts:** Migrations must be non-destructive (add columns with defaults or nullable; do not drop columns in production without multi-stage deprecation).
 3. **Automated Verification:** All migrations and schema definitions are validated in CI through Vitest SQLite migrations and strict TypeScript typechecking.
+
+---
+
+## 9. Web Application Shell & Private Document Storage Architecture (Day 5)
+
+### 9.1 Shared Web Application Shell (`apps/web`)
+The web frontend is a single multi-role application serving OPS, CLIENT, and INSTITUTE from a shared codebase on Cloudflare Pages.
+- **Application Shell Components:** Reusable `Header`, `Sidebar`, `MainContent`, and `AppShell` supporting responsive layouts.
+- **Role Routing:**
+  - `OPS` → `/ops` (15 navigation modules covering full workforce ERP)
+  - `CLIENT` → `/client` (8 navigation modules covering workforce rosters, attendance, invoices, compliance)
+  - `INSTITUTE` → `/institute` (6 navigation modules covering campus drives, student rosters, joining status)
+  - `EMPLOYEE` → Mobile App exclusive (`/employee-notice` displays controlled prompt pointing to Flutter Android app)
+- **Frontend / Backend Authorization Boundary:** Frontend route guards provide navigation UX only; backend Worker API (`@vd/api`) maintains final, authoritative RBAC and tenant enforcement.
+- **Client Tenant Isolation:** Client Portal views NEVER determine tenant identity from URL parameters, query parameters, or client state. The authenticated session `user.clientCompanyId` is the sole source of truth.
+
+### 9.2 Private Cloudflare R2 Document Storage Architecture
+```mermaid
+flowchart LR
+    Client["Client / User"] -->|POST /api/v1/documents/upload| Worker["Cloudflare Worker API (@vd/api)"]
+    Worker -->|1. Authenticate & RBAC Check| Auth["Auth & Scope Middleware"]
+    Worker -->|2. Validate Magic Bytes, Size, MIME| Val["File Validation Engine"]
+    Worker -->|3. Put Object (Server Key)| R2[("Private Cloudflare R2 Bucket (DOCUMENTS)")]
+    Worker -->|4. Insert Metadata| D1[("Cloudflare D1 (documents table)")]
+    Worker -->|5. Record Audit Event| Audit[("Cloudflare D1 (audit_logs table)")]
+    Worker -->|6. Return Sanitized Metadata| Client
+```
+- **Storage Privacy:** All workforce documents (Aadhaar KYC, PAN, contracts, resumes, certificates) remain in private Cloudflare R2 buckets. Public URLs and direct bucket credentials are never exposed.
+- **Server-Controlled Key Strategy:** Object keys follow strict pattern: `documents/{ownerType}/{ownerId}/{documentId}.{extension}`.
+- **Centralized Upload Validation:**
+  - Extensions allowed: `.pdf`, `.jpg`, `.jpeg`, `.png`
+  - MIME types allowed: `application/pdf`, `image/jpeg`, `image/png`
+  - Maximum file size: 10 MB (10,485,760 bytes)
+  - Path traversal rejection: Blocks `../`, `\`, and absolute paths.
+  - Prohibited formats: Executables and scripts (`.exe`, `.sh`, `.bat`, `.cmd`, `.js`, `.php`, `.svg`, etc.) are rejected.
+  - Binary Magic Bytes Verification: Enforces `%PDF-`, JPEG markers, and `\x89PNG` headers.
+- **Authorized Streaming Access & IDOR Defense:**
+  - `GET /api/v1/documents/:id` enforces tenancy before retrieval. Client A cannot access Client B's documents (HTTP 403 Forbidden).
+  - Denied access attempts log tamper-evident security audit events (`DOCUMENT_ACCESS_DENIED`, status: `DENIED`).
+  - Downloads are streamed with security headers (`X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'`).
