@@ -58,7 +58,43 @@ export const loginAttempts = sqliteTable(
   ],
 );
 
+export const otpRequests = sqliteTable(
+  "otp_requests",
+  {
+    id: text("id").primaryKey(), // UUID v4
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    phone: text("phone").notNull(), // Normalized 10-digit Indian phone number
+    otpHash: text("otp_hash").notNull(), // Cryptographic SHA-256 hash of salt + OTP (Raw OTP is NEVER stored)
+    salt: text("salt").notNull(), // 16-byte random hex salt
+    expiresAt: text("expires_at").notNull(), // ISO-8601 UTC timestamp
+    attempts: integer("attempts").notNull().default(0), // Failed attempts on this OTP
+    maxAttempts: integer("max_attempts").notNull().default(3), // Max verification attempts
+    status: text("status").notNull().default("PENDING"), // 'PENDING', 'VERIFIED', 'EXPIRED', 'MAX_ATTEMPTS_EXCEEDED'
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    requestId: text("request_id"),
+    consumedAt: text("consumed_at"), // ISO-8601 UTC timestamp when verified
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP)`),
+    updatedAt: text("updated_at")
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP)`),
+  },
+  (table) => [
+    index("idx_otp_requests_phone").on(table.phone),
+    index("idx_otp_requests_user_id").on(table.userId),
+    index("idx_otp_requests_expires_at").on(table.expiresAt),
+    index("idx_otp_requests_status").on(table.status),
+    index("idx_otp_requests_created_at").on(table.createdAt),
+  ],
+);
+
 export type UserSession = typeof userSessions.$inferSelect;
 export type NewUserSession = typeof userSessions.$inferInsert;
 export type LoginAttempt = typeof loginAttempts.$inferSelect;
 export type NewLoginAttempt = typeof loginAttempts.$inferInsert;
+export type OtpRequest = typeof otpRequests.$inferSelect;
+export type NewOtpRequest = typeof otpRequests.$inferInsert;

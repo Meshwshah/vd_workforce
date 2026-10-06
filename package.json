@@ -12,7 +12,10 @@
     "typecheck": "pnpm -r --filter=!./apps/mobile run typecheck",
     "format": "prettier --write \"**/*.{ts,js,json,md,yaml,yml}\"",
     "format:check": "prettier --check \"**/*.{ts,js,json,md,yaml,yml}\"",
-    "db:generate": "pnpm --filter @vd/database run db:generate"
+    "db:generate": "pnpm --filter @vd/database run db:generate",
+    "db:backup": "pnpm --filter @vd/database run db:backup",
+    "db:restore": "pnpm --filter @vd/database run db:restore",
+    "db:drill": "pnpm --filter @vd/database run db:drill"
   },
   "devDependencies": {
     "typescript": "^5.7.3",

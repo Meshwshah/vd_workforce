@@ -15,6 +15,11 @@ import {
   handleDocumentDownload,
   handleDocumentMetadata,
 } from "./routes/documents";
+import {
+  handleEmployeeRequestOtp,
+  handleEmployeeVerifyOtp,
+  handleEmployeeLogout,
+} from "./routes/employee-auth";
 
 export * from "./types";
 export * from "./config";
@@ -28,10 +33,13 @@ export * from "./services/auth.service";
 export * from "./services/audit.service";
 export * from "./services/scope.service";
 export * from "./services/document.service";
+export * from "./services/otp.service";
+export * from "./services/otp-provider.service";
 export * from "./routes/health";
 export * from "./routes/auth";
 export * from "./routes/scopes";
 export * from "./routes/documents";
+export * from "./routes/employee-auth";
 
 export default {
   async fetch(request: Request, env: Env, _ctx: any): Promise<Response> {
@@ -94,6 +102,58 @@ export default {
           throw new Error("Database service unavailable");
         }
         return await handleMe(request, env, db, requestId, allowedOrigins);
+      }
+
+      // 3.1 Day 7: Employee Mobile OTP Authentication Routes
+      if (
+        (path === "/api/v1/auth/employee/request-otp" ||
+          path === "/api/auth/employee/request-otp") &&
+        method === "POST"
+      ) {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        return await handleEmployeeRequestOtp(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      if (
+        (path === "/api/v1/auth/employee/verify-otp" ||
+          path === "/api/auth/employee/verify-otp") &&
+        method === "POST"
+      ) {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        return await handleEmployeeVerifyOtp(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      if (
+        (path === "/api/v1/auth/employee/logout" ||
+          path === "/api/auth/employee/logout") &&
+        method === "POST"
+      ) {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        return await handleEmployeeLogout(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
       }
 
       // 4. Day 4: Scope Verification & IDOR Protection Routes

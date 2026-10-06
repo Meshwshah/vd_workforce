@@ -154,3 +154,61 @@ export async function hashToken(token: string): Promise<string> {
   const hashBuffer = await crypto.subtle.digest("SHA-256", data);
   return toHex(hashBuffer);
 }
+
+/**
+ * Generate a random hex salt of specified byte length.
+ */
+export function generateSalt(bytes = 16): string {
+  const salt = new Uint8Array(bytes);
+  crypto.getRandomValues(salt);
+  return toHex(salt);
+}
+
+/**
+ * Generate an unbiased cryptographically secure numeric OTP of specified length.
+ * Range for 6 digits: 100000 to 999999.
+ */
+export function generateSecureOtp(length = 6): string {
+  if (length < 4 || length > 10) {
+    throw new Error("OTP length must be between 4 and 10 digits");
+  }
+  const min = Math.pow(10, length - 1);
+  const max = Math.pow(10, length);
+  const range = max - min; // e.g. 900,000 for length 6
+
+  const uint32 = new Uint32Array(1);
+  const maxUint32 = 0xffffffff;
+  const limit = maxUint32 - (maxUint32 % range);
+
+  let val: number;
+  do {
+    crypto.getRandomValues(uint32);
+    val = uint32[0]!;
+  } while (val >= limit);
+
+  return (min + (val % range)).toString();
+}
+
+/**
+ * Compute SHA-256 hash of (salt + ":" + otp) for secure verification.
+ * Raw OTP is NEVER stored in the database.
+ */
+export async function hashOtp(otp: string, salt: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(`${salt}:${otp}`);
+  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+  return toHex(hashBuffer);
+}
+
+/**
+ * Verify candidate OTP against stored salt and hash using timing-safe comparison.
+ */
+export async function verifyOtpHash(
+  otp: string,
+  salt: string,
+  expectedHash: string,
+): Promise<boolean> {
+  const computedHash = await hashOtp(otp, salt);
+  return timingSafeEqual(computedHash, expectedHash);
+}
+

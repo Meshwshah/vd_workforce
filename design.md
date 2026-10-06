@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Scope:** Design System Tokens, UI Components, UX Flows & Portal Guidelines  
 **Status:** Active Design System Specification  
-**Last Updated:** 06 October 2026 (Day 6 Complete)  
+**Last Updated:** 06 October 2026 (Day 7 Complete)  
 
 ---
 
@@ -209,7 +209,17 @@ const STATUS_VARIANTS = {
   - `ErrorView`: Human-readable error presentations for network disconnects, server outages, and forbidden access with retry callback.
   - `EmptyView`: Structured, iconography-backed empty placeholders preventing fake data rendering.
   - `OfflineBanner`: Dynamic top bar warning when offline or reconnecting.
-- **Login Shell (`LoginScreen`):** Phone input card with +91 country prefix and clear instructions for receiving OTP (Day 7).
+- **Login Shell (`LoginScreen`):** Phone input card with +91 country prefix, automatic non-digit stripping, client-side validation, and transition to OTP verification.
+
+### 4.7 Employee Mobile OTP Verification Screen (Day 7 Foundation)
+- **Visual Presentation:** Clean security verification layout featuring a shield verification icon in accent blue pill (`#2563EB` with 15% opacity), deep navy header (`Verify Code`), and statutory masked phone number display (`+91 ******3210`).
+- **6-Digit PIN Entry:** Center-aligned, high-contrast monospace numeric input with 8dp letter spacing and 24sp font size (`#0F172A`). Restricts input strictly to digits and exactly 6 characters.
+- **Cooldown & Resend Interaction:**
+  - Real-time countdown timer label (`Resend OTP in 00:XX`) displayed in muted slate (`#94A3B8`).
+  - Upon reaching zero, smoothly transitions into an active, high-contrast text button (`Resend Code`) with circular progress feedback during network dispatch.
+- **Resilient Error State Banners:**
+  - Standard danger container (`#FEE2E2` background, `#DC2626` text and border) displaying human-readable rejection messages (e.g. invalid OTP, locked request, or connection loss).
+- **Navigation Safety:** Includes a secondary link (`Use a different mobile number`) allowing the worker to return to the phone entry screen without session artifacts.
 
 ---
 

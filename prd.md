@@ -5,7 +5,7 @@
 **Approved Sources:** *VD Workforce Project Overview Report* & *VD Workforce Project Timeline*  
 **Architecture:** Cloudflare-First / Cloudflare-Only  
 **Status:** Active Living Document (Synchronized with Codebase)  
-**Last Updated:** 06 October 2026 (Day 6 Complete)  
+**Last Updated:** 06 October 2026 (Day 7 Complete)  
 
 ---
 
@@ -30,13 +30,14 @@ The platform unifies four distinct user-facing products sharing a single Cloudfl
 |               Cloudflare Workers API Layer (@vd/api)                          |
 |   - Server-side RBAC & Fail-Closed Tenant Isolation                           |
 |   - Web Crypto Native PBKDF2 Auth & Hashed Session Tokens                     |
+|   - Cryptographic Employee OTP Service with Single Session Binding            |
 |   - Centralized Zod Validation & Standard JSON Error Boundary                 |
 +-------------------------------------------------------------------------------+
              │                                                 │
              ▼                                                 ▼
 +-----------------------------+               +---------------------------------+
 | Cloudflare D1 Relational DB |               | Cloudflare R2 Object Storage    |
-| - 29 Relational Tables      |               | - Encrypted KYC & Contract Files|
+| - 30 Relational Tables      |               | - Encrypted KYC & Contract Files|
 | - Paired Drizzle ORM        |               | - Scoped Private File Storage   |
 +-----------------------------+               +---------------------------------+
              ▲
@@ -159,7 +160,15 @@ Reporting & Forensic Audit Trail
 - Multi-tier environment configuration (`dev`, `staging`, `production`) avoiding hardcoded API endpoints and secrets.
 - Network state management tracking `ONLINE`, `OFFLINE`, and `RECONNECTING` connectivity with offline warnings; no fake offline punch synchronization.
 - Reusable UI component library matching corporate design tokens, including Home dashboard, route guards, and placeholders for Attendance, Leave, Payslips, PF/ESIC, Announcements, Training, and Profile (with strict zero fake data policy).
-- Full OTP backend generation, expiry, and SMS delivery verification scheduled for Day 7.
+
+### 3.14 Employee Mobile OTP Authentication End-to-End & Disaster Recovery (Day 7)
+- Unbiased cryptographically secure 6-digit numeric OTP generation (`100000..999999`) with 16-byte random salts and SHA-256 storage (`salt:otp`); plain OTPs are never stored in the database.
+- 5-minute (300s) expiration window, 60-second cooldown between requests, and maximum 5 requests per 10-minute sliding window.
+- Maximum 3 incorrect verification attempts before locking the OTP request (`MAX_ATTEMPTS_EXCEEDED`).
+- Account enumeration defense: unregistered, inactive, and non-employee numbers receive identical generic responses, preventing phone discovery.
+- Single session architecture: successful OTP verification establishes standard session in `user_sessions`, returning bearer token compatible with `/api/v1/auth/me`.
+- Mobile verification UI: `OtpVerificationScreen` with 6-digit PIN input, countdown timer, resend button, and error alerts.
+- Database backup & restore: automated SQL dump generation with SHA-256 checksums, production safety guard (`CONFIRM_PRODUCTION_RESTORE=true`), and DR drill.
 
 ---
 

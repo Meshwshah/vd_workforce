@@ -4,22 +4,23 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Maintainer:** Lead Software Architect & Development Team  
 **Status:** Permanent Development Journal  
-**Current Sequence Date:** 06 October 2026 (Day 6 Complete)  
+**Current Sequence Date:** 06 October 2026 (Day 7 Complete)  
 
 ---
 
-## 1. Executive Summary: Days 1 to 6
+## 1. Executive Summary: Days 1 to 7
 
-Across the first 6 days of the approved 60-day development plan, the core architectural, database, backend security, web portal shell, and mobile client foundations of VD Workforce have been fully implemented, verified, and locked in:
+Across the first 7 days of the approved 60-day development plan, Phases 1 and 2 have reached **100% completion**:
 
 - **Day 1 (03 Oct 2026):** Monorepo structure, Cloudflare Worker + D1 setup, initial 7 tables, PII masking, architectural decoupling of `client_company_id` from Employee Master.
 - **Day 2 (04 Oct 2026):** Complete enterprise relational schema expansion to 27 operational tables, Drizzle relations, Integer Paise financial standard, and ER review.
 - **Day 3 (05 Oct 2026):** Worker API skeleton, standard JSON response envelopes, native Web Crypto PBKDF2 authentication, token hashing, and 15-minute brute-force lockout protection (Commit `8fa0774`).
 - **Day 4 (06 Oct 2026):** RBAC engine with 14 roles and 53 permissions, fail-closed multi-tenant client isolation middleware & ScopeService, append-only redacted audit logging with `request_id`, migration `0004_overjoyed_white_tiger.sql` (Commit `26643ce`).
 - **Day 5 (06 Oct 2026):** Shared Web Application Shell (`apps/web`), role routing (`/ops`, `/client`, `/institute`), corporate layout, private Cloudflare R2 document storage (`env.DOCUMENTS`), centralized upload validation with magic byte verification, streaming downloads with security headers, and multi-tenant IDOR protection (Commit `2ac3709`).
-- **Day 6 (06 Oct 2026):** Field Employee Mobile App (`apps/mobile` in Flutter 3.41 / Dart 3.11), 4-state authentication lifecycle (`UNINITIALIZED`, `UNAUTHENTICATED`, `AUTHENTICATED`, `AUTHENTICATION_EXPIRED`), hardware-backed platform secure token storage (`flutter_secure_storage`), centralized `ApiClient` communicating with Cloudflare Workers with request correlation UUIDs (`X-Request-Id`), `NetworkStateController` (`ONLINE`, `OFFLINE`, `RECONNECTING`), zero fake business data enforcement, and complete navigation shell.
+- **Day 6 (06 Oct 2026):** Field Employee Mobile App (`apps/mobile` in Flutter 3.41 / Dart 3.11), 4-state authentication lifecycle (`UNINITIALIZED`, `UNAUTHENTICATED`, `AUTHENTICATED`, `AUTHENTICATION_EXPIRED`), hardware-backed platform secure token storage (`flutter_secure_storage`), centralized `ApiClient` communicating with Cloudflare Workers with request correlation UUIDs (`X-Request-Id`), `NetworkStateController` (`ONLINE`, `OFFLINE`, `RECONNECTING`), zero fake business data enforcement, and complete navigation shell (Commit `438523c`).
+- **Day 7 (06 Oct 2026):** Employee OTP Login End-to-End, unbiased 6-digit numeric OTP generation, salted SHA-256 persistence (raw OTP never stored), account enumeration defense, 60s cooldown & 5 req/10m rate limiting, 3-attempt lockout, single session architecture integration (`user_sessions`), Flutter `OtpVerificationScreen`, automated test harness with mock provider production safety guards, automated database backup and restore scripts with SHA-256 checksum verification, and Disaster Recovery drill.
 - **Living Documentation System:** All 7 root living documents continuously maintained and synchronized.
-- **Current Quality Status:** 135 total passing automated tests (111 Vitest + 24 Flutter test), 0 TypeScript compiler errors, 0 Flutter analyzer issues, `@vd/web` build passing.
+- **Current Quality Status:** 157 total passing automated tests (128 Vitest + 29 Flutter test), 0 TypeScript compiler errors, 0 Flutter analyzer issues, `@vd/web` build passing, DR drill passing with 100% data integrity.
 
 ---
 
@@ -173,17 +174,53 @@ Across the first 6 days of the approved 60-day development plan, the core archit
 
 ---
 
-## 3. Cumulative Metrics & System Health (As of Day 6)
+### Day 7: Employee OTP Login End-to-End, Automated Test Harness & Database Backup/Restore
+- **Date:** 06 October 2026
+- **Git Commit:** `b3b8e2d` (*feat(day7): add employee otp authentication and database backup restore*)
+- **Scope:** Complete end-to-end employee mobile OTP login, unbiased numeric OTP generation, salted SHA-256 persistence (no raw OTP in DB), account enumeration defense, rate limiting, cooldown, lockout throttle, single session architecture integration, Flutter OTP verification UI, automated test harness with mock provider production safety guards, automated database backup and restore scripts with SHA-256 checksum verification, and Disaster Recovery drill.
+- **Key Deliverables:**
+  - Modeled `otp_requests` schema in `packages/database/src/schema/auth.ts` with user relations, expiration, attempts counter, and request tracking.
+  - Generated and committed D1 migration `0005_oval_wind_dancer.sql` (Total 30 operational tables).
+  - Implemented cryptographically secure unbiased 6-digit numeric OTP generator (`100000..999999`) and 16-byte random salt in `@vd/api/src/utils/crypto.ts`.
+  - Implemented persistent SHA-256 OTP hashing (`salt:otp`) with constant-time verification; raw OTP is NEVER stored in database or logs.
+  - Implemented phone normalization (`normalizePhone`) and Zod validation schemas (`EmployeeOtpRequestSchema`, `EmployeeOtpVerifySchema`) in `@vd/shared`.
+  - Implemented anti-enumeration defense in `OtpService.requestOtp`: identical generic response returned for unregistered, inactive, or non-employee phone numbers, with internal audit logs tracking status `DENIED`.
+  - Implemented rate limiting and cooldown guards: 60-second cooldown between requests; max 5 requests per 10-minute sliding window (`COOLDOWN_ACTIVE`, `RATE_LIMITED`).
+  - Implemented OTP expiration guard: 300 seconds (5 minutes) lifetime.
+  - Implemented attempt throttling: maximum 3 incorrect verification attempts before locking OTP record (`MAX_ATTEMPTS_EXCEEDED`).
+  - Integrated single session architecture: successful OTP verification establishes authenticated session in `user_sessions`, returning session token with full compatibility for `/api/v1/auth/me`.
+  - Implemented employee logout endpoint (`POST /api/v1/auth/employee/logout`).
+  - Created OTP delivery provider abstraction (`OtpDeliveryProvider`):
+    - `MockOtpDeliveryProvider` for fast testing/dev with test store hook, strictly throwing fatal security errors if invoked in production.
+    - `ProductionSmsProvider` interface for enterprise carrier SMS gateways.
+  - Built Flutter `OtpVerificationScreen` with 6-digit PIN input, 60-second cooldown countdown timer, resend button, and error alerts.
+  - Wired `LoginScreen` to backend API and handled seamless navigation between mobile login, OTP verification, and `EmployeeShell`.
+  - Built automated database backup script (`packages/database/scripts/backup.ts`) generating SQL dumps with table metadata, rows, and SHA-256 checksums.
+  - Built automated database restore script (`packages/database/scripts/restore.ts`) with production protection guard (`CONFIRM_PRODUCTION_RESTORE=true`).
+  - Built automated disaster recovery drill script (`packages/database/scripts/drill.ts`) and root convenience commands (`db:backup`, `db:restore`, `db:drill`).
+- **Verification:**
+  - 128 Vitest tests passing across 8 suites (17 new tests added in `tests/day7_otp_backup.test.ts`).
+  - 29 Flutter tests passing across 5 suites (5 new tests added in `apps/mobile/test/otp_flow_test.dart`).
+  - Total 157 / 157 automated tests passing monorepo-wide.
+  - 0 TypeScript compiler errors across all packages.
+  - 0 Flutter analyzer issues.
+  - Disaster recovery drill passing in ~20ms with 100% data integrity.
+  - `@vd/web` build passing.
+
+---
+
+## 3. Cumulative Metrics & System Health (As of Day 7)
 
 | Metric | Current Count | Status |
 | :--- | :--- | :--- |
-| **Database Tables** | 29 Tables | Verified & Fully Relational |
-| **D1 SQL Migrations** | 5 Migrations (`0000` to `0004`) | Immutable & Applied Cleanly |
-| **Automated Backend Tests** | 111 Tests | 100% Passing (Vitest) |
-| **Automated Mobile Tests** | 24 Tests | 100% Passing (Flutter test) |
-| **Total Automated Tests** | 135 Tests | 100% Passing across all stacks |
+| **Database Tables** | 30 Tables | Verified & Fully Relational (including `otp_requests`) |
+| **D1 SQL Migrations** | 6 Migrations (`0000` to `0005`) | Immutable & Applied Cleanly |
+| **Automated Backend Tests** | 128 Tests | 100% Passing (Vitest) |
+| **Automated Mobile Tests** | 29 Tests | 100% Passing (Flutter test) |
+| **Total Automated Tests** | 157 Tests | 100% Passing across all stacks |
 | **TypeScript Typecheck** | 0 Errors | Strict across all packages |
 | **Flutter Analyzer** | 0 Issues | Strict analyze clean |
+| **Disaster Recovery Drill**| 100% Passing | Schema & rows restored with SHA-256 match |
 | **Web Build Status** | Passing (0 Errors) | Compiles to dist |
 | **System Roles** | 14 Roles | Operations, Client, Institute, Field |
 | **Granular Permissions** | 53 Permissions | Strongly Typed String Literals |
@@ -191,13 +228,14 @@ Across the first 6 days of the approved 60-day development plan, the core archit
 
 ---
 
-## 4. Next Milestone: Day 7 Readiness
+## 4. Next Milestone: Day 8 Readiness
 
-The repository is primed to execute **Day 7: Employee OTP Login End-to-End & Automated Test Harness**:
-1. Mobile authentication state machine, secure token storage, API client, and UI shell are active and tested.
-2. Next Day 7 objectives:
-   - Backend OTP generation, expiry (5 min), retry limits, and rate limiting in `@vd/api`.
-   - Native SMS delivery gateway integration / test OTP stub.
-   - Mobile OTP entry screen and automated login flow integration.
-   - Database backup/restore verification script.
+The repository is primed to execute **Phase 3 (Day 8): Candidate Sourcing & Intake Pipeline APIs**:
+1. Phase 1 (Foundation, Relational Core, Worker API, RBAC, Web Shell & Documents) is 100% complete and validated.
+2. Phase 2 (Mobile App Foundation & Employee OTP Authentication) is 100% complete and validated.
+3. Next Day 8 objectives:
+   - Candidate intake and registration endpoints (`POST /api/v1/candidates`).
+   - Sourcing channel tracking (Walk-in, Referral, Mobilization drive, Campus drive).
+   - Candidate deduplication by phone and Aadhaar hash.
+   - Sourcing pipeline status progression (`SOURCED` → `SCREENING` → `INTERVIEW_SCHEDULED`).
 

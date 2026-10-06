@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../auth/auth_controller.dart';
+import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/app_button.dart';
+import 'otp_verification_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   final AuthController authController;
@@ -19,6 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _phoneController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   bool _isLoading = false;
+  String? _localError;
 
   @override
   void dispose() {
@@ -26,22 +29,51 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _handleSendOtp() {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() => _isLoading = true);
+  Future<void> _handleSendOtp() async {
+    if (!_formKey.currentState!.validate() || _isLoading) return;
 
-    // Day 6 establishes the UI and navigation foundation for authentication.
-    // Day 7 implements OTP generation, expiry, rate limiting, and verification end-to-end.
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'OTP request simulated for ${_phoneController.text.trim()}. Full OTP backend integration arriving on Day 7.',
+    setState(() {
+      _isLoading = true;
+      _localError = null;
+    });
+
+    final rawPhone = _phoneController.text.trim();
+    final cleanPhone = rawPhone.replaceAll(RegExp(r'\D'), '');
+
+    try {
+      final response = await widget.authController.apiClient.post<Map<String, dynamic>>(
+        '/api/v1/auth/employee/request-otp',
+        body: {'phone': cleanPhone},
+        requiresAuth: false,
+      );
+
+      final cooldownSeconds = (response['cooldownSeconds'] as num?)?.toInt() ?? 60;
+
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => OtpVerificationScreen(
+            phone: cleanPhone,
+            authController: widget.authController,
+            initialCooldownSeconds: cooldownSeconds,
+          ),
         ),
-        backgroundColor: AppColors.slateDark,
-      ),
-    );
-
-    setState(() => _isLoading = false);
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _localError = e.message;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _localError = 'Unable to request OTP. Please verify your connection.';
+        _isLoading = false;
+      });
+    }
   }
 
   @override
@@ -117,6 +149,32 @@ class _LoginScreenState extends State<LoginScreen> {
                               style: const TextStyle(
                                 fontSize: 13,
                                 color: AppColors.textPrimary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                  ] else if (_localError != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.errorBg,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppColors.error, width: 1),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.error_outline_rounded, color: AppColors.error, size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _localError!,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: AppColors.error,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),

@@ -2,6 +2,7 @@
 class AppRoutes {
   static const String initial = '/';
   static const String login = '/login';
+  static const String otpVerify = '/otp-verify';
   static const String home = '/home';
   static const String attendance = '/attendance';
   static const String leave = '/leave';
@@ -15,6 +16,7 @@ class AppRoutes {
   static const Set<String> validRoutes = {
     initial,
     login,
+    otpVerify,
     home,
     attendance,
     leave,

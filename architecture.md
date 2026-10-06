@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Architecture:** Cloudflare-First / Cloudflare-Only Serverless Architecture  
 **Status:** Active Living Blueprint (Synchronized with Codebase)  
-**Last Updated:** 06 October 2026 (Day 6 Complete)  
+**Last Updated:** 06 October 2026 (Day 7 Complete)  
 
 ---
 
@@ -23,11 +23,11 @@ flowchart TD
 
     subgraph Edge["Cloudflare Global Network"]
         WAF["Cloudflare WAF / DDoS Protection / Edge TLS"]
-        WorkerAPI["Cloudflare Workers API Gateway (@vd/api)\n- Native Router & Request Envelope\n- Native Web Crypto Auth (PBKDF2-HMAC-SHA512)\n- 53 Granular Permissions RBAC Engine\n- Fail-Closed Client Tenant Scoping\n- Automatic Redacted Audit Logging"]
+        WorkerAPI["Cloudflare Workers API Gateway (@vd/api)\n- Native Router & Request Envelope\n- Native Web Crypto Auth (PBKDF2-HMAC-SHA512)\n- Employee OTP Verification & Rate Limiting\n- 53 Granular Permissions RBAC Engine\n- Fail-Closed Client Tenant Scoping\n- Automatic Redacted Audit Logging"]
     end
 
     subgraph Storage["Cloudflare Persistence & Compute"]
-        D1[("Cloudflare D1 Relational DB\n- SQLite Edge Persistence\n- 29 Tables\n- Integer Paise Financials\n- Foreign Key Enforcement")]
+        D1[("Cloudflare D1 Relational DB\n- SQLite Edge Persistence\n- 30 Tables\n- Integer Paise Financials\n- Foreign Key Enforcement")]
         R2[("Cloudflare R2 Object Storage\n- Private S3-Compatible Storage\n- Aadhaar/PAN KYC Docs\n- Client Invoices & Payslip PDFs")]
         Queues[("Cloudflare Queues\n(Scheduled for Day 13+)\n- Async Attendance Ingestion\n- Bulk Notification Fanout")]
         Crons["Cloudflare Cron Triggers\n- Daily Punch Reconciliation\n- Shift Auto-Checkout"]
@@ -89,13 +89,14 @@ c:\vd_workforce2.1\
 │       └── ...                   # Flutter project structure (Android / iOS)
 ├── packages/
 │   ├── database/                 # Core Data Persistence (@vd/database)
+│   │   ├── drizzle/              # Drizzle artifacts & D1 SQL migrations (0000–0005)
+│   │   ├── scripts/              # Backup, restore, and DR drill automation
 │   │   ├── src/
-│   │   │   ├── migrations/       # Immutable D1 SQL migrations (0000–0004)
-│   │   │   ├── schema/           # Drizzle table schemas (29 tables)
+│   │   │   ├── schema/           # Drizzle table schemas (30 tables including otp_requests)
 │   │   │   │   ├── announcements.ts
 │   │   │   │   ├── attendance.ts
 │   │   │   │   ├── audit.ts
-│   │   │   │   ├── auth.ts
+│   │   │   │   ├── auth.ts       # user_sessions, login_attempts, otp_requests
 │   │   │   │   ├── candidates.ts
 │   │   │   │   ├── clients.ts
 │   │   │   │   ├── compliance.ts
@@ -123,20 +124,20 @@ c:\vd_workforce2.1\
 │       │   ├── masking/          # PII masking (Aadhaar, PAN, Bank Account)
 │       │   ├── permissions.ts    # 53 permissions & role-to-permission mapping
 │       │   ├── types/            # Domain interfaces, session context, enums
-│       │   └── validation/       # Zod schemas for auth, employees, candidates
+│       │   └── validation/       # Zod schemas for auth, employees, candidates, OTP
 │       └── package.json
 ├── docs/                         # Historical validation & specification documents
-├── tests/                        # Automated Vitest test suites (89 passing tests)
+├── tests/                        # Automated Vitest test suites (128 passing tests)
 ├── pnpm-workspace.yaml           # pnpm workspace definition
-├── package.json                  # Root scripts (build, test, lint, typecheck)
+├── package.json                  # Root scripts (build, test, lint, typecheck, backup/restore)
 └── tsconfig.base.json            # Root strict TypeScript configuration
 ```
 
 ---
 
-## 4. Complete Relational Database Architecture (29 Tables)
+## 4. Complete Relational Database Architecture (30 Tables)
 
-The database consists of **29 tables** partitioned into 8 operational modules. All foreign keys enforce referential integrity.
+The database consists of **30 tables** partitioned into 8 operational modules. All foreign keys enforce referential integrity.
 
 ### 4.1 Schema Overview & Tables
 

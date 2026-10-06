@@ -9,6 +9,54 @@ export const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 export const UAN_REGEX = /^\d{12}$/;
 export const ESIC_REGEX = /^\d{17}$/;
 
+/**
+ * Normalizes Indian mobile numbers by stripping non-digits, country code (+91, 91), and leading zeros.
+ * Returns valid 10-digit string if compliant with INDIAN_MOBILE_REGEX, otherwise null.
+ */
+export function normalizePhone(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  let cleaned = raw.replace(/\D/g, "");
+  if (cleaned.length === 12 && cleaned.startsWith("91")) {
+    cleaned = cleaned.slice(2);
+  } else if (cleaned.length === 11 && cleaned.startsWith("0")) {
+    cleaned = cleaned.slice(1);
+  }
+  if (!INDIAN_MOBILE_REGEX.test(cleaned)) {
+    return null;
+  }
+  return cleaned;
+}
+
+export const EmployeeOtpRequestSchema = z.object({
+  phone: z.string().transform((val, ctx) => {
+    const normalized = normalizePhone(val);
+    if (!normalized) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Invalid phone number format. Must be a valid 10-digit Indian mobile number.",
+      });
+      return z.NEVER;
+    }
+    return normalized;
+  }),
+});
+
+export const EmployeeOtpVerifySchema = z.object({
+  phone: z.string().transform((val, ctx) => {
+    const normalized = normalizePhone(val);
+    if (!normalized) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Invalid phone number format.",
+      });
+      return z.NEVER;
+    }
+    return normalized;
+  }),
+  otp: z.string().regex(/^\d{6}$/, "OTP must be a 6-digit numeric code"),
+});
+
+
 // Role schema
 export const RoleCreateSchema = z.object({
   id: z.string().uuid().optional(),

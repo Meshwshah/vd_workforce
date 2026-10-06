@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Maintainer:** Lead Software Architect & Core Engineering Team  
 **Status:** Living Architectural Memory & Decisions Repository  
-**Last Updated:** 06 October 2026 (Day 6 Complete)  
+**Last Updated:** 06 October 2026 (Day 7 Complete)  
 
 ---
 
@@ -119,8 +119,27 @@
   - Plaintext logging of tokens, passwords, OTPs, or PII is strictly forbidden; `SafeLogger` sanitizes all output.
   - The mobile client operates exclusively as an `EMPLOYEE` role client. It contains zero authorization logic or business rule secrets. Non-employee accounts fail closed on the mobile app.
   - Explicit 4-state authentication lifecycle (`UNINITIALIZED`, `UNAUTHENTICATED`, `AUTHENTICATED`, `AUTHENTICATION_EXPIRED`).
-  - Strict zero fake business data policy: when backend data is not present, UI explicitly renders structured empty states rather than simulated/synthetic numbers.
-- **Rationale:** Protects worker privacy, prevents token leakage on physical devices, and ensures backend integrity.
+### ADR 013: Cryptographic Salted OTP Storage, Account Enumeration Defense & Single Session Integration
+- **Date:** 06 October 2026 (Day 7)
+- **Status:** **Accepted & Enforced**
+- **Decision:**
+  - OTPs are generated as unbiased cryptographically secure 6-digit integers (`100000..999999`) using Web Crypto rejection sampling.
+  - Raw OTPs are **never** stored in the database. A 16-byte cryptographic salt is generated and the SHA-256 hash (`salt:otp`) is persisted in `otp_requests`.
+  - Account enumeration defense: Unregistered, inactive, and non-employee numbers return the exact same success response (`"If this mobile number is registered to an active employee, an OTP has been sent."`), while internal audit logs track denial events.
+  - Enforce a 60-second cooldown between requests and a 5-request ceiling per 10-minute sliding window.
+  - Enforce a 3-attempt throttle; exceeding 3 invalid verification attempts locks the record (`MAX_ATTEMPTS_EXCEEDED`).
+  - Re-use the existing Day 3 session architecture: successful OTP verification inserts a session token into `user_sessions`, returning bearer credentials that work seamlessly across `/api/v1/auth/me` and logout.
+- **Rationale:** Protects field workers against brute-force attacks, phone discovery, and ensures single unified session management across platforms.
+
+### ADR 014: Disaster Recovery Verification & Checksum-Guarded Restores
+- **Date:** 06 October 2026 (Day 7)
+- **Status:** **Accepted & Enforced**
+- **Decision:**
+  - Automated database backup scripts (`packages/database/scripts/backup.ts`) serialize schema DDL and table data into deterministic SQL dumps with embedded SHA-256 checksums and table metadata.
+  - Automated restore scripts (`packages/database/scripts/restore.ts`) verify cryptographic checksum integrity before executing schema resets.
+  - In production environments, restorations strictly fail closed unless explicitly authorized via `CONFIRM_PRODUCTION_RESTORE=true`.
+  - All backup artifacts (`backups/`, `*.sql`, `*.dump.sql`, `*.sqlite`, `*.db`) are strictly ignored in `.gitignore`.
+- **Rationale:** Ensures enterprise resilience, disaster recovery drill repeatability, and absolute protection against catastrophic accidental data loss.
 
 ---
 

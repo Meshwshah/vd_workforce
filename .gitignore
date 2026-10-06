@@ -54,3 +54,12 @@ Thumbs.db
 .pub/
 *.iml
 
+# Database Backups & Local Dumps (NEVER commit database data or dumps)
+backups/
+*.backup.sql
+*.dump.sql
+*.sqlite
+*.sqlite3
+*.db
+
+

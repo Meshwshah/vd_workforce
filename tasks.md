@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Approved Baseline:** 60-Day Official Development Timeline  
 **Start Date:** 03 October 2026  
-**Current Date:** 06 October 2026 (Day 6 Complete)  
+**Current Date:** 06 October 2026 (Day 7 Complete)  
 **Status:** Active Living Tracker (Synchronized with Codebase)  
 
 ---
@@ -14,8 +14,8 @@
 | Phase | Days | Focus Area | Status |
 | :--- | :--- | :--- | :--- |
 | **Phase 1** | Days 1–5 | Foundation, Relational Core, Worker API, RBAC, Web Shell & Documents | **100% Complete** (Days 1–5 Done) |
-| **Phase 2** | Days 6–7 | Field Employee Mobile App Foundation & OTP Authentication | **In Progress** (Day 6 Done, Day 7 Next) |
-| **Phase 3** | Days 8–14 | Recruitment, Sourcing, Pre-Onboarding, KYC & Employee Master | Planned |
+| **Phase 2** | Days 6–7 | Field Employee Mobile App Foundation & OTP Authentication | **100% Complete** (Days 6–7 Done) |
+| **Phase 3** | Days 8–14 | Recruitment, Sourcing, Pre-Onboarding, KYC & Employee Master | Planned (Next: Day 8) |
 | **Phase 4** | Days 15–22 | Deployments, Sites, Geofencing, Biometrics & Shift Management | Planned |
 | **Phase 5** | Days 23–32 | Time & Attendance Engine, Daily Punches, Overtime & Leave | Planned |
 | **Phase 6** | Days 33–44 | Salary Structures, Statutory Compliance, EPF/ESIC & Payroll | Planned |
@@ -141,12 +141,37 @@
 - [x] `flutter analyze` passing with 0 warnings or errors.
 - [x] Monorepo zero-regression baseline: 111/111 backend tests passing, TypeScript typecheck passing.
 
+### Day 7: Employee OTP Login End-to-End, Automated Test Harness & Database Backup/Restore (06 Oct 2026) — `[x] Completed`
+- [x] Model `otp_requests` schema in `packages/database/src/schema/auth.ts` with user relations, expiration, attempts counter, and request tracking.
+- [x] Generate and commit D1 migration `0005_oval_wind_dancer.sql` (Total 30 operational tables).
+- [x] Implement cryptographically secure unbiased 6-digit numeric OTP generator (`100000..999999`) and 16-byte random salt in `@vd/api/src/utils/crypto.ts`.
+- [x] Implement persistent SHA-256 OTP hashing (`salt:otp`) with constant-time verification; raw OTP is NEVER stored in database or logs.
+- [x] Implement phone normalization (`normalizePhone`) and Zod validation schemas (`EmployeeOtpRequestSchema`, `EmployeeOtpVerifySchema`) in `@vd/shared`.
+- [x] Implement anti-enumeration defense in `OtpService.requestOtp`: identical generic response returned for unregistered, inactive, or non-employee phone numbers, with internal audit logs tracking status `DENIED`.
+- [x] Implement rate limiting and cooldown guards: 60-second cooldown between requests; max 5 requests per 10-minute sliding window (`COOLDOWN_ACTIVE`, `RATE_LIMITED`).
+- [x] Implement OTP expiration guard: 300 seconds (5 minutes) lifetime.
+- [x] Implement attempt throttling: maximum 3 incorrect verification attempts before locking OTP record (`MAX_ATTEMPTS_EXCEEDED`).
+- [x] Integrate single session architecture: successful OTP verification establishes authenticated session in `user_sessions`, returning session token with full compatibility for `/api/v1/auth/me`.
+- [x] Implement employee logout endpoint (`POST /api/v1/auth/employee/logout`).
+- [x] Create OTP delivery provider abstraction (`OtpDeliveryProvider`):
+  - [x] `MockOtpDeliveryProvider` for fast testing/dev with test store hook, strictly throwing fatal security errors if invoked in production.
+  - [x] `ProductionSmsProvider` interface for enterprise carrier SMS gateways.
+- [x] Build Flutter `OtpVerificationScreen` with 6-digit PIN input, 60-second cooldown countdown timer, resend button, and error alerts.
+- [x] Wire `LoginScreen` to backend API and handle seamless navigation between mobile login, OTP verification, and `EmployeeShell`.
+- [x] Build automated database backup script (`packages/database/scripts/backup.ts`) generating SQL dumps with table metadata, rows, and SHA-256 checksums.
+- [x] Build automated database restore script (`packages/database/scripts/restore.ts`) with production protection guard (`CONFIRM_PRODUCTION_RESTORE=true`).
+- [x] Build automated disaster recovery drill script (`packages/database/scripts/drill.ts`) and root convenience commands (`db:backup`, `db:restore`, `db:drill`).
+- [x] Comprehensive test suites:
+  - [x] 128 / 128 Vitest tests passing across 8 suites (17 new Day 7 tests covering crypto, enumeration defense, lockout, session model, production guards, backup/restore).
+  - [x] 29 / 29 Flutter tests passing across 5 suites (5 new tests in `otp_flow_test.dart`).
+  - [x] Total 157 / 157 automated tests passing monorepo-wide.
+  - [x] 0 TypeScript compilation errors.
+  - [x] 0 Flutter analyzer issues.
+  - [x] Disaster recovery drill passing in ~20ms with 100% data integrity.
+
 ---
 
-## 3. High-Level Roadmap (Days 7 to 60)
-
-### Phase 2: Mobile Authentication & Disaster Recovery (Day 7)
-- **Day 7:** Employee OTP Login End-to-End, OTP backend generation/expiry/retry/rate limiting completion, automated test harness, database backup/restore.
+## 3. High-Level Roadmap (Days 8 to 60)
 
 ### Phase 3: Recruitment, Sourcing & Onboarding (Days 8–14)
 - **Day 8:** Candidate Sourcing & Intake Pipeline APIs.

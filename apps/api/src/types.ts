@@ -11,6 +11,9 @@ export interface Env {
   MAX_LOGIN_ATTEMPTS?: string; // Default 5 attempts
   LOCKOUT_MINUTES?: string; // Default 15 minutes
   CORS_ALLOWED_ORIGINS?: string; // Default "*" in development
+  APP_ENV?: string;
+  SMS_GATEWAY_URL?: string;
+  SMS_API_KEY?: string;
 }
 
 // Request context for tracing and metadata

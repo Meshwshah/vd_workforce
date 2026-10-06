@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Authority:** Project Lead Architect & Engineering Standards  
 **Status:** Mandatory Engineering Policy  
-**Last Updated:** 06 October 2026 (Day 6 Complete)  
+**Last Updated:** 06 October 2026 (Day 7 Complete)  
 
 ---
 
@@ -32,8 +32,8 @@ The platform is built strictly on the Cloudflare serverless edge ecosystem.
 
 ### Rule 2.1: Migration Immutability & Append-Only History
 1. Migrations already applied to source control are **immutable**.
-   - Migrations `0000_loving_unus.sql`, `0001_damp_synch.sql`, `0002_flawless_senator_kelly.sql`, `0003_mature_ulik.sql`, and `0004_overjoyed_white_tiger.sql` must **never** be edited, deleted, re-ordered, or replaced.
-2. Any new database schema changes must be produced as new, forward-only migration scripts (`0005_...sql`).
+   - Migrations `0000_loving_unus.sql`, `0001_damp_synch.sql`, `0002_flawless_senator_kelly.sql`, `0003_mature_ulik.sql`, `0004_overjoyed_white_tiger.sql`, and `0005_oval_wind_dancer.sql` must **never** be edited, deleted, re-ordered, or replaced.
+2. Any new database schema changes must be produced as new, forward-only migration scripts (`0006_...sql`).
 3. Destructive schema alterations (e.g., `DROP TABLE`, `DROP COLUMN`, altering primary keys) are prohibited in single-step migrations. Any breaking changes must follow an expand-and-contract multi-phase strategy.
 
 ### Rule 2.2: Decoupling of Employee Master from Corporate Clients
@@ -173,4 +173,20 @@ The platform is built strictly on the Cloudflare serverless edge ecosystem.
 ### Rule 6.5: Zero Fake Business Data Invariant
 - The mobile application must **never** present fabricated attendance punches, synthetic deployment sites, or fake salary figures.
 - When backend data or active shift allocations do not exist, the UI must explicitly render structured empty states (`UNASSIGNED`, `No active shift scheduled for today`).
+
+---
+
+## 7. Disaster Recovery & Backup Invariants
+
+### Rule 7.1: Production Restore Confirmation Guard
+- Database restorations in production environments strictly require explicit confirmation (`CONFIRM_PRODUCTION_RESTORE=true`).
+- Execution without this explicit guard must immediately terminate with a fatal security exception to prevent catastrophic accidental data overwrite.
+
+### Rule 7.2: Backup Integrity Checksums
+- Every database backup artifact must include an embedded SHA-256 cryptographic checksum computed over the SQL payload.
+- Automated restoration pipelines must verify the computed hash against the header checksum before executing destructive DDL or table truncations.
+
+### Rule 7.3: Backup Artifact Secret Hygiene
+- Database backup artifacts (`backups/`, `*.sql`, `*.dump.sql`, `*.sqlite`, `*.db`) must **NEVER** be committed to Git source control.
+- All backup directories and file extensions must remain permanently ignored in `.gitignore`.
 

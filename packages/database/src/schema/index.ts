@@ -23,7 +23,7 @@ import { announcements } from "./announcements";
 import { trainings, employeeTrainings } from "./trainings";
 import { institutes, campusDrives, campusRegistrations } from "./institutes";
 import { auditLogs } from "./audit";
-import { userSessions } from "./auth";
+import { userSessions, otpRequests } from "./auth";
 
 // Export all table schemas
 export * from "./roles";
@@ -69,6 +69,7 @@ export const usersRelations = relations(users, ({ one, many }) => ({
     references: [employees.id],
   }),
   sessions: many(userSessions),
+  otpRequests: many(otpRequests),
   auditLogs: many(auditLogs),
 }));
 
@@ -408,3 +409,11 @@ export const userSessionsRelations = relations(userSessions, ({ one }) => ({
     references: [users.id],
   }),
 }));
+
+export const otpRequestsRelations = relations(otpRequests, ({ one }) => ({
+  user: one(users, {
+    fields: [otpRequests.userId],
+    references: [users.id],
+  }),
+}));
+
