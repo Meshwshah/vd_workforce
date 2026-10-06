@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Scope:** Design System Tokens, UI Components, UX Flows & Portal Guidelines  
 **Status:** Active Design System Specification  
-**Last Updated:** 06 October 2026 (Day 7 Complete)  
+**Last Updated:** 06 October 2026 (Day 8 Complete)  
 
 ---
 
@@ -220,6 +220,41 @@ const STATUS_VARIANTS = {
 - **Resilient Error State Banners:**
   - Standard danger container (`#FEE2E2` background, `#DC2626` text and border) displaying human-readable rejection messages (e.g. invalid OTP, locked request, or connection loss).
 - **Navigation Safety:** Includes a secondary link (`Use a different mobile number`) allowing the worker to return to the phone entry screen without session artifacts.
+
+### 4.8 Reusable Web Design System Component Library (Day 8 Foundation)
+- **Design Tokens & Theme Stylesheet (`apps/web/src/styles/theme.css`):**
+  - Defines CSS variables for brand colors (`--brand-primary: #2563EB`, `--brand-navy: #0F172A`), surfaces, borders, text, and semantic status variants.
+  - Implements responsive breakpoints: Desktop (≥1024px), Tablet (768px–1023px), Mobile Web (<768px), Compact Mobile (<480px).
+  - Accessibility standards: `:focus-visible` high-contrast outline (`2px solid var(--brand-primary)` with 2px offset), `.sr-only` utility, touch targets minimum 44×44px on mobile viewports.
+- **Layout & Landmarks (`apps/web/src/components/layout.ts`):**
+  - `renderBreadcrumbs`: Generates `<nav aria-label="Breadcrumb">` with accessible `/` separators and `aria-current="page"`.
+  - `renderPageHeader`: Renders title, subtitle, and action bar.
+  - `renderPageContainer`: Constrains layout width (`1280px`) with responsive padding.
+  - `renderContentSection`: Semantic `<section>` with `aria-labelledby`.
+  - `renderMobileNav`: Responsive mobile drawer (`role="dialog"`, `aria-modal="true"`) with role-scoped navigation items.
+- **Data Tables & Data Presentation (`apps/web/src/components/data-table.ts`):**
+  - `renderDataTable`: Responsive table with sorting indicators (`▲`/`▼`), selection checkboxes, zebra striping, and empty state fallback.
+  - `renderTableToolbar`: Toolbar container holding search, filters, and action buttons.
+  - `renderSearchField`: Accessible search input with search icon.
+  - `renderFilterSelect`: Dropdown select filter.
+  - `renderPagination`: Accessible pagination showing item ranges, page buttons, and disabled previous/next controls.
+- **Form Controls & Inputs (`apps/web/src/components/forms.ts`):**
+  - Standardized form controls: `renderTextInput`, `renderSelect`, `renderDateInput`, `renderNumberInput`, `renderCheckbox`, `renderRadioGroup`, `renderToggle`, `renderFileUpload`.
+  - `renderPhoneInput`: Dedicated Indian phone input with `+91` prefix badge, `[6-9][0-9]{9}` pattern, and numeric input mode.
+  - `renderValidationMessage`: Accessible validation errors linked via `aria-describedby` and `role="alert"`.
+- **Feedback & Dialog System (`apps/web/src/components/feedback.ts`):**
+  - `renderAlert`: 4 semantic variants (`info`, `success`, `warning`, `danger`) with dismiss support.
+  - `renderModal`: Accessible modal dialog with backdrop, title, and body.
+  - `renderConfirmationDialog`: Destructive action dialog with `vd-btn-danger`.
+  - `renderToast` & `renderToastContainer`: Floating notification stack.
+- **Business Badges & Sensitive PII Presentation (`apps/web/src/components/badges.ts`, `sensitive.ts`):**
+  - `renderStatusBadge`: Maps all domain statuses to semantic pills (`ACTIVE`, `PROBATION`, `TERMINATED`, `PRESENT`, `ABSENT`, `PENDING`, `APPROVED`, `VERIFIED`, etc.).
+  - `renderRoleBadge`: Maps 14 system roles to visual role pills.
+  - `renderMaskedAadhaar`, `renderMaskedPan`, `renderMaskedBankAccount`, `renderMaskedPhone`, `renderMaskedEmail`.
+  - `canUserViewSensitivePii`: Restricts reveal buttons strictly to `OPS` roles.
+  - `formatPaiseToRupees`: Precise Indian numbering system formatting without floating point errors.
+- **Skeleton Loaders (`apps/web/src/components/loading.ts`):**
+  - `renderSkeletonTable`, `renderSkeletonCard`, `renderSkeletonStat`: Non-blocking pulse loaders.
 
 ---
 

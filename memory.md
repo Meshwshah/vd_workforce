@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Maintainer:** Lead Software Architect & Core Engineering Team  
 **Status:** Living Architectural Memory & Decisions Repository  
-**Last Updated:** 06 October 2026 (Day 7 Complete)  
+**Last Updated:** 06 October 2026 (Day 8 Complete)  
 
 ---
 
@@ -140,6 +140,27 @@
   - In production environments, restorations strictly fail closed unless explicitly authorized via `CONFIRM_PRODUCTION_RESTORE=true`.
   - All backup artifacts (`backups/`, `*.sql`, `*.dump.sql`, `*.sqlite`, `*.db`) are strictly ignored in `.gitignore`.
 - **Rationale:** Ensures enterprise resilience, disaster recovery drill repeatability, and absolute protection against catastrophic accidental data loss.
+
+### ADR 015: Server-Side Gating of PII Reveal UI Controls
+- **Date:** 06 October 2026 (Day 8)
+- **Status:** **Accepted & Enforced**
+- **Decision:**
+  - PII display components (`renderMaskedAadhaar`, `renderMaskedPan`, `renderMaskedBankAccount`) mask numbers by default (`XXXX-XXXX-1234`, `XXXXX1234F`, `XXXXXXXX1234`).
+  - Interactive reveal trigger buttons are rendered **only** when `canUserViewSensitivePii(userRole)` evaluates to true (`OPS` staff).
+  - Non-OPS roles (`CLIENT`, `INSTITUTE`, `EMPLOYEE`) render a locked icon with zero reveal controls.
+  - Clicking the reveal button triggers an explicit server dispatch to audited API routes, recording an immutable audit log before unmasked values are delivered.
+- **Rationale:** Protects sensitive statutory credentials under Indian DPDP Act guidelines and prevents unauthorized data exposure.
+
+### ADR 016: Zero-Framework Semantic HTML/CSS Component Library for Edge Web Performance
+- **Date:** 06 October 2026 (Day 8)
+- **Status:** **Accepted & Enforced**
+- **Decision:**
+  - Build the shared web UI foundation (`apps/web`) using pure TypeScript template functions producing semantic, accessible HTML, styled via a centralized design system CSS stylesheet (`theme.css`).
+  - Avoid heavy monolithic client-side JavaScript runtimes for basic shell and component rendering.
+- **Rationale:**
+  - Guarantees sub-50ms First Contentful Paint when served via Cloudflare Pages and Workers.
+  - Complete testability in pure Node.js/Vitest without needing slow headless browsers.
+  - Retains zero TypeScript build errors, tiny bundle footprints, and full compatibility with Cloudflare Workers.
 
 ---
 

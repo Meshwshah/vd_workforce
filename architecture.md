@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Architecture:** Cloudflare-First / Cloudflare-Only Serverless Architecture  
 **Status:** Active Living Blueprint (Synchronized with Codebase)  
-**Last Updated:** 06 October 2026 (Day 7 Complete)  
+**Last Updated:** 06 October 2026 (Day 8 Complete)  
 
 ---
 
@@ -410,4 +410,39 @@ The mobile application transitions through explicit states:
 
 ### 10.4 Zero Fake Data Guarantee
 The mobile shell never displays hardcoded, mocked, or fabricated operational numbers. When backend data is not yet available, UI components explicitly render structured empty states (`UNASSIGNED`, `No active shift scheduled for today`).
+
+---
+
+## 11. Web UI Design System & Reusable Component Architecture (`apps/web`)
+
+### 11.1 Zero-Framework High-Performance Edge Components
+The shared web platform (`apps/web`) is engineered as a lightweight, zero-framework TypeScript UI system optimized for Cloudflare Pages delivery. Components generate semantic, accessible HTML templates backed by CSS custom properties defined in `apps/web/src/styles/theme.css`.
+
+### 11.2 Component Topology
+1. **Layout & Landmarks:**
+   - `renderBreadcrumbs`: Hierarchical `<nav aria-label="Breadcrumb">` traversal with accessible separators and `aria-current="page"`.
+   - `renderPageHeader`: Standardized title, subtitle, and action button bar.
+   - `renderPageContainer`: Enforces maximum content bounds (`1280px`) and responsive padding.
+   - `renderContentSection`: Semantic `<section>` containers with `aria-labelledby` bindings.
+   - `renderMobileNav`: Responsive drawer dialog (`role="dialog"`, `aria-modal="true"`) with touch targets >= 44px.
+2. **Data Presentation & Grids:**
+   - `renderDataTable`: Responsive data table featuring column sort indicators (`▲`/`▼`), batch selection checkboxes, row selection highlighting, and empty state fallback.
+   - `renderTableToolbar`, `renderSearchField`, `renderFilterSelect`, `renderPagination`: Full operational table controls adhering to WCAG 2.1 AA accessibility guidelines.
+3. **Standardized Form System:**
+   - `renderTextInput`, `renderSelect`, `renderDateInput`, `renderNumberInput`, `renderCheckbox`, `renderRadioGroup`, `renderToggle`, `renderFileUpload`.
+   - `renderPhoneInput`: Mandatory `+91` prefix badge with `[6-9][0-9]{9}` pattern and numeric input mode.
+   - `renderValidationMessage`: Accessible error notifications linked via `aria-describedby` and `role="alert"`.
+4. **Feedback & Dialogs:**
+   - `renderAlert`: 4 semantic variants (`info`, `success`, `warning`, `danger`).
+   - `renderModal`: Accessible dialog container with backdrop and close actions.
+   - `renderConfirmationDialog`: Explicit destructive action guard styling (`vd-btn-danger`).
+   - `renderToast` & `renderToastContainer`: Ephemeral toast notification stack.
+5. **Business Badges & Sensitive PII Presentation:**
+   - `renderStatusBadge` & `renderRoleBadge`: Semantic mapping of 25+ domain statuses and 14 system roles.
+   - `renderMaskedAadhaar`, `renderMaskedPan`, `renderMaskedBankAccount`, `renderMaskedPhone`, `renderMaskedEmail`.
+   - `canUserViewSensitivePii`: Enforces that only verified `OPS` roles receive reveal triggers; client, institute, and field roles are strictly locked.
+   - `formatPaiseToRupees`: Indian numbering system formatter preventing floating point presentation errors.
+6. **Skeleton Loading Feedback:**
+   - `renderSkeletonTable`, `renderSkeletonCard`, `renderSkeletonStat`: Non-blocking pulse animation during data fetch.
+
 

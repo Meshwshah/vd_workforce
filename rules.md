@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Authority:** Project Lead Architect & Engineering Standards  
 **Status:** Mandatory Engineering Policy  
-**Last Updated:** 06 October 2026 (Day 7 Complete)  
+**Last Updated:** 06 October 2026 (Day 8 Complete)  
 
 ---
 
@@ -189,4 +189,34 @@ The platform is built strictly on the Cloudflare serverless edge ecosystem.
 ### Rule 7.3: Backup Artifact Secret Hygiene
 - Database backup artifacts (`backups/`, `*.sql`, `*.dump.sql`, `*.sqlite`, `*.db`) must **NEVER** be committed to Git source control.
 - All backup directories and file extensions must remain permanently ignored in `.gitignore`.
+
+---
+
+## 8. Web Component & UI Security Invariants
+
+### Rule 8.1: Server-Side Authorization as the Sole Security Boundary
+- Frontend role routing guards (`checkRouteAccess`), navigation item visibility, and disabled button states are purely user experience conveniences.
+- The web client must never be treated as a security perimeter.
+- All API endpoints must independently enforce role permissions, client tenant isolation, and employee self-scope at the Worker API edge.
+
+### Rule 8.2: Sensitive PII Masking by Default
+- Plaintext Aadhaar, PAN, and Bank Account numbers must **NEVER** be rendered by default in web templates or HTML source.
+- PII components must display masked representations (`XXXX-XXXX-1234`, `XXXXX1234F`, `XXXXXXXX1234`).
+- Reveal controls are rendered only for authenticated `OPS` roles (`canUserViewSensitivePii(role)`).
+- Triggering an unmasking action requires explicit server dispatch to audited endpoints (`action: 'PII_REVEAL'`).
+
+### Rule 8.3: Statutory Indian Mobile Number Formatting
+- All mobile phone entry inputs must provide a dedicated, fixed `+91` country code prefix badge.
+- Inputs must enforce `maxlength="10"`, `pattern="[6-9][0-9]{9}"`, and `inputmode="numeric"`.
+
+### Rule 8.4: Indian Currency Presentation
+- Monetary values must be stored exclusively in integer paise.
+- Template rendering must strictly utilize `formatPaiseToRupees` to format values in Indian Rupee notation (e.g. `₹21,450.00`).
+- Floating point mathematical operations inside HTML or presentation string interpolation are strictly forbidden.
+
+### Rule 8.5: High-Contrast Accessibility & Touch Target Standards
+- All interactive controls (buttons, links, inputs, selects, toggles) must meet WCAG 2.1 AA contrast requirements (minimum 4.5:1 for regular text, 3:1 for large text).
+- On mobile web viewports (<768px), interactive elements must maintain a minimum touch target size of 44×44px (recommended 48×48px).
+- All actionable elements must provide visible, high-contrast focus rings (`:focus-visible` with `outline: 2px solid var(--brand-primary)`).
+
 

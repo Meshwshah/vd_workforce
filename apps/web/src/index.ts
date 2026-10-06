@@ -1,6 +1,6 @@
 /**
- * VD Workforce - Multi-role Web Application Shell
- * Day 5 Implementation: Shared Web Shell + Role Routing + Corporate Layout + Document Storage
+ * VD Workforce - Multi-role Web Application Shell & UI Component Library
+ * Day 8 Implementation: Reusable component foundation, layout, forms, data table, and security hardening
  */
 
 export const WEB_APP_NAME = "VD Workforce Web Platform";
@@ -13,3 +13,11 @@ export * from "./components/shell";
 export * from "./components/states";
 export * from "./components/login";
 export * from "./components/documents";
+export * from "./components/layout";
+export * from "./components/data-table";
+export * from "./components/forms";
+export * from "./components/feedback";
+export * from "./components/badges";
+export * from "./components/cards";
+export * from "./components/sensitive";
+export * from "./components/loading";
