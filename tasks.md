@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Approved Baseline:** 60-Day Official Development Timeline  
 **Start Date:** 03 October 2026  
-**Current Date:** 06 October 2026 (Day 8 Complete)  
+**Current Date:** 07 October 2026 (Day 9 Complete)  
 **Status:** Active Living Tracker (Synchronized with Codebase)  
 
 ---
@@ -16,7 +16,8 @@
 | **Phase 1** | Days 1–5 | Foundation, Relational Core, Worker API, RBAC, Web Shell & Documents | **100% Complete** (Days 1–5 Done) |
 | **Phase 2** | Days 6–7 | Field Employee Mobile App Foundation & OTP Authentication | **100% Complete** (Days 6–7 Done) |
 | **Foundation Close** | Day 8 | Reusable Web UI Component Foundation & Security Hardening | **100% Complete** (Day 8 Done) |
-| **Phase 3** | Days 9–14 | Recruitment, Sourcing, Pre-Onboarding, KYC & Employee Master | Planned (Next: Day 9) |
+| **Phase 3: Core Master** | Day 9 | Client Management (Companies, Contract Terms, Billing Rates) | **100% Complete** (Day 9 Done) |
+| **Phase 3: Recruitment** | Days 10–14 | Candidate Sourcing, Pre-Onboarding, KYC & Employee Master | Planned (Next: Day 10) |
 | **Phase 4** | Days 15–22 | Deployments, Sites, Geofencing, Biometrics & Shift Management | Planned |
 | **Phase 5** | Days 23–32 | Time & Attendance Engine, Daily Punches, Overtime & Leave | Planned |
 | **Phase 6** | Days 33–44 | Salary Structures, Statutory Compliance, EPF/ESIC & Payroll | Planned |
@@ -215,16 +216,47 @@
   - [x] 0 Flutter analyzer issues.
   - [x] `@vd/web` build passing.
 
+### Day 9: Client Management (Client Companies, Contract Terms, Billing Rate per Client) (07 Oct 2026) — `[x] Completed`
+- [x] Database Schema Evolution (`packages/database`):
+  - [x] Extended `client_companies` with contract validity (`contract_start_date`, `contract_end_date`), contract terms (`contract_reference`, `contract_status`, `contract_terms`), and billing cards (`billing_rate_paise`, `billing_unit`, `payment_terms_days`).
+  - [x] Added index `idx_client_contract_status` on `contract_status`.
+  - [x] Generated migration `0006_tiny_plazm.sql`. Applied to local D1 Miniflare instance.
+  - [x] Verified database disaster recovery drill (`pnpm run db:drill`) passed 100% in 19ms across 30 tables.
+- [x] Shared Types & Validation (`packages/shared`):
+  - [x] Defined `ContractStatus` (`DRAFT`, `ACTIVE`, `EXPIRED`, `TERMINATED`) and `BillingUnit` (`MONTHLY`, `HOURLY`, `DAILY`).
+  - [x] Created `ClientCompanyCreateSchema` enforcing non-empty names, positive integer paise rates, and date validity (`contractEndDate >= contractStartDate`).
+  - [x] Created `ClientCompanyUpdateSchema` and `ClientListQuerySchema` for paginated queries.
+- [x] Backend Edge APIs (`apps/api`):
+  - [x] Implemented `ClientService` with pagination, cross-field search, and duplicate identity detection (PAN, GSTIN, normalized name + phone/email).
+  - [x] Created route handlers in `apps/api/src/routes/clients.ts`:
+    - [x] `GET /api/v1/clients`: Scoped strictly to `OPS` roles (`CLIENTS_READ`).
+    - [x] `POST /api/v1/clients`: Scoped strictly to `OPS` roles (`CLIENTS_MANAGE`).
+    - [x] `GET /api/v1/clients/:id`: OPS global access + Client self-tenant access (`authContext.clientCompanyId === id`). Cross-tenant IDOR rejected with HTTP 403.
+    - [x] `PATCH /api/v1/clients/:id`: Scoped strictly to `OPS` roles (`CLIENTS_MANAGE`).
+  - [x] Implemented granular audit logging via `AuditService.record`:
+    - [x] `CLIENT_CREATED`, `CLIENT_UPDATED`, `CLIENT_STATUS_CHANGED`, `CLIENT_CONTRACT_UPDATED`, `CLIENT_BILLING_RATE_UPDATED`.
+- [x] Web UI & Interactive Components (`apps/web`):
+  - [x] Consulted Stitch MCP design tokens for enterprise contract grids.
+  - [x] Created `renderClientManagementView` with KPI metric computation, searchable/filterable data table, and modal dialog placeholders.
+  - [x] Implemented `renderAddClientModal`, `renderEditClientFormContent` (with downstream impact warning), and `renderClientDetailsViewContent` (Zero Fake Data Guarantee).
+  - [x] Updated interactive preview in `apps/web/scripts/preview.ts` with modal state management.
+- [x] Verification Baseline:
+  - [x] 218 / 218 Vitest tests passing (38 new Day 9 tests in `tests/day9_client_management.test.ts`).
+  - [x] 29 / 29 Flutter tests passing.
+  - [x] Total 247 / 247 tests passing monorepo-wide.
+  - [x] 0 TypeScript compiler errors.
+  - [x] 0 Flutter analyzer issues.
+  - [x] `@vd/web` build passing.
+
 ---
 
-## 3. High-Level Roadmap (Days 9 to 60)
+## 3. High-Level Roadmap (Days 10 to 60)
 
-### Phase 3: Recruitment, Sourcing & Onboarding (Days 9–14)
-- **Day 9:** Candidate Sourcing & Intake Pipeline APIs (`POST /api/v1/candidates`, channel tracking, deduplication).
-- **Day 10:** Candidate Offer & Pre-Onboarding Workflow.
-- **Day 11:** KYC Document Verification Engine (Aadhaar, PAN, Bank Account).
-- **Day 12:** Employee Master Creation (`candidates` -> `employees` transition).
-- **Day 13:** Campus Recruitment Drive Management (Institute placement portals).
+### Phase 3: Recruitment, Sourcing & Onboarding (Days 10–14)
+- **Day 10:** Candidate Sourcing & Intake Pipeline APIs (`POST /api/v1/candidates`, channel tracking, deduplication).
+- **Day 11:** Candidate Offer & Pre-Onboarding Workflow.
+- **Day 12:** KYC Document Verification Engine (Aadhaar, PAN, Bank Account).
+- **Day 13:** Employee Master Creation (`candidates` -> `employees` transition).
 - **Day 14:** Joining Kit & Pre-Deployment Verification.
 
 ### Phase 3: Time, Attendance & Overtime Engine (Days 13–20)

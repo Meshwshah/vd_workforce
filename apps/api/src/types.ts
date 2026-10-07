@@ -90,6 +90,12 @@ export class NotFoundError extends AppError {
   }
 }
 
+export class ConflictError extends AppError {
+  constructor(message = "Resource conflict detected", details?: unknown) {
+    super(message, 409, "CONFLICT", details);
+  }
+}
+
 export class AccountLockedError extends AppError {
   constructor(
     message = "Account temporarily locked due to multiple failed login attempts. Please try again later.",

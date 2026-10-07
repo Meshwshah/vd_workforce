@@ -21,3 +21,4 @@ export * from "./components/badges";
 export * from "./components/cards";
 export * from "./components/sensitive";
 export * from "./components/loading";
+export * from "./components/clients";

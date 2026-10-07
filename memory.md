@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Maintainer:** Lead Software Architect & Core Engineering Team  
 **Status:** Living Architectural Memory & Decisions Repository  
-**Last Updated:** 06 October 2026 (Day 8 Complete)  
+**Last Updated:** 07 October 2026 (Day 9 Complete)  
 
 ---
 
@@ -161,6 +161,19 @@
   - Guarantees sub-50ms First Contentful Paint when served via Cloudflare Pages and Workers.
   - Complete testability in pure Node.js/Vitest without needing slow headless browsers.
   - Retains zero TypeScript build errors, tiny bundle footprints, and full compatibility with Cloudflare Workers.
+
+### ADR 017: Client Management Architecture, Integer Paise Rates, and IDOR Defense
+- **Date:** 07 October 2026 (Day 9)
+- **Status:** **Accepted & Enforced**
+- **Context:** Implementing Day 9 Client Management (client enterprise master, contracts, and commercial billing rates).
+- **Decisions:**
+  1. Client rates stored strictly as integer paise in `client_companies.billing_rate_paise` with supported billing units (`MONTHLY`, `HOURLY`, `DAILY`). Floating-point currency calculations are strictly prohibited.
+  2. Client directory listing and mutation routes are confined strictly to Operations staff with `CLIENTS_READ` / `CLIENTS_MANAGE`.
+  3. Client accounts are allowed to view only their bound `clientCompanyId` (`GET /api/v1/clients/:id`), preventing IDOR enumeration.
+  4. Deduplication safeguards enforce uniqueness on PAN, GSTIN, and normalized company names with matching phone or email, returning HTTP 409 Conflict.
+  5. Granular multi-event audit trail records `CLIENT_CREATED`, `CLIENT_UPDATED`, `CLIENT_STATUS_CHANGED`, `CLIENT_CONTRACT_UPDATED`, and `CLIENT_BILLING_RATE_UPDATED` with sanitized before/after state diffs.
+  6. Client Details view enforces Zero Fake Data policy, rendering explicit empty state cards for downstream sites, deployments, and invoices.
+- **Consequences:** Ensures clean multi-tenant isolation, 100% financial calculation precision, and robust auditability.
 
 ---
 

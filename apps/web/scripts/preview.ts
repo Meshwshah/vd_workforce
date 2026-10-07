@@ -6,7 +6,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import { SystemRole } from "@vd/shared";
+import { SystemRole, ClientCompanyRecord } from "@vd/shared";
 import {
   WebAppContext,
   renderAppShell,
@@ -49,6 +49,9 @@ import {
   formatPaiseToRupees,
   renderSkeletonTable,
   renderSkeletonStat,
+  renderClientManagementView,
+  renderEditClientFormContent,
+  renderClientDetailsViewContent,
 } from "../src/index";
 
 const PORT = parseInt(process.env.PORT || "3000", 10);
@@ -79,7 +82,7 @@ function renderPreviewBanner(currentPath: string): string {
 
   return `
 <div class="vd-preview-banner">
-  <div><strong>VD WORKFORCE</strong> <span style="opacity: 0.7; font-size: 11px;">Day 1–8 Local Preview</span></div>
+  <div><strong>VD WORKFORCE</strong> <span style="opacity: 0.7; font-size: 11px;">Day 1–9 Local Preview</span></div>
   <div class="vd-preview-links">
     ${pillsHtml}
   </div>
@@ -306,60 +309,159 @@ function buildOpsOverview(): string {
   return renderAppShell(mockOpsContext, "VD Ops Control Panel", ["Home", "Ops"], pageBody);
 }
 
+const sampleClients: ClientCompanyRecord[] = [
+  {
+    id: "client-tata-prec-001",
+    companyName: "Tata Precision Ltd",
+    tradeName: "Automotive Precision Machining",
+    billingAddress: "Plot 42, GIDC Industrial Estate, Sanand, Ahmedabad, Gujarat 382170",
+    gstin: "24AAACT1234A1Z5",
+    pan: "AAACT1234A",
+    primaryContactName: "Rajesh Malhotra",
+    primaryContactPhone: "9876543211",
+    primaryContactEmail: "hr.manager@tataprecision.com",
+    contractStartDate: "2026-01-01",
+    contractEndDate: "2026-12-31",
+    contractReference: "TATA-VDWF-2026-01",
+    contractStatus: "ACTIVE",
+    contractTerms: "Turnkey staffing for CNC & Quality teams with 30-day notice for scaling headcount.",
+    billingRatePaise: 2850000,
+    billingUnit: "MONTHLY",
+    paymentTermsDays: 30,
+    status: "ACTIVE",
+    createdAt: "2026-01-01T00:00:00Z",
+    updatedAt: "2026-10-01T00:00:00Z",
+  },
+  {
+    id: "client-bajaj-auto-002",
+    companyName: "Bajaj Automotive Components",
+    tradeName: "Forging & Assembly",
+    billingAddress: "Sector 18, Waluj MIDC, Chhatrapati Sambhajinagar, Maharashtra 431136",
+    gstin: "27AAACB5678B1Z2",
+    pan: "AAACB5678B",
+    primaryContactName: "Sunil Kulkarni",
+    primaryContactPhone: "9876543222",
+    primaryContactEmail: "plant.hr@bajajauto.example.com",
+    contractStartDate: "2025-06-01",
+    contractEndDate: "2026-05-31",
+    contractReference: "BAJAJ-SLA-4412",
+    contractStatus: "ACTIVE",
+    contractTerms: "Industrial assembly floor technicians on 2-shift rotation.",
+    billingRatePaise: 2400000,
+    billingUnit: "MONTHLY",
+    paymentTermsDays: 45,
+    status: "ACTIVE",
+    createdAt: "2025-06-01T00:00:00Z",
+    updatedAt: "2026-09-15T00:00:00Z",
+  },
+  {
+    id: "client-mah-heavy-003",
+    companyName: "Mahindra Heavy Engineering",
+    tradeName: "Structural Fabrication",
+    billingAddress: "Gate 3, Heavy Industrial Area, Pimpri, Pune, Maharashtra 411018",
+    gstin: "27AAACM9012C1Z9",
+    pan: "AAACM9012C",
+    primaryContactName: "Vikram Singhania",
+    primaryContactPhone: "9876543233",
+    primaryContactEmail: "procurement@mahindraheavy.example.com",
+    contractStartDate: "2026-03-01",
+    contractEndDate: "2027-02-28",
+    contractReference: "MAH-ENG-2026-09",
+    contractStatus: "ACTIVE",
+    contractTerms: "Certified welders and structural fabricators under direct supervisor oversight.",
+    billingRatePaise: 3200000,
+    billingUnit: "MONTHLY",
+    paymentTermsDays: 15,
+    status: "ACTIVE",
+    createdAt: "2026-03-01T00:00:00Z",
+    updatedAt: "2026-09-20T00:00:00Z",
+  },
+  {
+    id: "client-bharat-gear-004",
+    companyName: "Bharat Gear Systems",
+    tradeName: "Gear Manufacturing",
+    billingAddress: "Plot 88, Sector 24, Faridabad, Haryana 121005",
+    gstin: "06AAACB3456D1Z1",
+    pan: "AAACB3456D",
+    primaryContactName: "Praveen Deshmukh",
+    primaryContactPhone: "9876543244",
+    primaryContactEmail: "praveen.d@bharatgear.example.com",
+    contractStartDate: "2025-01-01",
+    contractEndDate: "2025-12-31",
+    contractReference: "BGS-CON-2025-01",
+    contractStatus: "EXPIRED",
+    contractTerms: "Annual renewal pending commercial terms negotiation.",
+    billingRatePaise: 18000,
+    billingUnit: "HOURLY",
+    paymentTermsDays: 30,
+    status: "INACTIVE",
+    createdAt: "2025-01-01T00:00:00Z",
+    updatedAt: "2026-01-02T00:00:00Z",
+  },
+];
+
 function buildOpsClients(): string {
-  const crumbs = renderBreadcrumbs([{ label: "Home", href: "/ops" }, { label: "Clients", href: "/ops/clients" }, { label: "Client Directory" }]);
-  const header = renderPageHeader(
-    "Corporate Client Management",
-    "Contracted client companies, active sites, and deployed headcount",
-    `<button class="vd-btn vd-btn-primary" onclick="alert('Opening Client Onboarding Modal')">+ Add New Client Company</button>`,
+  const pageBody = renderClientManagementView(mockOpsContext, {
+    clients: sampleClients,
+    total: sampleClients.length,
+    page: 1,
+    limit: 10,
+  });
+
+  const detailsMap: Record<string, string> = {};
+  const editsMap: Record<string, string> = {};
+  for (const c of sampleClients) {
+    detailsMap[c.id] = renderClientDetailsViewContent(c);
+    editsMap[c.id] = renderEditClientFormContent(c);
+  }
+
+  const clientScript = `
+  <script>
+    window.vdClientsData = {
+      details: ${JSON.stringify(detailsMap)},
+      edits: ${JSON.stringify(editsMap)},
+    };
+    window.vdClients = {
+      openAddModal: function() {
+        const m = document.getElementById('vd-add-client-modal');
+        if (m) m.style.display = 'flex';
+      },
+      closeModal: function(modalId) {
+        const m = document.getElementById(modalId);
+        if (m) m.style.display = 'none';
+      },
+      openEditModal: function(clientId) {
+        const content = window.vdClientsData.edits[clientId];
+        const body = document.getElementById('vd-edit-client-modal-body');
+        if (body && content) body.innerHTML = content;
+        const m = document.getElementById('vd-edit-client-modal');
+        if (m) m.style.display = 'flex';
+      },
+      openDetailsModal: function(clientId) {
+        const content = window.vdClientsData.details[clientId];
+        const body = document.getElementById('vd-client-details-modal-body');
+        if (body && content) body.innerHTML = content;
+        const m = document.getElementById('vd-client-details-modal');
+        if (m) m.style.display = 'flex';
+      },
+      submitAddForm: function(form) {
+        alert('Client Company Created successfully! (Validated with integer paise billing rate)');
+        this.closeModal('vd-add-client-modal');
+      },
+      submitEditForm: function(form, clientId) {
+        alert('Client Company updated successfully! (Audit log: CLIENT_UPDATED)');
+        this.closeModal('vd-edit-client-modal');
+      }
+    };
+  </script>
+  `;
+
+  return renderAppShell(
+    { ...mockOpsContext, activePath: "/ops/clients" },
+    "Client Management",
+    ["Home", "Clients"],
+    pageBody + clientScript,
   );
-
-  const clientsData = [
-    { id: "1", code: "CL-TATA", name: "Tata Precision Ltd", trade: "Automotive Precision Machining", contact: "Rajesh Malhotra", phone: "XXXXXX4321", count: 180, status: "ACTIVE" },
-    { id: "2", code: "CL-BAJAJ", name: "Bajaj Automotive Components", trade: "Forging & Assembly", contact: "Sunil Kulkarni", phone: "XXXXXX8765", count: 320, status: "ACTIVE" },
-    { id: "3", code: "CL-MAH", name: "Mahindra Heavy Engineering", trade: "Structural Fabrication", contact: "Vikram Singhania", phone: "XXXXXX2109", count: 95, status: "ACTIVE" },
-    { id: "4", code: "CL-BHARAT", name: "Bharat Gear Systems", trade: "Gear Manufacturing", contact: "Praveen Deshmukh", phone: "XXXXXX5432", count: 45, status: "PROBATION" },
-  ];
-
-  const columns = [
-    { key: "code", header: "Client Code", width: "120px", render: (r: any) => `<span class="vd-mono font-bold">${r.code}</span>` },
-    { key: "name", header: "Company Name", sortable: true },
-    { key: "trade", header: "Industry / Trade" },
-    { key: "contact", header: "Primary Contact" },
-    { key: "phone", header: "Contact Phone", render: (r: any) => `<span class="vd-mono">${r.phone}</span>` },
-    { key: "count", header: "Active Workers", align: "center" as const, render: (r: any) => `<span class="vd-mono font-bold">${r.count}</span>` },
-    { key: "status", header: "Status", width: "110px", render: (r: any) => renderStatusBadge(r.status) },
-  ];
-
-  const toolbar = renderTableToolbar(
-    renderSearchField("search-client", "Search client by name or code..."),
-    renderFilterSelect("client-filter", "Filter Status", [
-      { value: "ALL", label: "All Statuses" },
-      { value: "ACTIVE", label: "Active Clients" },
-      { value: "PROBATION", label: "On Probation" },
-    ]),
-    `<button class="vd-btn vd-btn-secondary" onclick="alert('Exporting Client Roster...')">Export CSV</button>`,
-  );
-
-  const table = renderDataTable(columns, clientsData, { striped: true, selectable: true });
-  const pagination = renderPagination(1, 1, 4, 10);
-
-  const cardsHtml = `
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 24px;">
-  ${clientsData.map((c) => renderClientSummaryCard({
-    id: c.id,
-    companyName: c.name,
-    tradeName: c.trade,
-    primaryContactName: c.contact,
-    primaryContactPhoneMasked: c.phone,
-    status: c.status,
-    activeDeploymentsCount: c.count,
-  })).join("")}
-</div>`;
-
-  const content = renderContentSection("Master Client Accounts", toolbar + table + pagination + cardsHtml);
-  const pageBody = renderPageContainer(crumbs + header + content);
-  return renderAppShell({ ...mockOpsContext, activePath: "/ops/clients" }, "Client Management", ["Home", "Clients"], pageBody);
 }
 
 function buildOpsEmployees(): string {

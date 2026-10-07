@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Architecture:** Cloudflare-First / Cloudflare-Only Serverless Architecture  
 **Status:** Active Living Blueprint (Synchronized with Codebase)  
-**Last Updated:** 06 October 2026 (Day 8 Complete)  
+**Last Updated:** 07 October 2026 (Day 9 Complete)  
 
 ---
 
@@ -444,5 +444,49 @@ The shared web platform (`apps/web`) is engineered as a lightweight, zero-framew
    - `formatPaiseToRupees`: Indian numbering system formatter preventing floating point presentation errors.
 6. **Skeleton Loading Feedback:**
    - `renderSkeletonTable`, `renderSkeletonCard`, `renderSkeletonStat`: Non-blocking pulse animation during data fetch.
+
+---
+
+## 12. Client Management & Commercial Billing Architecture (`@vd/api` & `@vd/web`)
+
+### 12.1 Relational Schema Evolution (Migration 0006)
+The client enterprise master (`client_companies`) was extended via migration `0006_tiny_plazm.sql` with columns supporting commercial SLAs and billing configurations:
+```sql
+ALTER TABLE `client_companies` ADD `contract_start_date` text;
+ALTER TABLE `client_companies` ADD `contract_end_date` text;
+ALTER TABLE `client_companies` ADD `contract_reference` text;
+ALTER TABLE `client_companies` ADD `contract_status` text DEFAULT 'ACTIVE' NOT NULL;
+ALTER TABLE `client_companies` ADD `contract_terms` text;
+ALTER TABLE `client_companies` ADD `billing_rate_paise` integer DEFAULT 0 NOT NULL;
+ALTER TABLE `client_companies` ADD `billing_unit` text DEFAULT 'MONTHLY' NOT NULL;
+ALTER TABLE `client_companies` ADD `payment_terms_days` integer DEFAULT 30 NOT NULL;
+CREATE INDEX `idx_client_contract_status` ON `client_companies` (`contract_status`);
+```
+
+### 12.2 Integer Paise Guarantee & Financial Precision
+All monetary billing values are strictly represented and stored as positive 64-bit integer paise (`billingRatePaise`). Floating-point currency calculations are strictly disallowed across D1 database columns, Drizzle models, Zod validation schemas, and REST endpoints.
+- User input in ₹ Rupees is converted on input (`Rupees * 100`).
+- Presentation values are rendered through `formatPaiseToRupees` enforcing Indian numbering separators (e.g. ₹28,500.00).
+
+### 12.3 Multi-Tenant Isolation & IDOR Defense
+- `GET /api/v1/clients`: Strictly guarded by `requirePermission(authContext, Permissions.CLIENTS_READ)`. Exclusively available to `OPS` roles. Non-OPS roles receive HTTP 403 Forbidden.
+- `POST /api/v1/clients` & `PATCH /api/v1/clients/:id`: Strictly guarded by `requirePermission(authContext, Permissions.CLIENTS_MANAGE)`. Mutating client records is confined to `OPS`.
+- `GET /api/v1/clients/:id`: Allows authenticated `CLIENT` users to view their **own** company record (`authContext.clientCompanyId === id`). Cross-tenant IDOR attempts immediately abort with HTTP 403 Forbidden. `INSTITUTE` and `EMPLOYEE` accounts are denied access.
+
+### 12.4 Conflict Detection & Identity Deduplication
+Before committing inserts or updates, `ClientService` validates:
+1. Unique PAN across client accounts.
+2. Unique GSTIN across client accounts.
+3. Deduplication of normalized company names (`name.trim().toLowerCase()`) with matching primary phone or primary email. Conflicting attempts return HTTP 409 Conflict.
+
+### 12.5 Granular Multi-Event Audit Logging
+Every modification produces immutable audit log records via `AuditService.record`:
+- `CLIENT_CREATED`: Logged upon new company registration.
+- `CLIENT_STATUS_CHANGED`: Logged with before/after state when account status changes.
+- `CLIENT_CONTRACT_UPDATED`: Logged when validity dates or contract references are amended.
+- `CLIENT_BILLING_RATE_UPDATED`: Logged with old/new rate paise when commercial billing configurations change.
+- `CLIENT_UPDATED`: Logged for general profile field modifications.
+Credentials and authorization tokens are strictly sanitized from all before/after snapshots.
+
 
 

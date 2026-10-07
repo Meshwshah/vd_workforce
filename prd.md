@@ -5,7 +5,7 @@
 **Approved Sources:** *VD Workforce Project Overview Report* & *VD Workforce Project Timeline*  
 **Architecture:** Cloudflare-First / Cloudflare-Only  
 **Status:** Active Living Document (Synchronized with Codebase)  
-**Last Updated:** 06 October 2026 (Day 8 Complete)  
+**Last Updated:** 07 October 2026 (Day 9 Complete)  
 
 ---
 
@@ -169,6 +169,15 @@ Reporting & Forensic Audit Trail
 - Single session architecture: successful OTP verification establishes standard session in `user_sessions`, returning bearer token compatible with `/api/v1/auth/me`.
 - Mobile verification UI: `OtpVerificationScreen` with 6-digit PIN input, countdown timer, resend button, and error alerts.
 - Database backup & restore: automated SQL dump generation with SHA-256 checksums, production safety guard (`CONFIRM_PRODUCTION_RESTORE=true`), and DR drill.
+
+### 3.15 Client Management & Commercial Billing Configuration (Day 9)
+- **Corporate Client Enterprise Master**: Centralized account records for client manufacturing companies (`client_companies`), including legal business name, brand/trade name, registered billing address, and statutory identifiers (GSTIN, corporate PAN).
+- **Contract Terms & SLA Management**: Formal contract lifecycle management with contract reference/SLA number, validity periods (`contractStartDate`, `contractEndDate`), contract status (`DRAFT`, `ACTIVE`, `EXPIRED`, `TERMINATED`), and custom service terms. End date must be on or after start date.
+- **Integer Paise Billing Rate Cards**: Commercial staffing rate configuration strictly stored as integer paise (`billingRatePaise`), preventing floating-point rounding errors across monthly, hourly, or daily billing units (`billingUnit`). Converted to ₹ rupees in presentation views via `formatPaiseToRupees`.
+- **Duplicate Company Conflict Detection**: Protection against duplicate registrations via exact PAN, exact GSTIN, or normalized company name combined with identical contact phone or email (HTTP 409 Conflict).
+- **Strict Role-Confinement & IDOR Defense**: Management routes (`POST`, `PATCH`, `GET /api/v1/clients`) confined strictly to Operations staff with `CLIENTS_READ` / `CLIENTS_MANAGE`. Client portal users can only access their own bound `clientCompanyId` (`GET /api/v1/clients/:id`), preventing IDOR enumeration.
+- **Granular Multi-Event Audit Trail**: Immutable logging recording `CLIENT_CREATED`, `CLIENT_UPDATED`, `CLIENT_STATUS_CHANGED`, `CLIENT_CONTRACT_UPDATED`, and `CLIENT_BILLING_RATE_UPDATED` with sanitized before/after state diffs and zero secret exposure.
+- **Web UI & Zero Fake Data Policy**: Accessible client management dashboard with KPI stat summary, searchable data table, Add/Edit modals, and client details drawer with explicit empty states for downstream operational modules (physical sites, deployments, invoices).
 
 ---
 

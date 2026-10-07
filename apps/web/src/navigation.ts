@@ -18,8 +18,8 @@ export const OPS_NAVIGATION: readonly NavItem[] = [
     label: "Client Management",
     icon: "building-2",
     path: "/ops/clients",
-    isComingSoon: true,
-    scheduledPhase: "Day 8",
+    isComingSoon: false,
+    scheduledPhase: "Day 9",
   },
   {
     id: "ops-recruitment",

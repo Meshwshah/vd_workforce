@@ -43,6 +43,13 @@
       "when": 1791294978652,
       "tag": "0005_oval_wind_dancer",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1791349294264,
+      "tag": "0006_tiny_plazm",
+      "breakpoints": true
     }
   ]
 }

@@ -82,33 +82,101 @@ export const UserCreateSchema = z.object({
     .default("ACTIVE"),
 });
 
-// Client Company schema
-export const ClientCompanyCreateSchema = z.object({
+// Client Company schemas (Day 9 Foundation)
+export const ClientCompanyBaseSchema = z.object({
   id: z.string().uuid().optional(),
-  companyName: z.string().min(2).max(255),
-  tradeName: z.string().max(255).nullable().optional(),
+  companyName: z.string().trim().min(2, "Company name must be at least 2 characters").max(255),
+  tradeName: z.string().trim().max(255).nullable().optional(),
   pan: z
     .string()
+    .trim()
     .regex(PAN_REGEX, "Invalid corporate PAN format")
     .toUpperCase()
     .nullable()
     .optional(),
   gstin: z
     .string()
+    .trim()
     .regex(GSTIN_REGEX, "Invalid GSTIN format")
     .toUpperCase()
     .nullable()
     .optional(),
-  primaryContactName: z.string().min(2).max(100).nullable().optional(),
-  primaryContactEmail: z.string().email().nullable().optional(),
+  primaryContactName: z.string().trim().min(2).max(100).nullable().optional(),
+  primaryContactEmail: z.string().trim().email("Invalid contact email address").nullable().optional(),
   primaryContactPhone: z
     .string()
-    .regex(INDIAN_MOBILE_REGEX, "Invalid phone number")
+    .trim()
+    .regex(INDIAN_MOBILE_REGEX, "Invalid 10-digit Indian mobile number")
     .nullable()
     .optional(),
-  billingAddress: z.string().max(500).nullable().optional(),
+  billingAddress: z.string().trim().max(500).nullable().optional(),
   status: z.enum(["ACTIVE", "INACTIVE", "SUSPENDED"]).default("ACTIVE"),
+
+  // Contract Terms
+  contractStartDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid contract start date format (YYYY-MM-DD)")
+    .nullable()
+    .optional(),
+  contractEndDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid contract end date format (YYYY-MM-DD)")
+    .nullable()
+    .optional(),
+  contractReference: z.string().trim().max(100).nullable().optional(),
+  contractStatus: z.enum(["DRAFT", "ACTIVE", "EXPIRED", "TERMINATED"]).default("ACTIVE"),
+  contractTerms: z.string().trim().max(2000).nullable().optional(),
+
+  // Billing Configuration (Integer Paise Guarantee)
+  billingRatePaise: z
+    .number({ invalid_type_error: "Billing rate must be an integer paise amount" })
+    .int("Billing rate paise must be an integer")
+    .nonnegative("Billing rate paise cannot be negative")
+    .max(1_000_000_000, "Billing rate paise exceeds maximum allowable threshold")
+    .default(0),
+  billingUnit: z.enum(["HOURLY", "DAILY", "MONTHLY"]).default("MONTHLY"),
+  paymentTermsDays: z
+    .number({ invalid_type_error: "Payment terms days must be an integer" })
+    .int("Payment terms days must be an integer")
+    .min(0, "Payment terms days cannot be negative")
+    .max(365, "Payment terms days cannot exceed 365 days")
+    .default(30),
 });
+
+export const ClientCompanyCreateSchema = ClientCompanyBaseSchema.refine(
+  (data) => {
+    if (data.contractStartDate && data.contractEndDate) {
+      return new Date(data.contractEndDate).getTime() >= new Date(data.contractStartDate).getTime();
+    }
+    return true;
+  },
+  {
+    message: "Contract end date cannot precede contract start date",
+    path: ["contractEndDate"],
+  },
+);
+
+export const ClientCompanyUpdateSchema = ClientCompanyBaseSchema.partial().refine(
+  (data) => {
+    if (data.contractStartDate && data.contractEndDate) {
+      return new Date(data.contractEndDate).getTime() >= new Date(data.contractStartDate).getTime();
+    }
+    return true;
+  },
+  {
+    message: "Contract end date cannot precede contract start date",
+    path: ["contractEndDate"],
+  },
+);
+
+export const ClientListQuerySchema = z.object({
+  search: z.string().trim().max(100).optional(),
+  status: z.enum(["ACTIVE", "INACTIVE", "SUSPENDED"]).optional(),
+  contractStatus: z.enum(["DRAFT", "ACTIVE", "EXPIRED", "TERMINATED"]).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
 
 // Candidate schema
 export const CandidateCreateSchema = z.object({

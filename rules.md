@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Authority:** Project Lead Architect & Engineering Standards  
 **Status:** Mandatory Engineering Policy  
-**Last Updated:** 06 October 2026 (Day 8 Complete)  
+**Last Updated:** 07 October 2026 (Day 9 Complete)  
 
 ---
 
@@ -32,8 +32,8 @@ The platform is built strictly on the Cloudflare serverless edge ecosystem.
 
 ### Rule 2.1: Migration Immutability & Append-Only History
 1. Migrations already applied to source control are **immutable**.
-   - Migrations `0000_loving_unus.sql`, `0001_damp_synch.sql`, `0002_flawless_senator_kelly.sql`, `0003_mature_ulik.sql`, `0004_overjoyed_white_tiger.sql`, and `0005_oval_wind_dancer.sql` must **never** be edited, deleted, re-ordered, or replaced.
-2. Any new database schema changes must be produced as new, forward-only migration scripts (`0006_...sql`).
+   - Migrations `0000_loving_unus.sql`, `0001_damp_synch.sql`, `0002_flawless_senator_kelly.sql`, `0003_mature_ulik.sql`, `0004_overjoyed_white_tiger.sql`, `0005_oval_wind_dancer.sql`, and `0006_tiny_plazm.sql` must **never** be edited, deleted, re-ordered, or replaced.
+2. Any new database schema changes must be produced as new, forward-only migration scripts (`0007_...sql`).
 3. Destructive schema alterations (e.g., `DROP TABLE`, `DROP COLUMN`, altering primary keys) are prohibited in single-step migrations. Any breaking changes must follow an expand-and-contract multi-phase strategy.
 
 ### Rule 2.2: Decoupling of Employee Master from Corporate Clients
@@ -218,5 +218,31 @@ The platform is built strictly on the Cloudflare serverless edge ecosystem.
 - All interactive controls (buttons, links, inputs, selects, toggles) must meet WCAG 2.1 AA contrast requirements (minimum 4.5:1 for regular text, 3:1 for large text).
 - On mobile web viewports (<768px), interactive elements must maintain a minimum touch target size of 44×44px (recommended 48×48px).
 - All actionable elements must provide visible, high-contrast focus rings (`:focus-visible` with `outline: 2px solid var(--brand-primary)`).
+
+---
+
+## 9. Client Management & Commercial Invariants (Day 9)
+
+### Rule 9.1: Role Confinement for Client Administration
+- The master client directory (`GET /api/v1/clients`) and all client mutation routes (`POST /api/v1/clients`, `PATCH /api/v1/clients/:id`) are strictly confined to Operations administrators possessing `CLIENTS_READ` and `CLIENTS_MANAGE`.
+- Non-OPS roles (`CLIENT`, `INSTITUTE`, `EMPLOYEE`) must be unconditionally rejected with HTTP 403 Forbidden.
+
+### Rule 9.2: Integer Paise Rate Card Precision
+- Commercial client billing rates must be stored in database columns and communicated in API payloads strictly as integer paise (`billingRatePaise`).
+- Rates must be non-negative integers (`billingRatePaise >= 0`). Fractional paise are prohibited.
+- User input in Rupees must be converted immediately to paise prior to validation and database insertion.
+
+### Rule 9.3: Contract Temporal Consistency
+- When contract start and end dates are provided, `contractEndDate` must never precede `contractStartDate`.
+- Violations must be rejected by both frontend validation and backend schema validation (`VALIDATION_ERROR`).
+
+### Rule 9.4: Multi-Tenant Scoping & IDOR Prevention
+- Corporate client accounts are strictly confined to viewing their own registered company details (`GET /api/v1/clients/:id` where `id === user.clientCompanyId`).
+- Attempting to inspect or access another client company ID must fail immediately with HTTP 403 Forbidden. Client accounts cannot enumerate or probe IDs.
+
+### Rule 9.5: Zero Fake Data in Downstream Operational Views
+- In the Client Details view and drawers, downstream operational modules (physical deployment sites, deployed workers, monthly invoices) that are scheduled for later development days must render explicit empty state indicators stating the upcoming phase/day.
+- Hardcoded mock counts, simulated worker rosters, or fabricated invoice totals are strictly forbidden.
+
 
 

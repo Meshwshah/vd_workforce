@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Scope:** Design System Tokens, UI Components, UX Flows & Portal Guidelines  
 **Status:** Active Design System Specification  
-**Last Updated:** 06 October 2026 (Day 8 Complete)  
+**Last Updated:** 07 October 2026 (Day 9 Complete)  
 
 ---
 
@@ -255,6 +255,28 @@ const STATUS_VARIANTS = {
   - `formatPaiseToRupees`: Precise Indian numbering system formatting without floating point errors.
 - **Skeleton Loaders (`apps/web/src/components/loading.ts`):**
   - `renderSkeletonTable`, `renderSkeletonCard`, `renderSkeletonStat`: Non-blocking pulse loaders.
+
+### 4.9 Client Management & Commercial UI Patterns (Day 9 Foundation)
+*Stitch MCP tooling was evaluated to establish visual tokens for enterprise contract grids and commercial rate cards.*
+- **KPI Summary Grid:** Four top-level stat cards computing real-time counts from client records:
+  - Total Client Companies (registered staffing partners)
+  - Active Contracts (currently operational agreements)
+  - Expired / Terminated Contracts (actionable renewal queue)
+  - Average Monthly Billing Rate (derived from active client rate cards via `formatPaiseToRupees`)
+- **Interactive Management Data Table:**
+  - Standard columns: Company Enterprise (name + trade + GSTIN), Primary Contact (+91 mobile), Contract Terms (reference badge, validity range), Billing Rate (integer paise converted to ₹ e.g. `₹28,500.00 / MONTHLY`, payment terms), Account Status badge, and inline Actions (`View` details, `Edit` contract).
+  - Multi-criteria toolbar: Search input (company name, GSTIN, contact), Account Status filter dropdown, and Contract Status filter dropdown.
+  - Pagination controls with total count and page range indicator.
+- **Add Client Modal Dialog:** Accessible dialog featuring 3 structured fieldsets:
+  1. *Company Profile:* Company Legal Name, Trade Name, Corporate GSTIN, Corporate PAN, Primary Contact Person, Official Contact Email, Contact Mobile (+91 prefix), Billing Address.
+  2. *Contract Terms:* Contract Reference / SLA Code, Contract Status select, Start Date, End Date (validated `>= Start Date`), Terms & Notes.
+  3. *Billing Configuration:* Billing Rate in ₹ Rupees (with clear helper text explaining integer paise persistence: Rupees × 100), Billing Unit select (`MONTHLY`, `HOURLY`, `DAILY`), Payment Terms (Net Days), and Account Status.
+- **Edit Client Modal Dialog:** Pre-populates all existing client fields with an advisory warning alert (`Downstream Workforce & Billing Impact: Modifying contract dates or billing rate cards directly affects upcoming deployment rosters, attendance timesheets, and automated invoice calculations`).
+- **Client Details Drawer (Zero Fake Data Guarantee):**
+  - Header with enterprise name, trade brand, UUID, and badges.
+  - Corporate & Tax Identifiers card.
+  - Contract Terms & Commercial Rate Card card.
+  - Downstream Operational Modules panel with explicit empty state cards for Physical Sites (Phase 4 / Day 15), Workforce Deployments (Phase 4 / Day 15), and Invoices & Billing (Phase 5 / Day 35).
 
 ---
 

@@ -20,6 +20,12 @@ import {
   handleEmployeeVerifyOtp,
   handleEmployeeLogout,
 } from "./routes/employee-auth";
+import {
+  handleListClients,
+  handleCreateClient,
+  handleGetClient,
+  handleUpdateClient,
+} from "./routes/clients";
 
 export * from "./types";
 export * from "./config";
@@ -35,11 +41,13 @@ export * from "./services/scope.service";
 export * from "./services/document.service";
 export * from "./services/otp.service";
 export * from "./services/otp-provider.service";
+export * from "./services/client.service";
 export * from "./routes/health";
 export * from "./routes/auth";
 export * from "./routes/scopes";
 export * from "./routes/documents";
 export * from "./routes/employee-auth";
+export * from "./routes/clients";
 
 export default {
   async fetch(request: Request, env: Env, _ctx: any): Promise<Response> {
@@ -245,7 +253,72 @@ export default {
         );
       }
 
-      // 7. API Root Info
+      // 7. Day 9: Client Management Routes (OPS Administration & Client Portal)
+      if (
+        (path === "/api/v1/clients" || path === "/api/clients") &&
+        method === "GET"
+      ) {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        return await handleListClients(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      if (
+        (path === "/api/v1/clients" || path === "/api/clients") &&
+        method === "POST"
+      ) {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        return await handleCreateClient(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      const clientMatch = path.match(/^\/api(?:\/v1)?\/clients\/([^/]+)$/);
+      if (clientMatch) {
+        const clientId = clientMatch[1]!;
+        if (method === "GET") {
+          if (!db) {
+            throw new Error("Database service unavailable");
+          }
+          return await handleGetClient(
+            request,
+            env,
+            db,
+            clientId,
+            requestId,
+            allowedOrigins,
+          );
+        }
+
+        if (method === "PATCH") {
+          if (!db) {
+            throw new Error("Database service unavailable");
+          }
+          return await handleUpdateClient(
+            request,
+            env,
+            db,
+            clientId,
+            requestId,
+            allowedOrigins,
+          );
+        }
+      }
+
+      // 8. API Root Info
       if (
         (path === "/" || path === "/api" || path === "/api/v1") &&
         method === "GET"

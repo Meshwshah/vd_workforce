@@ -110,3 +110,38 @@ export interface AuthContext {
   sessionId: string;
   requestId: string;
 }
+
+// Day 9 Client Management Domain Types
+export type ContractStatus = "DRAFT" | "ACTIVE" | "EXPIRED" | "TERMINATED";
+export type BillingUnit = "HOURLY" | "DAILY" | "MONTHLY";
+
+export interface ClientCompanyRecord {
+  id: string;
+  companyName: string;
+  tradeName: string | null;
+  pan: string | null;
+  gstin: string | null;
+  primaryContactName: string | null;
+  primaryContactEmail: string | null;
+  primaryContactPhone: string | null;
+  billingAddress: string | null;
+  status: ClientCompanyStatus;
+  contractStartDate: string | null;
+  contractEndDate: string | null;
+  contractReference: string | null;
+  contractStatus: ContractStatus;
+  contractTerms: string | null;
+  billingRatePaise: number;
+  billingUnit: BillingUnit;
+  paymentTermsDays: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ClientListResult {
+  clients: ClientCompanyRecord[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
