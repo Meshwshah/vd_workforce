@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Authority:** Project Lead Architect & Engineering Standards  
 **Status:** Mandatory Engineering Policy  
-**Last Updated:** 07 October 2026 (Day 9 Complete)  
+**Last Updated:** 21 October 2026 (Day 14 Complete)  
 
 ---
 
@@ -50,6 +50,14 @@ The platform is built strictly on the Cloudflare serverless edge ecosystem.
   - Statutory deductions (EPF, ESIC, PT, TDS): calculated and stored in paise.
   - Invoices (subtotals, CGST, SGST, IGST, invoice totals): stored in paise.
 - Conversions to Rupees (`₹`) are permitted **only** at the final presentation/display layer in UI views or PDF generators.
+
+### Rule 2.4: Candidate Onboarding & Employee Master Conversion Invariants
+1. A candidate can only enter onboarding if their recruitment status is `SELECTED`.
+2. A candidate cannot be converted to Employee Master (`employees`) unless their onboarding record is in `APPROVED` status with all 6 statutory checklist items verified (Identity, Address Proof, Bank Details, Statutory Forms, Medical Fitness, Joining Kit).
+3. Employee creation must generate an immutable, unique `employee_code` formatted as `VDWF-{YYYY}-{0001}`.
+4. Converting a candidate to an Employee Master updates the candidate status to `HIRED` and onboarding status to `COMPLETED`.
+5. Duplicate conversion attempts must fail safely with HTTP 409 Conflict.
+6. The created Employee Master record must have zero client assignment. Client assignment is deferred strictly to `deployments`.
 
 ---
 

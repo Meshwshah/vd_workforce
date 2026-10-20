@@ -5,7 +5,7 @@
 **Approved Sources:** *VD Workforce Project Overview Report* & *VD Workforce Project Timeline*  
 **Architecture:** Cloudflare-First / Cloudflare-Only  
 **Status:** Active Living Document (Synchronized with Codebase)  
-**Last Updated:** 21 October 2026 (Day 12 Complete)  
+**Last Updated:** 21 October 2026 (Day 14 Complete)  
 
 ---
 
@@ -225,6 +225,45 @@ Reporting & Forensic Audit Trail
   - Statutory identity protection: masked Aadhaar reference (`XXXX-XXXX-1234`) with PII restricted lock indicator, masked PAN (`XXXXX1234F`), and zero HMAC leak.
   - Confirmation-based pipeline status transitions with notes capture dialogs triggering `PATCH /api/v1/candidates/:id/status`.
   - Zero raw PII exposure guarantee across table views, detail dossiers, and client-side payloads.
+
+### 3.19 Candidate Screening, Trade-Specific Scoring and Interview Evaluation (Day 13)
+- **Trade Competency Screening Assessment (`candidate_assessments`)**:
+  - Evaluation rubric based on 4 standardized criteria: Technical Knowledge (0–25), Practical Hands-on Skill (0–25), Industrial Safety & PPE Awareness (0–25), and Reliability & Attitude (0–25).
+  - Server-calculated total score out of 100 (`totalScore = sum of 4 criteria`); client-submitted totals are strictly unauthoritative.
+  - Historical assessment rounds are preserved without destructive overwriting.
+  - Creating an assessment on a `SOURCED` candidate automatically advances their pipeline status to `SCREENING`.
+  - Disqualified/rejected candidates cannot receive new assessments.
+- **Candidate Interview Scheduling & Evaluation (`candidate_interviews`)**:
+  - Structured scheduling supporting `TECHNICAL`, `HR`, `CLIENT_PREVIEW`, and `FINAL` interview rounds with ISO timestamps.
+  - Interviewer assignment validated against active system users.
+  - Scheduling an interview validates candidate state (requires `SCREENING` or `INTERVIEW_SCHEDULED`) and transitions `SCREENING` candidates to `INTERVIEW_SCHEDULED`.
+  - Interview feedback capture with 1–5 star rating and evaluation remarks.
+  - Outcome progression: marking an interview as `SELECTED` advances the candidate to `SELECTED`. Marking as `REJECTED` transitions the candidate to terminal `REJECTED`.
+- **Recruitment Pipeline Overview (`GET /api/v1/recruitment/overview`)**:
+  - Consolidated metrics across pipeline states, recent assessments, and upcoming scheduled interviews.
+
+### 3.20 Candidate Onboarding, Joining Kit & Employee Master Creation (Day 14)
+- **Candidate Onboarding Workflow (`candidate_onboarding`)**:
+  - Initiation restricted strictly to candidates in `SELECTED` status (`POST /api/v1/candidates/:id/onboarding`); sets candidate status to `ONBOARDING`.
+  - Captures anticipated joining date, reporting location, emergency contact, verified bank details, UAN, and ESIC numbers.
+  - Duplicate prevention: attempting to re-initiate onboarding for a candidate with an active record fails with HTTP 409 Conflict.
+- **Statutory Joining Checklist & Verification Gates**:
+  - 6 mandatory verification gates:
+    1. Identity Verification (Aadhaar / Photo ID)
+    2. Address Proof Verification
+    3. Bank Details Verification
+    4. Statutory Forms Execution (EPF Form 11 & Gratuity Form F)
+    5. Medical Fitness Certificate Approval
+    6. Joining Kit Issuance & Safety Guidelines Acknowledgement
+  - Incremental updates via `PATCH /api/v1/candidates/:id/onboarding/checklist`.
+  - Strict approval gate (`POST /api/v1/candidates/:id/onboarding/approve`): all 6 items must be verified before onboarding can be approved.
+- **Lifelong Employee Master Creation (`POST /api/v1/candidates/:id/onboarding/convert-to-employee`)**:
+  - **NON-NEGOTIABLE ARCHITECTURAL INVARIANT**: The `employees` table represents lifelong employment with VD Workforce and **NEVER contains `client_company_id`**. Client assignment belongs exclusively in `deployments`.
+  - Generates immutable sequential Employee Code formatted as `VDWF-{YYYY}-{0001}`.
+  - Converts candidate identity, verified bank account, and statutory references into the `employees` table.
+  - Updates candidate status to `HIRED` and onboarding status to `COMPLETED`.
+  - Duplicate conversion prevention: repeated calls fail safely with HTTP 409 Conflict.
+  - Immutable audit trail recording `EMPLOYEE_CREATED` with zero sensitive data leakage.
 
 ---
 

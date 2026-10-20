@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Maintainer:** Lead Software Architect & Core Engineering Team  
 **Status:** Living Architectural Memory & Decisions Repository  
-**Last Updated:** 21 October 2026 (Day 12 Complete)  
+**Last Updated:** 21 October 2026 (Day 14 Complete)  
 
 ---
 
@@ -234,6 +234,29 @@
   4. **Strict OPS Role Access Confinement:**
      - The recruitment interface is restricted exclusively to Operations staff with `RECRUITMENT_READ` clearance. Non-OPS roles (`CLIENT`, `EMPLOYEE`, `INSTITUTE`) receive an explicit HTTP 403 Forbidden state and cannot access candidate directories.
 - **Consequences:** Provides a responsive, accessible, and privacy-compliant candidate management interface for operations while strictly preventing unauthorized PII disclosure and illegal pipeline transitions.
+
+### ADR 021: Standardized Competency Scoring & Multi-Round Interview Evaluation Architecture
+- **Date:** 21 October 2026 (Day 13)
+- **Status:** **Accepted & Enforced**
+- **Context:** Delivering structured competency assessments and multi-round interview tracking for industrial staffing trades (FITTER, WELDER, ELECTRICIAN, etc.).
+- **Decisions:**
+  1. **Four-Criterion Normalized Scoring Scale:** Assessments evaluate candidates across Technical Knowledge (0–25), Practical Skill (0–25), Safety Awareness (0–25), and Reliability & Attitude (0–25).
+  2. **Server-Side Total Calculation:** Total score (0–100) is derived strictly on the server from the individual criteria. Client-submitted totals are untrusted.
+  3. **Historical Non-Destructive Records:** Multiple screening assessments and interview rounds produce distinct rows linked to the candidate. Overwriting historical assessments is forbidden.
+  4. **State Machine Confinement:** Scheduling interviews requires that the candidate has completed preliminary screening (`SCREENING` or `INTERVIEW_SCHEDULED`). Marking an interview as `SELECTED` advances the candidate to `SELECTED`. Disqualifications transition to `REJECTED`.
+- **Consequences:** Provides transparent, tamper-resistant candidate evaluation history while maintaining pipeline state integrity.
+
+### ADR 022: Statutory Onboarding Verification Gates & Lifelong Employee Master Architecture
+- **Date:** 21 October 2026 (Day 14)
+- **Status:** **Accepted & Enforced**
+- **Context:** Establishing the formal onboarding workflow and creating the lifelong Employee Master record upon statutory verification.
+- **Decisions:**
+  1. **Strict Eligibility Gate:** Only candidates in `SELECTED` status are eligible to enter onboarding. Sourced or in-screening candidates cannot skip the hiring process.
+  2. **Mandatory 6-Gate Verification:** Onboarding approval requires 100% verification across Identity, Address Proof, Bank Details, Statutory Forms (EPF Form 11 & Gratuity Form F), Medical Fitness, and Joining Kit issuance.
+  3. **Lifelong Employee Master Invariant (Zero `client_company_id`):** The `employees` table represents durable employment with VD Workforce and **NEVER contains `client_company_id`**. Client deployments are dynamic and modeled strictly through `deployments`.
+  4. **Sequential Employee Code Generation:** Formal conversion generates a unique, human-readable employee code (`VDWF-{YEAR}-{SEQUENCE}`) and marks the candidate `HIRED` and onboarding `COMPLETED`.
+  5. **Duplicate Prevention:** Unique constraint `idx_employees_candidate_id_unique` and state check prevent repeated employee creation (HTTP 409 Conflict).
+- **Consequences:** Ensures full statutory compliance under Indian labor law while maintaining absolute architectural integrity of the Employee Master.
 
 ---
 

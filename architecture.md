@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Architecture:** Cloudflare-First / Cloudflare-Only Serverless Architecture  
 **Status:** Active Living Blueprint (Synchronized with Codebase)  
-**Last Updated:** 21 October 2026 (Day 12 Complete)  
+**Last Updated:** 21 October 2026 (Day 14 Complete)  
 
 ---
 
@@ -667,6 +667,135 @@ All pipeline status changes require explicit confirmation through modal dialogs 
 [Immutable Audit Log + Success Notification]
 ```
 Attempts to execute unauthorized or invalid status jumps (e.g. attempting to re-activate a `REJECTED` candidate) are rejected by the server-side state machine with `HTTP 400 Bad Request`.
+
+---
+
+## 16. Candidate Screening, Trade-Specific Scoring & Interview Evaluation Architecture (Day 13)
+
+### 16.1 Screening & Evaluation Schema (Migration 0009)
+```sql
+CREATE TABLE `candidate_assessments` (
+	`id` text PRIMARY KEY NOT NULL,
+	`candidate_id` text NOT NULL REFERENCES `candidates`(`id`) ON DELETE cascade,
+	`assessor_user_id` text REFERENCES `users`(`id`) ON DELETE set null,
+	`trade` text NOT NULL,
+	`assessment_date` text NOT NULL,
+	`technical_knowledge_score` integer NOT NULL,
+	`practical_skill_score` integer NOT NULL,
+	`safety_awareness_score` integer NOT NULL,
+	`reliability_attitude_score` integer NOT NULL,
+	`total_score` integer NOT NULL,
+	`outcome` text NOT NULL,
+	`notes` text,
+	`created_at` text DEFAULT (CURRENT_TIMESTAMP) NOT NULL,
+	`updated_at` text DEFAULT (CURRENT_TIMESTAMP) NOT NULL
+);
+
+CREATE TABLE `candidate_interviews` (
+	`id` text PRIMARY KEY NOT NULL,
+	`candidate_id` text NOT NULL REFERENCES `candidates`(`id`) ON DELETE cascade,
+	`assessment_id` text REFERENCES `candidate_assessments`(`id`) ON DELETE set null,
+	`interviewer_user_id` text REFERENCES `users`(`id`) ON DELETE set null,
+	`interview_type` text DEFAULT 'TECHNICAL' NOT NULL,
+	`scheduled_at` text NOT NULL,
+	`status` text DEFAULT 'SCHEDULED' NOT NULL,
+	`outcome` text DEFAULT 'PENDING' NOT NULL,
+	`feedback` text,
+	`rating` integer,
+	`created_at` text DEFAULT (CURRENT_TIMESTAMP) NOT NULL,
+	`updated_at` text DEFAULT (CURRENT_TIMESTAMP) NOT NULL
+);
+```
+
+### 16.2 Standardized Competency Scoring Rubric
+Trade competency is evaluated across 4 standardized criteria, each scored on an integer scale from 0 to 25:
+1. **Technical / Trade Knowledge (0–25):** Blueprint interpretation, tool selection, equipment operation, tolerances.
+2. **Practical Hands-on Skill (0–25):** Execution accuracy, joint quality/finishing, operational speed, craftsmanship.
+3. **Safety & PPE Awareness (0–25):** PPE compliance, hazard identification, lockout/tagout awareness, workshop orderliness.
+4. **Reliability & Attitude (0–25):** Shift punctuality, communication, teamwork, adherence to supervisor instructions.
+
+**Server-Side Score Authority:** Total score (`0–100`) is computed exclusively on the server as `totalScore = technical + practical + safety + reliability`. Client-submitted totals are disregarded.
+
+### 16.3 Historical Assessment Integrity
+- Historical assessments are preserved: multiple assessment attempts generate new records rather than overwriting historical attempts.
+- Creating an assessment on a candidate in `SOURCED` state automatically advances their status to `SCREENING`.
+- Disqualified/rejected candidates cannot receive new assessments or interviews.
+
+---
+
+## 17. Candidate Onboarding, Joining Kit & Employee Master Creation Architecture (Day 14)
+
+### 17.1 Onboarding Data Model (Migration 0010)
+```sql
+CREATE TABLE `candidate_onboarding` (
+	`id` text PRIMARY KEY NOT NULL,
+	`candidate_id` text NOT NULL REFERENCES `candidates`(`id`) ON DELETE cascade,
+	`status` text DEFAULT 'INITIATED' NOT NULL,
+	`initiated_by_user_id` text REFERENCES `users`(`id`) ON DELETE set null,
+	`reviewed_by_user_id` text REFERENCES `users`(`id`) ON DELETE set null,
+	`review_notes` text,
+	`joining_date` text NOT NULL,
+	`reporting_location` text NOT NULL,
+	`emergency_contact_name` text,
+	`emergency_contact_phone` text,
+	`emergency_contact_relation` text,
+	`bank_account_number` text,
+	`bank_ifsc_code` text,
+	`bank_name` text,
+	`uan_number` text,
+	`esic_number` text,
+	`identity_verified` integer DEFAULT 0 NOT NULL,
+	`address_proof_verified` integer DEFAULT 0 NOT NULL,
+	`bank_details_verified` integer DEFAULT 0 NOT NULL,
+	`statutory_forms_signed` integer DEFAULT 0 NOT NULL,
+	`medical_fitness_verified` integer DEFAULT 0 NOT NULL,
+	`joining_kit_issued` integer DEFAULT 0 NOT NULL,
+	`created_at` text DEFAULT (CURRENT_TIMESTAMP) NOT NULL,
+	`updated_at` text DEFAULT (CURRENT_TIMESTAMP) NOT NULL
+);
+CREATE UNIQUE INDEX `idx_onboarding_candidate_unique` ON `candidate_onboarding` (`candidate_id`);
+```
+
+### 17.2 The 6 Statutory Verification Gates
+Onboarding review and approval requires 100% completion of the following 6 gates:
+1. `identity_verified`: Verification of government photo identity (Aadhaar / Voter ID).
+2. `address_proof_verified`: Proof of permanent / current residence verification.
+3. `bank_details_verified`: Direct deposit verification via cancelled cheque or passbook copy.
+4. `statutory_forms_signed`: Mandatory EPF Form 11 and Payment of Gratuity Form F nomination.
+5. `medicalFitnessVerified`: Fit-to-work industrial health checkup confirmation.
+6. `joiningKitIssued`: Physical or digital issuance of joining kit instructions, PPE guidelines, and safety code.
+
+### 17.3 The Lifelong Employee Master Architecture
+```
+                               Candidate Sourcing & Intake Pipeline
+                                                │
+                          [SOURCED] ──► [SCREENING] ──► [INTERVIEW_SCHEDULED]
+                                                              │
+                                                              ▼
+                                                         [SELECTED]
+                                                              │
+                                                              ▼ (POST /onboarding)
+                                                    [candidate_onboarding]
+                                                              │
+                                                              ▼ (6 Verification Gates)
+                                                     Status: APPROVED
+                                                              │
+                                                              ▼ (POST /convert-to-employee)
+                                                     [employees] TABLE
+                                                    Lifelong Employee Master
+                                                (Zero client_company_id!)
+                                                              │
+                                                              ▼
+                                                        [deployments]
+                                                   (Client assignment in Phase 4)
+```
+
+**Non-Negotiable Architecture Invariant:**
+- The `employees` table **NEVER contains `client_company_id`**.
+- An employee is employed by VD Workforce, not the client. Client assignments belong strictly to the `deployments` table.
+- Conversion creates a unique sequential Employee Code formatted as `VDWF-{YEAR}-{0001}` and sets candidate status to `HIRED` and onboarding to `COMPLETED`.
+- Duplicate conversion attempts are rejected with `HTTP 409 Conflict`.
+
 
 
 

@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Approved Baseline:** 60-Day Official Development Timeline  
 **Start Date:** 03 October 2026  
-**Current Date:** 21 October 2026 (Day 12 Complete)  
+**Current Date:** 21 October 2026 (Days 13 & 14 Complete)  
 **Status:** Active Living Tracker (Synchronized with Codebase)  
 
 ---
@@ -20,8 +20,9 @@
 | **Phase 3: Client Portal** | Day 10 | Client Portal Login Management & Client Portal Shell | **100% Complete** (Day 10 Done) |
 | **Phase 3: Recruitment** | Day 11 | Candidate Sourcing & Intake Pipeline APIs | **100% Complete** (Day 11 Done) |
 | **Phase 3: Recruitment** | Day 12 | Candidate Directory UI, Search, Filtering & Sensitive-Data Security | **100% Complete** (Day 12 Done) |
-| **Phase 3: Recruitment** | Days 13–14 | Candidate Screening, Pre-Onboarding & Employee Master | Planned (Next: Day 13) |
-| **Phase 4** | Days 15–22 | Deployments, Sites, Geofencing, Biometrics & Shift Management | Planned |
+| **Phase 3: Recruitment** | Day 13 | Candidate Screening, Trade Competency Scoring & Interview Evaluation | **100% Complete** (Day 13 Done) |
+| **Phase 3: Onboarding** | Day 14 | Candidate Onboarding, Joining Kit & Employee Master Creation | **100% Complete** (Day 14 Done) |
+| **Phase 4** | Days 15–22 | Deployments, Sites, Geofencing, Biometrics & Shift Management | Planned (Next: Day 15) |
 | **Phase 5** | Days 23–32 | Time & Attendance Engine, Daily Punches, Overtime & Leave | Planned |
 | **Phase 6** | Days 33–44 | Salary Structures, Statutory Compliance, EPF/ESIC & Payroll | Planned |
 | **Phase 7** | Days 45–54 | Client Portal, Attendance Verification, Invoicing & Billing | Planned |
@@ -363,6 +364,56 @@
   - [x] Disaster recovery drill: 100% data integrity in 19ms (`pnpm run db:drill`).
   - [x] Production web build: successful (`pnpm --filter @vd/web run build`).
 
+### Day 13: Candidate Screening, Trade-Specific Scoring and Interview Evaluation (21 Oct 2026) — `[x] Completed`
+- [x] Screening & Evaluation Data Model (Migration `0009_sparkling_assessment_interviews.sql`):
+  - [x] Created `candidate_assessments` table with technical knowledge, practical skill, safety awareness, and reliability scores.
+  - [x] Created `candidate_interviews` table with interview rounds, interviewer assignment, scheduled timestamps, status, outcome, and feedback ratings.
+  - [x] Established Drizzle relations connecting candidates to multiple historical assessments and interviews.
+- [x] Scoring & Screening APIs (`apps/api/src/routes/assessments.ts`, `apps/api/src/services/assessment.service.ts`):
+  - [x] `POST /api/v1/candidates/:id/assessments`: Validates 4 criteria (0–25 each) and calculates total score (0–100) strictly server-side.
+  - [x] Advances `SOURCED` candidates automatically to `SCREENING`.
+  - [x] `GET /api/v1/candidates/:id/assessments`: Retrieves chronological assessment history.
+  - [x] `POST /api/v1/candidates/:id/interviews`: Validates candidate state, assigns interviewer, and schedules interview (advancing candidate to `INTERVIEW_SCHEDULED`).
+  - [x] `PATCH /api/v1/candidates/:id/interviews/:interviewId`: Updates status, feedback rating, and outcome (advancing candidate to `SELECTED` or terminal `REJECTED`).
+  - [x] `GET /api/v1/recruitment/overview`: Live summary metrics of recruitment stages, recent assessments, and upcoming interviews.
+- [x] Web UI Components (`apps/web/src/components/screening.ts`):
+  - [x] `renderScreeningAssessmentModal` with interactive 4-criterion input and live total score calculation.
+  - [x] `renderInterviewSchedulingModal` with interview type selection, datetime picker, and interviewer assignment.
+  - [x] `renderInterviewFeedbackModal` with 5-star rating, outcome selection, and feedback notes.
+  - [x] `renderCandidateAssessmentsList` and `renderCandidateInterviewsList` dossier history cards.
+- [x] Automated Test Suite & Verification:
+  - [x] Created 18 comprehensive automated tests in `tests/day13_candidate_screening_interview.test.ts`.
+
+### Day 14: Candidate Onboarding, Joining Kit and Employee Master Creation (21 Oct 2026) — `[x] Completed`
+- [x] Onboarding Data Model (Migration `0010_candidate_onboarding.sql`):
+  - [x] Created `candidate_onboarding` table with unique constraint on `candidate_id`.
+  - [x] 6 statutory verification flags: `identity_verified`, `address_proof_verified`, `bank_details_verified`, `statutory_forms_signed`, `medical_fitness_verified`, `joining_kit_issued`.
+  - [x] Tracked anticipated joining date, reporting facility, emergency contacts, verified bank details, UAN, and ESIC.
+- [x] Onboarding & Employee Master APIs (`apps/api/src/routes/onboarding.ts`, `apps/api/src/services/onboarding.service.ts`):
+  - [x] `POST /api/v1/candidates/:id/onboarding`: Validates candidate is `SELECTED`, starts onboarding, and sets status to `ONBOARDING`.
+  - [x] Rejects duplicate onboarding initiation with HTTP 409 Conflict.
+  - [x] `PATCH /api/v1/candidates/:id/onboarding/checklist`: Updates verification gates and transitions status to `IN_PROGRESS`.
+  - [x] `POST /api/v1/candidates/:id/onboarding/approve`: Strictly enforces that all 6 verification items are verified before approving.
+  - [x] `POST /api/v1/candidates/:id/onboarding/convert-to-employee`: Creates lifelong Employee Master record in `employees`.
+  - [x] **NON-NEGOTIABLE ARCHITECTURAL INVARIANT**: Verified that `employees` table NEVER contains `client_company_id`.
+  - [x] Generates immutable sequential Employee Code formatted as `VDWF-{YEAR}-{0001}`.
+  - [x] Updates candidate status to `HIRED` and onboarding to `COMPLETED`.
+  - [x] Duplicate prevention: repeated conversion calls fail safely with HTTP 409 Conflict.
+  - [x] `GET /api/v1/onboarding/overview`: Consolidated metrics for onboarding progress.
+- [x] Web UI Components (`apps/web/src/components/onboarding.ts`):
+  - [x] `renderStartOnboardingModal` with date, location, and statutory details.
+  - [x] `renderCandidateOnboardingDetailView` with 6-gate statutory checklist and verification action toggles.
+  - [x] `renderEmployeeCreationResultModal` displaying newly generated Employee Code.
+- [x] Automated Test Suite & Verification:
+  - [x] Created 16 comprehensive automated tests in `tests/day14_onboarding_employee_master.test.ts`.
+  - [x] Vitest test suite: 335 / 335 tests passing across 15 suites.
+  - [x] Flutter mobile test suite: 29 / 29 tests passing.
+  - [x] Monorepo total: 364 / 364 passing tests.
+  - [x] TypeScript typecheck: 0 errors (`pnpm typecheck`).
+  - [x] Flutter analyzer: 0 issues (`flutter analyze`).
+  - [x] Disaster recovery drill: 100% data integrity in 18ms across 34 tables (`pnpm run db:drill`).
+  - [x] Production web build: successful (`pnpm --filter @vd/web run build`).
+
 ---
 
 ## 3. High-Level Roadmap (Days 11 to 60)
@@ -370,13 +421,12 @@
 ### Phase 3: Recruitment, Sourcing & Onboarding (Days 11–14)
 - **Day 11:** Candidate Sourcing & Intake Pipeline APIs (COMPLETED).
 - **Day 12:** Candidate Directory UI, Search, Filtering & Sensitive-Data Security (COMPLETED).
-- **Day 13:** Candidate Screening, Scoring & Interview Evaluation.
-- **Day 14:** Pre-Onboarding KYC & Employee Master Conversion.
+- **Day 13:** Candidate Screening, Scoring & Interview Evaluation (COMPLETED).
+- **Day 14:** Pre-Onboarding KYC & Employee Master Conversion (COMPLETED).
 
-### Phase 3: Time, Attendance & Overtime Engine (Days 13–20)
-- **Day 13:** Daily Attendance Punch Ingestion API (Mobile GPS & Biometric webhook).
-- **Day 14:** Geofence Validation & Attendance Verification Rules.
-- **Day 15:** Shift Matching, Late Arrival & Early Departure Calculation.
+### Phase 4: Deployments, Sites, Geofencing, Biometrics & Shift Management (Days 15–22)
+- **Day 15:** Deployment Engine Foundation & Client Worksites Management.
+- **Day 16:** Work Shifts Master, Shift Rotations & Deployment Assignments.
 - **Day 16:** Daily Attendance Consolidation & Status Computation (`PRESENT`, `ABSENT`, `HALF_DAY`).
 - **Day 17:** Overtime (OT) Calculation Engine & Eligibility Rules.
 - **Day 18:** Overtime Approval Workflow (Client Supervisor & Ops approval queues).

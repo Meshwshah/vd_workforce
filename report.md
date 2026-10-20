@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Maintainer:** Lead Software Architect & Development Team  
 **Status:** Permanent Development Journal  
-**Current Sequence Date:** 21 October 2026 (Day 12 Complete)  
+**Current Sequence Date:** 21 October 2026 (Days 13 & 14 Complete)  
 
 ---
 
@@ -379,18 +379,84 @@ Across the first 8 days of the approved 60-day development plan, Foundation & Se
 
 ---
 
-## 3. Cumulative Metrics & System Health (As of Day 12)
+### Day 13: Candidate Screening, Trade-Specific Scoring and Interview Evaluation
+- **Date:** 21 October 2026
+- **Scope:** Candidate trade competency assessment data model, 4-criterion standardized scoring rubric (Technical, Practical, Safety, Reliability), server-side total score calculation, non-destructive assessment history, multi-round interview scheduling with interviewer assignment, interview feedback rating, state machine progression (`SOURCED` -> `SCREENING` -> `INTERVIEW_SCHEDULED` -> `SELECTED` / `REJECTED`), and recruitment overview dashboard API.
+- **Key Deliverables:**
+  - **Database Migration (`0009_sparkling_assessment_interviews.sql`):** Added `candidate_assessments` and `candidate_interviews` tables with foreign keys and cascade rules. Total tables: 33.
+  - **Shared Schemas & Standardized Rubric (`@vd/shared`):**
+    - Added `CandidateAssessmentRecord`, `CandidateInterviewRecord`, `RecruitmentOverview` types.
+    - Added `CandidateAssessmentCreateSchema` with 4 criteria (0–25 each) and server-side `calculateAssessmentTotalScore`.
+    - Added `CandidateInterviewCreateSchema` and `CandidateInterviewUpdateSchema`.
+  - **Backend API Endpoints (`apps/api`):**
+    - `POST /api/v1/candidates/:id/assessments`: Validates criteria and calculates total score (0–100) server-side; advances `SOURCED` candidates to `SCREENING`.
+    - `GET /api/v1/candidates/:id/assessments`: Retrieves chronological assessment history without destructive overwriting.
+    - `POST /api/v1/candidates/:id/interviews`: Validates candidate state, assigns interviewer, schedules interview, and transitions candidate to `INTERVIEW_SCHEDULED`.
+    - `PATCH /api/v1/candidates/:id/interviews/:interviewId`: Records feedback, rating (1–5), and outcome (advancing candidate to `SELECTED` or terminal `REJECTED`).
+    - `GET /api/v1/recruitment/overview`: Live summary metrics of recruitment stages, recent assessments, and upcoming interviews.
+  - **Web UI Components (`apps/web/src/components/screening.ts`):**
+    - `renderScreeningAssessmentModal`: 4-criterion assessment input with live total calculation.
+    - `renderInterviewSchedulingModal`: Datetime picker, interview type, and interviewer selector.
+    - `renderInterviewFeedbackModal`: 5-star rating selector, outcome options, and feedback textarea.
+    - `renderCandidateAssessmentsList` & `renderCandidateInterviewsList`: Dossier history cards.
+  - **Automated Test Suite:** Added `tests/day13_candidate_screening_interview.test.ts` (18 comprehensive automated tests).
+- **Verification:**
+  - 319 Vitest tests passing across 14 suites.
+  - 29 Flutter tests passing across 5 suites.
+  - 0 TypeScript compiler errors across all packages (`pnpm typecheck`).
+  - 0 Flutter analyzer issues (`flutter analyze`).
+  - Disaster recovery drill passing in 20ms across 33 tables (`pnpm run db:drill`).
+  - Web production build passing with 0 errors (`pnpm --filter @vd/web run build`).
+  - Git Commit: `ffd5867`.
+
+---
+
+### Day 14: Candidate Onboarding, Joining Kit and Employee Master Creation
+- **Date:** 21 October 2026
+- **Scope:** Candidate onboarding workflow for `SELECTED` candidates, 6 statutory verification gates, joining kit issuance tracking, onboarding approval, lifelong Employee Master creation in `employees`, sequential employee code generation (`VDWF-{YEAR}-{0001}`), duplicate conversion prevention, and strict preservation of the lifelong Employee Master invariant (zero `client_company_id` on `employees`).
+- **Key Deliverables:**
+  - **Database Migration (`0010_candidate_onboarding.sql`):** Added `candidate_onboarding` table with unique constraint on `candidate_id` and 6 verification flags (`identity_verified`, `address_proof_verified`, `bank_details_verified`, `statutory_forms_signed`, `medical_fitness_verified`, `joining_kit_issued`). Total tables: 34.
+  - **Shared Types & Schemas (`@vd/shared`):**
+    - Added `CandidateOnboardingRecord`, `OnboardingChecklist`, `EmployeeMasterCreationResult`, `OnboardingOverview`.
+    - Added `CandidateOnboardingStartSchema`, `OnboardingChecklistUpdateSchema`, `OnboardingApproveSchema`.
+  - **Backend API Endpoints (`apps/api`):**
+    - `POST /api/v1/candidates/:id/onboarding`: Validates candidate is in `SELECTED` status, creates onboarding record, and sets status to `ONBOARDING`. Rejects duplicates with HTTP 409 Conflict.
+    - `GET /api/v1/candidates/:id/onboarding`: Retrieves candidate onboarding progress and verification checklist (bank account masked).
+    - `PATCH /api/v1/candidates/:id/onboarding/checklist`: Updates verification flags and transitions status to `IN_PROGRESS`.
+    - `POST /api/v1/candidates/:id/onboarding/approve`: Strictly enforces that all 6 verification items are verified before approving.
+    - `POST /api/v1/candidates/:id/onboarding/convert-to-employee`: Finalizes approved onboarding, creates lifelong Employee Master record with sequential code, marks candidate `HIRED` and onboarding `COMPLETED`. Rejects duplicates with HTTP 409 Conflict.
+    - `GET /api/v1/onboarding/overview`: Consolidated metrics for onboarding progress.
+  - **NON-NEGOTIABLE LIFELONG EMPLOYEE MASTER INVARIANT:**
+    - Verified via SQL `PRAGMA table_info(employees)` and Drizzle schema that `employees` table **NEVER contains `client_company_id`**. Client assignment belongs exclusively in `deployments`.
+  - **Web UI Components (`apps/web/src/components/onboarding.ts`):**
+    - `renderStartOnboardingModal`: Anticipated joining date, facility location, and statutory details.
+    - `renderCandidateOnboardingDetailView`: 6-gate statutory checklist and verification action toggles.
+    - `renderEmployeeCreationResultModal`: Modal displaying newly generated Employee Code.
+  - **Automated Test Suite:** Added `tests/day14_onboarding_employee_master.test.ts` (16 comprehensive automated tests).
+- **Verification:**
+  - 335 Vitest tests passing across 15 suites.
+  - 29 Flutter tests passing across 5 suites.
+  - Total 364 / 364 automated tests passing monorepo-wide.
+  - 0 TypeScript compiler errors across all packages (`pnpm typecheck`).
+  - 0 Flutter analyzer issues (`flutter analyze`).
+  - Disaster recovery drill passing in 18ms with 100% data integrity across 34 tables (`pnpm run db:drill`).
+  - Web production build passing with 0 errors (`pnpm --filter @vd/web run build`).
+  - Git Commit: `37b46a1`.
+
+---
+
+## 3. Cumulative Metrics & System Health (As of Day 14)
 
 | Metric | Current Count | Status |
 | :--- | :--- | :--- |
-| **Database Tables** | 31 Tables | Verified & Fully Relational |
-| **D1 SQL Migrations** | 9 Migrations (`0000` to `0008`) | Immutable & Applied Cleanly |
-| **Automated Backend Tests** | 301 Tests | 100% Passing (Vitest) |
+| **Database Tables** | 34 Tables | Verified & Fully Relational |
+| **D1 SQL Migrations** | 11 Migrations (`0000` to `0010`) | Immutable & Applied Cleanly |
+| **Automated Backend Tests** | 335 Tests | 100% Passing (Vitest) |
 | **Automated Mobile Tests** | 29 Tests | 100% Passing (Flutter test) |
-| **Total Automated Tests** | 330 Tests | 100% Passing across all stacks |
+| **Total Automated Tests** | 364 Tests | 100% Passing across all stacks |
 | **TypeScript Typecheck** | 0 Errors | Strict across all packages |
 | **Flutter Analyzer** | 0 Issues | Strict analyze clean |
-| **Disaster Recovery Drill**| 100% Passing (19ms) | Schema & rows restored with SHA-256 match across 31 tables |
+| **Disaster Recovery Drill**| 100% Passing (18ms) | Schema & rows restored with SHA-256 match across 34 tables |
 | **Web Build Status** | Passing (0 Errors) | Compiles with 0 errors |
 | **System Roles** | 14 Roles | Operations, Client, Institute, Field |
 | **Granular Permissions** | 53 Permissions | Strongly Typed String Literals |
@@ -398,15 +464,15 @@ Across the first 8 days of the approved 60-day development plan, Foundation & Se
 
 ---
 
-## 4. Next Milestone: Day 13 Readiness
+## 4. Next Milestone: Day 15 Readiness
 
-The repository is primed to execute **Phase 3 (Day 13): Candidate Screening, Scoring & Interview Evaluation**:
-1. Days 1–12 are 100% complete, tested, and validated.
-2. Next Day 13 objectives:
-   - Candidate trade competency assessment and preliminary screening forms.
-   - Standardized evaluation scoring rubric per trade category.
-   - Interview scheduling, interviewer assignment, and feedback capture.
-   - Status pipeline advancement from `SCREENING` to `INTERVIEW_SCHEDULED` and `SELECTED` / `REJECTED`.
+Phase 3 (Recruitment, Sourcing & Onboarding) is now **100% Complete**.
+The repository is primed to begin **Phase 4: Deployments, Sites, Geofencing, Biometrics & Shift Management**:
+1. Days 1–14 are 100% complete, tested, validated, and pushed.
+2. Next Day 15 objectives:
+   - Client physical worksites data model and worksite management APIs (`/ops/sites`, `/clients/:id/sites`).
+   - Worksite geofencing coordinates (latitude, longitude, geofence radius in meters).
+   - Deployment engine foundation associating employees with client worksites without violating the Employee Master rule.
 
 
 
