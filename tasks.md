@@ -18,7 +18,8 @@
 | **Foundation Close** | Day 8 | Reusable Web UI Component Foundation & Security Hardening | **100% Complete** (Day 8 Done) |
 | **Phase 3: Core Master** | Day 9 | Client Management (Companies, Contract Terms, Billing Rates) | **100% Complete** (Day 9 Done) |
 | **Phase 3: Client Portal** | Day 10 | Client Portal Login Management & Client Portal Shell | **100% Complete** (Day 10 Done) |
-| **Phase 3: Recruitment** | Days 11–14 | Candidate Sourcing, Pre-Onboarding, KYC & Employee Master | Planned (Next: Day 11) |
+| **Phase 3: Recruitment** | Day 11 | Candidate Sourcing & Intake Pipeline APIs | **100% Complete** (Day 11 Done) |
+| **Phase 3: Recruitment** | Days 12–14 | Candidate Sourcing UI, Screening, Pre-Onboarding & Employee Master | Planned (Next: Day 12) |
 | **Phase 4** | Days 15–22 | Deployments, Sites, Geofencing, Biometrics & Shift Management | Planned |
 | **Phase 5** | Days 23–32 | Time & Attendance Engine, Daily Punches, Overtime & Leave | Planned |
 | **Phase 6** | Days 33–44 | Salary Structures, Statutory Compliance, EPF/ESIC & Payroll | Planned |
@@ -290,15 +291,46 @@
   - [x] Database disaster recovery drill passing in 20ms across 31 tables (`pnpm run db:drill`).
   - [x] Production web build passing (`pnpm --filter @vd/web run build`).
 
+### Day 11: Candidate Sourcing & Intake Pipeline APIs (COMPLETED)
+- [x] Database Schema & Migrations (`packages/database`):
+  - [x] Evolved `candidates` table with `sourcing_channel` ('WALK_IN', 'REFERRAL', 'MOBILIZATION_DRIVE', 'CAMPUS_DRIVE'), `referred_by`, `drive_name`, `drive_location`, `institute_id` (FK to `institutes.id`), `notes`, `aadhaar_hash` (keyed HMAC-SHA256 for duplicate check), `status` (default 'SOURCED').
+  - [x] Maintained unique indexes `idx_candidates_phone` and `idx_candidates_aadhaar_hash` to enforce duplicate defense at the database tier.
+  - [x] Created forward-only migration `packages/database/drizzle/migrations/0008_conscious_sentinel.sql` and registered in `meta/_journal.json`.
+  - [x] Verified Disaster Recovery drill (`pnpm run db:drill`) passes in 19ms across 31 tables with 100% equivalence.
+- [x] Shared Domain Types & Validation (`packages/shared`):
+  - [x] Added `SourcingChannel`, `CandidateRecord`, and `CandidateListResult` domain types.
+  - [x] Implemented `CandidateCreateSchema` with Indian phone normalization, sourcing channel superRefinements (attribution checks), and literal initial status `SOURCED`.
+  - [x] Implemented `CandidateStatusUpdateSchema` and `CandidateQuerySchema`.
+  - [x] Implemented authoritative `ALLOWED_CANDIDATE_STATUS_TRANSITIONS` state machine (`SOURCED` -> `SCREENING` -> `INTERVIEW_SCHEDULED` -> `SELECTED`, with `REJECTED` allowed from active stages).
+- [x] Backend Services & Cloudflare Workers API (`apps/api`):
+  - [x] Implemented Web Crypto `computeHmacSha256` in `apps/api/src/utils/crypto.ts` for privacy-preserving Aadhaar deduplication.
+  - [x] Redacted `aadhaar_hash` and `aadhaarhash` in `AuditService` to prevent internal credential leakage.
+  - [x] Implemented `CandidateService` (`createCandidate`, `getCandidateById`, `listCandidates`, `updateCandidateStatus`) with normalized phone & keyed HMAC-SHA256 Aadhaar deduplication (HTTP 409 Conflict).
+  - [x] Preserved Lifelong Employee Master rule: candidates are strictly maintained in `candidates` and never inserted into `employees`.
+  - [x] Created route handlers in `apps/api/src/routes/candidates.ts` and mounted routes in `apps/api/src/index.ts`:
+    - `POST /api/v1/candidates` (OPS with `RECRUITMENT_MANAGE`)
+    - `GET /api/v1/candidates` (OPS with `RECRUITMENT_READ`)
+    - `GET /api/v1/candidates/:id` (OPS with `RECRUITMENT_READ`)
+    - `PATCH /api/v1/candidates/:id/status` (OPS with `RECRUITMENT_MANAGE`)
+  - [x] Enforced RBAC: OPS authorized; CLIENT and EMPLOYEE rejected with HTTP 403 Forbidden; unauthenticated rejected with HTTP 401.
+- [x] Automated Test Suite & Verification:
+  - [x] Created 25 comprehensive tests in `tests/day11_candidate_sourcing.test.ts`.
+  - [x] Vitest test suite: 272 / 272 tests passing across 12 suites (100% pass rate).
+  - [x] Flutter mobile test suite: 29 / 29 tests passing.
+  - [x] Monorepo total: 301 / 301 passing tests.
+  - [x] TypeScript typecheck: 0 errors (`pnpm typecheck`).
+  - [x] Flutter analyzer: 0 issues (`flutter analyze`).
+  - [x] Production web build: successful (`pnpm --filter @vd/web run build`).
+
 ---
 
 ## 3. High-Level Roadmap (Days 11 to 60)
 
 ### Phase 3: Recruitment, Sourcing & Onboarding (Days 11–14)
-- **Day 11:** Candidate Sourcing & Intake Pipeline APIs (`POST /api/v1/candidates`, channel tracking, deduplication).
-- **Day 12:** Candidate Screening & Verification.
-- **Day 13:** Candidate Offer & Pre-Onboarding Workflow.
-- **Day 14:** Week 2 Integration & Testing.
+- **Day 11:** Candidate Sourcing & Intake Pipeline APIs (COMPLETED).
+- **Day 12:** Candidate Sourcing UI, Search & Pipeline Management.
+- **Day 13:** Candidate Screening, Scoring & Interview Evaluation.
+- **Day 14:** Pre-Onboarding KYC & Employee Master Conversion.
 
 ### Phase 3: Time, Attendance & Overtime Engine (Days 13–20)
 - **Day 13:** Daily Attendance Punch Ingestion API (Mobile GPS & Biometric webhook).

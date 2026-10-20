@@ -14,6 +14,7 @@ export interface Env {
   APP_ENV?: string;
   SMS_GATEWAY_URL?: string;
   SMS_API_KEY?: string;
+  AADHAAR_HMAC_KEY?: string;
 }
 
 // Request context for tracing and metadata

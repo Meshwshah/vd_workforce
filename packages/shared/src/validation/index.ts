@@ -178,37 +178,158 @@ export const ClientListQuerySchema = z.object({
 });
 
 
-// Candidate schema
-export const CandidateCreateSchema = z.object({
-  id: z.string().uuid().optional(),
-  fullName: z.string().min(2).max(100),
-  phone: z.string().regex(INDIAN_MOBILE_REGEX, "Invalid mobile number"),
-  email: z.string().email().nullable().optional(),
-  qualification: z.string().max(100).nullable().optional(),
-  trade: z.string().min(2).max(100),
-  experienceYears: z.number().nonnegative().max(50).default(0),
-  aadhaarNumber: z
-    .string()
-    .regex(AADHAAR_REGEX, "Aadhaar must be 12 digits")
-    .nullable()
-    .optional(),
-  panNumber: z
-    .string()
-    .regex(PAN_REGEX, "Invalid PAN format")
-    .toUpperCase()
-    .nullable()
-    .optional(),
-  status: z
-    .enum([
-      "SOURCED",
-      "SCREENING",
-      "INTERVIEW_SCHEDULED",
-      "SELECTED",
-      "REJECTED",
-      "ONBOARDING",
-      "HIRED",
-    ])
-    .default("SOURCED"),
+// Candidate schemas (Day 11 Recruitment Foundation)
+export const SourcingChannelEnum = z.enum([
+  "WALK_IN",
+  "REFERRAL",
+  "MOBILIZATION_DRIVE",
+  "CAMPUS_DRIVE",
+]);
+
+export const CandidateCreateSchema = z
+  .object({
+    id: z.string().uuid().optional(),
+    fullName: z
+      .string()
+      .trim()
+      .min(2, "Full name must be at least 2 characters")
+      .max(100, "Full name must not exceed 100 characters"),
+    phone: z.string().transform((val, ctx) => {
+      const normalized = normalizePhone(val);
+      if (!normalized) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            "Invalid phone number format. Must be a valid 10-digit Indian mobile number.",
+        });
+        return z.NEVER;
+      }
+      return normalized;
+    }),
+    email: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .email("Invalid email address format")
+      .max(255)
+      .nullable()
+      .optional(),
+    qualification: z.string().trim().max(100).nullable().optional(),
+    trade: z
+      .string()
+      .trim()
+      .min(2, "Trade must be at least 2 characters")
+      .max(100, "Trade must not exceed 100 characters"),
+    experienceYears: z
+      .number()
+      .int("Experience must be an integer")
+      .nonnegative("Experience cannot be negative")
+      .max(50, "Experience cannot exceed 50 years")
+      .default(0),
+    sourcingChannel: SourcingChannelEnum.default("WALK_IN"),
+    referredBy: z.string().trim().max(100).nullable().optional(),
+    driveName: z.string().trim().max(100).nullable().optional(),
+    driveLocation: z.string().trim().max(100).nullable().optional(),
+    instituteId: z.string().uuid("Invalid Institute ID").nullable().optional(),
+    notes: z.string().trim().max(500).nullable().optional(),
+    aadhaarNumber: z
+      .string()
+      .trim()
+      .regex(AADHAAR_REGEX, "Aadhaar must be exactly 12 digits")
+      .nullable()
+      .optional(),
+    panNumber: z
+      .string()
+      .trim()
+      .regex(PAN_REGEX, "Invalid PAN format")
+      .toUpperCase()
+      .nullable()
+      .optional(),
+    status: z
+      .literal("SOURCED", {
+        errorMap: () => ({
+          message:
+            "Initial candidate status must be SOURCED. Status progression is managed via status endpoints.",
+        }),
+      })
+      .optional()
+      .default("SOURCED"),
+  })
+  .superRefine((data, ctx) => {
+    if (data.sourcingChannel === "REFERRAL") {
+      if (!data.referredBy || data.referredBy.trim().length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["referredBy"],
+          message:
+            "Referrer name/details are required when sourcing channel is REFERRAL",
+        });
+      }
+    } else if (data.sourcingChannel === "MOBILIZATION_DRIVE") {
+      if (!data.driveName || data.driveName.trim().length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["driveName"],
+          message:
+            "Drive name is required when sourcing channel is MOBILIZATION_DRIVE",
+        });
+      }
+    } else if (data.sourcingChannel === "CAMPUS_DRIVE") {
+      if (!data.instituteId || data.instituteId.trim().length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["instituteId"],
+          message:
+            "Institute ID is required when sourcing channel is CAMPUS_DRIVE",
+        });
+      }
+    }
+  });
+
+export const CandidateStatusEnum = z.enum([
+  "SOURCED",
+  "SCREENING",
+  "INTERVIEW_SCHEDULED",
+  "SELECTED",
+  "REJECTED",
+  "ONBOARDING",
+  "HIRED",
+]);
+
+export const ALLOWED_CANDIDATE_STATUS_TRANSITIONS: Record<
+  string,
+  readonly string[]
+> = {
+  SOURCED: ["SCREENING", "REJECTED"],
+  SCREENING: ["INTERVIEW_SCHEDULED", "REJECTED"],
+  INTERVIEW_SCHEDULED: ["SELECTED", "REJECTED"],
+  SELECTED: ["ONBOARDING", "REJECTED"],
+  ONBOARDING: ["HIRED", "REJECTED"],
+  REJECTED: [],
+  HIRED: [],
+};
+
+export function isValidCandidateStatusTransition(
+  currentStatus: string,
+  targetStatus: string,
+): boolean {
+  const allowed = ALLOWED_CANDIDATE_STATUS_TRANSITIONS[currentStatus];
+  if (!allowed) return false;
+  return allowed.includes(targetStatus);
+}
+
+export const CandidateStatusUpdateSchema = z.object({
+  status: CandidateStatusEnum,
+  notes: z.string().trim().max(500).nullable().optional(),
+});
+
+export const CandidateQuerySchema = z.object({
+  status: CandidateStatusEnum.optional(),
+  sourcingChannel: SourcingChannelEnum.optional(),
+  trade: z.string().trim().optional(),
+  search: z.string().trim().optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
 // Employee Master schema

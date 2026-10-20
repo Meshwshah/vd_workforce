@@ -547,6 +547,65 @@ CREATE INDEX `idx_password_reset_tokens_expires_at` ON `password_reset_tokens` (
   - `Deployed Workers`: Real-time distinct employee count from `deployments` (`WHERE client_company_id = ? AND status = 'ACTIVE'`).
   - Displays explicit, honest empty states when downstream records are pending onboarding in Phase 4.
 
+---
+
+## 14. Candidate Sourcing & Intake Pipeline Architecture (Day 11)
+
+### 14.1 Schema Evolution & Database Architecture (Migration 0008)
+```sql
+ALTER TABLE `candidates` ADD `aadhaar_hash` text;
+ALTER TABLE `candidates` ADD `sourcing_channel` text DEFAULT 'WALK_IN' NOT NULL;
+ALTER TABLE `candidates` ADD `referred_by` text;
+ALTER TABLE `candidates` ADD `drive_name` text;
+ALTER TABLE `candidates` ADD `drive_location` text;
+ALTER TABLE `candidates` ADD `institute_id` text REFERENCES institutes(id) ON DELETE set null;
+ALTER TABLE `candidates` ADD `notes` text;
+DROP INDEX IF EXISTS `idx_candidates_phone`;
+CREATE UNIQUE INDEX `idx_candidates_phone` ON `candidates` (`phone`);
+CREATE UNIQUE INDEX `idx_candidates_aadhaar_hash` ON `candidates` (`aadhaar_hash`);
+CREATE INDEX `idx_candidates_sourcing_channel` ON `candidates` (`sourcing_channel`);
+CREATE INDEX `idx_candidates_institute_id` ON `candidates` (`institute_id`);
+```
+
+### 14.2 Multi-Channel Sourcing Attribution
+Every candidate record captured in the intake pipeline is attributed to one of four authoritative sourcing channels:
+1. `WALK_IN`: Candidate applies directly at the physical branch or recruitment office.
+2. `REFERRAL`: Candidate referred by an existing workforce member, supervisor, or field agent. Requires `referred_by` attribution metadata.
+3. `MOBILIZATION_DRIVE`: Sourced through organized rural or industrial workforce mobilization camps. Requires `drive_name` and optional `drive_location`.
+4. `CAMPUS_DRIVE`: Sourced through partner ITIs, polytechnics, or vocational training institutes. Foreign key references `institutes.id`.
+
+### 14.3 Privacy-Preserving Duplicate Defense
+- **Phone Deduplication:** All raw phone inputs are normalized through `normalizePhone` (strips country prefix `+91`, leading zeros, dashes, and whitespace). Database-level uniqueness constraint (`idx_candidates_phone`) and pre-insert query check return `HTTP 409 Conflict` on duplicates.
+- **Keyed HMAC-SHA256 Aadhaar Deduplication:**
+  - Raw 12-digit Aadhaar numbers are never stored in plaintext or logged.
+  - Hashing uses Web Crypto API (`crypto.subtle.sign("HMAC", ...)`) with a dedicated edge secret key (`AADHAAR_HMAC_KEY`).
+  - Uniqueness is enforced at the database level (`idx_candidates_aadhaar_hash`). A matching hash returns `HTTP 409 Conflict`.
+  - Stored references are strictly masked (`XXXX-XXXX-1234`) via `aadhaar_reference`.
+  - Internal sensitive hash values (`aadhaar_hash`) are automatically redacted in audit logging and omitted from all public API envelopes.
+
+### 14.4 Enforced Intake State Machine
+```mermaid
+stateDiagram-v2
+    [*] --> SOURCED : POST /api/v1/candidates
+    SOURCED --> SCREENING : PATCH /candidates/:id/status
+    SOURCED --> REJECTED : Disqualified
+    SCREENING --> INTERVIEW_SCHEDULED : Cleared Screening
+    SCREENING --> REJECTED : Failed Screening
+    INTERVIEW_SCHEDULED --> SELECTED : Assessment Cleared
+    INTERVIEW_SCHEDULED --> REJECTED : Assessment Failed
+    SELECTED --> ONBOARDING : Phase 3 Pre-Onboarding (Day 13+)
+    REJECTED --> [*] : Terminal
+```
+- **Privileged State Jump Prevention:** New candidate registrations must strictly enter as `SOURCED`. Supplying an advanced state returns `400 Bad Request`.
+- **State Transition Guard:** `CandidateService.updateCandidateStatus` verifies valid state machine transitions via `isValidCandidateStatusTransition`. Any disallowed transition throws a `400 Bad Request`.
+- **Comprehensive Audit Trail:** Every status change emits an immutable `STATUS_CHANGE` audit log recording `beforeState` and `afterState` without leaking sensitive identity data.
+
+### 14.5 Lifelong Employee Master Architecture Preservation
+- Candidates remain in the `candidates` table throughout all recruitment stages.
+- No client company foreign key (`client_company_id`) or employee record (`employees`) is created at the intake stage.
+- Client assignments remain strictly temporal via `deployments` during Phase 4.
+
+
 
 
 

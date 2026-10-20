@@ -36,6 +36,8 @@ const SENSITIVE_KEYS_TO_REDACT = new Set([
   "otp",
   "code",
   "cookie",
+  "aadhaarhash",
+  "aadhaar_hash",
 ]);
 
 /**

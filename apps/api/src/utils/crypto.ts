@@ -212,3 +212,28 @@ export async function verifyOtpHash(
   return timingSafeEqual(computedHash, expectedHash);
 }
 
+/**
+ * Compute keyed HMAC-SHA-256 hex digest for sensitive identity deduplication (e.g. Aadhaar).
+ * Native Web Crypto API execution; zero external runtime dependencies.
+ */
+export async function computeHmacSha256(
+  data: string,
+  secretKey: string,
+): Promise<string> {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secretKey),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    encoder.encode(data),
+  );
+  return toHex(signature);
+}
+
+

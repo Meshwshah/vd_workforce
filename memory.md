@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Maintainer:** Lead Software Architect & Core Engineering Team  
 **Status:** Living Architectural Memory & Decisions Repository  
-**Last Updated:** 21 October 2026 (Day 10 Complete)  
+**Last Updated:** 21 October 2026 (Day 11 Complete)  
 
 ---
 
@@ -192,6 +192,26 @@
      - The Dashboard API (`GET /api/v1/client/dashboard`) derives the client company identity strictly from the verified session context (`authContext.clientCompanyId`).
      - Real-data KPI cards (Contract Status, Agreed Billing Rate in integer paise, Active Sites count, Deployed Workers count) are queried directly from D1 (`client_companies`, `sites`, `deployments`) with zero fake mock arrays.
 - **Consequences:** Hardens tenant boundary enforcement, protects against credential stuffing and stale session hijacking, and enforces clean corporate separation.
+
+### ADR 019: Sourcing Channel Attribution, Keyed HMAC Aadhaar Deduplication, and Pipeline State Machine
+- **Date:** 21 October 2026 (Day 11)
+- **Status:** **Accepted & Enforced**
+- **Context:** Implementing Day 11 Candidate Sourcing & Intake Pipeline APIs.
+- **Decisions:**
+  1. **Authoritative Sourcing Channel Tracking:** Every candidate registered in the platform must be tagged with a valid channel (`WALK_IN`, `REFERRAL`, `MOBILIZATION_DRIVE`, `CAMPUS_DRIVE`). Attribution metadata (`referred_by`, `drive_name`, `drive_location`, `institute_id`) is strictly validated via schema refinements.
+  2. **Privacy-Preserving Keyed HMAC Aadhaar Deduplication:**
+     - Raw 12-digit Aadhaar numbers are never stored in plaintext or logged in database/audit tables.
+     - Aadhaar deduplication is performed via keyed HMAC-SHA256 (`crypto.subtle`) using an edge environment secret (`AADHAAR_HMAC_KEY`).
+     - Stored values in `candidates` table: `aadhaar_hash` (unique HMAC-SHA256 hex string) and `aadhaar_reference` (masked display string `XXXX-XXXX-1234`).
+     - If duplicate phone or Aadhaar HMAC hash is detected upon intake, the API rejects with HTTP 409 Conflict.
+     - Internal `aadhaar_hash` is strictly redacted from audit logs and omitted from all public API envelopes.
+  3. **Enforced Pipeline State Machine:**
+     - Initial status upon intake is strictly forced to `SOURCED`. Any attempt to supply an advanced status on creation returns HTTP 400 Bad Request.
+     - Status updates are managed exclusively via `PATCH /api/v1/candidates/:id/status`.
+     - Valid state progression: `SOURCED` -> `SCREENING` -> `INTERVIEW_SCHEDULED` -> `SELECTED`. Disqualifications transition to `REJECTED`.
+     - Direct illegal state jumps (e.g. `SOURCED` directly to `SELECTED` or `HIRED`) are rejected with HTTP 400 Bad Request.
+  4. **Lifelong Employee Master Integrity:** Candidates remain exclusively in the `candidates` table. They are never prematurely inserted into `employees`, and no client company foreign key (`client_company_id`) is associated with candidates or employees.
+- **Consequences:** Provides leak-proof PII compliance under the Indian DPDP Act, prevents candidate record duplication across recruitment channels, and enforces rigorous pipeline state governance.
 
 ---
 

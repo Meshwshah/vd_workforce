@@ -183,3 +183,40 @@ export interface PasswordResetInitiationResponse {
   deliveryChannel: string;
 }
 
+// Day 11 Candidate Sourcing & Intake Domain Types
+export type SourcingChannel =
+  | "WALK_IN"
+  | "REFERRAL"
+  | "MOBILIZATION_DRIVE"
+  | "CAMPUS_DRIVE";
+
+export interface CandidateRecord {
+  id: string;
+  fullName: string;
+  phone: string;
+  email: string | null;
+  qualification: string | null;
+  trade: string;
+  experienceYears: number;
+  aadhaarReference: string | null;
+  panReference: string | null;
+  sourcingChannel: SourcingChannel;
+  referredBy: string | null;
+  driveName: string | null;
+  driveLocation: string | null;
+  instituteId: string | null;
+  notes: string | null;
+  status: CandidateStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CandidateListResult {
+  candidates: CandidateRecord[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+

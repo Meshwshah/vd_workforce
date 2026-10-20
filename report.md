@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Maintainer:** Lead Software Architect & Development Team  
 **Status:** Permanent Development Journal  
-**Current Sequence Date:** 21 October 2026 (Day 10 Complete)  
+**Current Sequence Date:** 21 October 2026 (Day 11 Complete)  
 
 ---
 
@@ -315,18 +315,47 @@ Across the first 8 days of the approved 60-day development plan, Foundation & Se
 
 ---
 
-## 3. Cumulative Metrics & System Health (As of Day 10)
+### Day 11: Candidate Sourcing & Intake Pipeline APIs
+- **Date:** 21 October 2026
+- **Scope:** Multi-channel candidate intake APIs, sourcing attribution (`WALK_IN`, `REFERRAL`, `MOBILIZATION_DRIVE`, `CAMPUS_DRIVE`), privacy-preserving phone & keyed HMAC-SHA256 Aadhaar deduplication, intake pipeline status progression (`SOURCED` -> `SCREENING` -> `INTERVIEW_SCHEDULED` -> `SELECTED`), and immutable audit logging.
+- **Key Deliverables:**
+  - **Database Migration (`0008_conscious_sentinel.sql`):** Added `sourcing_channel`, `referred_by`, `drive_name`, `drive_location`, `institute_id` (FK to `institutes.id`), `notes`, `aadhaar_hash` (keyed HMAC-SHA256 for duplicate check), `status` (default 'SOURCED'). Maintained unique indexes on `phone` and `aadhaar_hash`. Total tables: 31.
+  - **Shared Types & Schemas (`@vd/shared`):** Added `SourcingChannel`, `CandidateRecord`, `CandidateListResult`, `CandidateCreateSchema`, `CandidateStatusUpdateSchema`, `CandidateQuerySchema`, `ALLOWED_CANDIDATE_STATUS_TRANSITIONS`, and `isValidCandidateStatusTransition`.
+  - **Backend API Endpoints (`apps/api`):**
+    - `POST /api/v1/candidates`: OPS registers new candidates with channel attribution and strict initial status `SOURCED`.
+    - `GET /api/v1/candidates`: Lists candidates with status, channel, trade filtering, keyword search, and pagination.
+    - `GET /api/v1/candidates/:id`: Fetches single candidate record with safe metadata (zero sensitive hash leak).
+    - `PATCH /api/v1/candidates/:id/status`: Transitions candidate status along enforced state machine (`SOURCED` -> `SCREENING` -> `INTERVIEW_SCHEDULED` -> `SELECTED`, with disqualification to `REJECTED`). Disallows illegal state jumps.
+  - **Duplicate Defense & PII Privacy:**
+    - Indian mobile number normalization and uniqueness check returning HTTP 409 Conflict.
+    - Keyed HMAC-SHA256 Aadhaar deduplication using edge secret (`AADHAAR_HMAC_KEY`). Raw Aadhaar is never stored or logged; only masked `XXXX-XXXX-1234` is stored in `aadhaar_reference`.
+    - Redacted internal `aadhaar_hash` from audit logging and public API envelopes.
+  - **Lifelong Employee Master Integrity:** Candidates remain exclusively in the `candidates` table and are never inserted into `employees`.
+  - **Automated Test Suite:**
+    - Added `tests/day11_candidate_sourcing.test.ts` (25 comprehensive automated tests).
+- **Verification:**
+  - 272 Vitest tests passing across 12 suites (25 new Day 11 tests added).
+  - 29 Flutter tests passing across 5 suites.
+  - Total 301 / 301 automated tests passing monorepo-wide.
+  - 0 TypeScript compiler errors across all packages (`pnpm typecheck`).
+  - 0 Flutter analyzer issues (`flutter analyze`).
+  - Disaster recovery drill passing in 19ms with 100% data integrity across 31 tables (`pnpm run db:drill`).
+  - `@vd/web` build passing with 0 errors (`pnpm --filter @vd/web run build`).
+
+---
+
+## 3. Cumulative Metrics & System Health (As of Day 11)
 
 | Metric | Current Count | Status |
 | :--- | :--- | :--- |
-| **Database Tables** | 31 Tables | Verified & Fully Relational (Added `password_reset_tokens`) |
-| **D1 SQL Migrations** | 8 Migrations (`0000` to `0007`) | Immutable & Applied Cleanly |
-| **Automated Backend Tests** | 247 Tests | 100% Passing (Vitest) |
+| **Database Tables** | 31 Tables | Verified & Fully Relational |
+| **D1 SQL Migrations** | 9 Migrations (`0000` to `0008`) | Immutable & Applied Cleanly |
+| **Automated Backend Tests** | 272 Tests | 100% Passing (Vitest) |
 | **Automated Mobile Tests** | 29 Tests | 100% Passing (Flutter test) |
-| **Total Automated Tests** | 276 Tests | 100% Passing across all stacks |
+| **Total Automated Tests** | 301 Tests | 100% Passing across all stacks |
 | **TypeScript Typecheck** | 0 Errors | Strict across all packages |
 | **Flutter Analyzer** | 0 Issues | Strict analyze clean |
-| **Disaster Recovery Drill**| 100% Passing (20ms) | Schema & rows restored with SHA-256 match across 31 tables |
+| **Disaster Recovery Drill**| 100% Passing (19ms) | Schema & rows restored with SHA-256 match across 31 tables |
 | **Web Build Status** | Passing (0 Errors) | Compiles with 0 errors |
 | **System Roles** | 14 Roles | Operations, Client, Institute, Field |
 | **Granular Permissions** | 53 Permissions | Strongly Typed String Literals |
@@ -334,15 +363,15 @@ Across the first 8 days of the approved 60-day development plan, Foundation & Se
 
 ---
 
-## 4. Next Milestone: Day 11 Readiness
+## 4. Next Milestone: Day 12 Readiness
 
-The repository is primed to execute **Phase 3 (Day 11): Candidate Sourcing & Intake Pipeline APIs**:
-1. Days 1–10 are 100% complete, tested, and validated.
-2. Next Day 11 objectives:
-   - Candidate intake and registration endpoints (`POST /api/v1/candidates`).
-   - Sourcing channel tracking (Walk-in, Referral, Mobilization drive, Campus drive).
-   - Candidate deduplication by phone and Aadhaar hash.
-   - Sourcing pipeline status progression (`SOURCED` → `SCREENING` → `INTERVIEW_SCHEDULED`).
+The repository is primed to execute **Phase 3 (Day 12): Candidate Sourcing UI, Search & Pipeline Management**:
+1. Days 1–11 are 100% complete, tested, and validated.
+2. Next Day 12 objectives:
+   - Sourcing pipeline dashboard and candidate directory views (`apps/web`).
+   - Sourcing channel filtering and status pipeline tabs.
+   - Candidate intake modal and channel attribution forms.
+   - Status transition action triggers and audit history inspection.
 
 
 

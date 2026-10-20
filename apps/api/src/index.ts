@@ -32,6 +32,12 @@ import {
   handleCompletePasswordReset,
   handleGetClientDashboard,
 } from "./routes/clients";
+import {
+  handleListCandidates,
+  handleGetCandidate,
+  handleCreateCandidate,
+  handleUpdateCandidateStatus,
+} from "./routes/candidates";
 
 export * from "./types";
 export * from "./config";
@@ -49,12 +55,14 @@ export * from "./services/otp.service";
 export * from "./services/otp-provider.service";
 export * from "./services/reset-provider.service";
 export * from "./services/client.service";
+export * from "./services/candidate.service";
 export * from "./routes/health";
 export * from "./routes/auth";
 export * from "./routes/scopes";
 export * from "./routes/documents";
 export * from "./routes/employee-auth";
 export * from "./routes/clients";
+export * from "./routes/candidates";
 
 export default {
   async fetch(request: Request, env: Env, _ctx: any): Promise<Response> {
@@ -430,6 +438,75 @@ export default {
             allowedOrigins,
           );
         }
+      }
+
+      // Day 11: Candidate Sourcing & Intake Pipeline Routes
+      if (
+        (path === "/api/v1/candidates" || path === "/api/candidates") &&
+        method === "GET"
+      ) {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        return await handleListCandidates(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      if (
+        (path === "/api/v1/candidates" || path === "/api/candidates") &&
+        method === "POST"
+      ) {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        return await handleCreateCandidate(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      const candidateStatusMatch = path.match(
+        /^\/api(?:\/v1)?\/candidates\/([^/]+)\/status$/,
+      );
+      if (candidateStatusMatch && method === "PATCH") {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        const candidateId = candidateStatusMatch[1]!;
+        return await handleUpdateCandidateStatus(
+          request,
+          env,
+          db,
+          candidateId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      const candidateDetailMatch = path.match(
+        /^\/api(?:\/v1)?\/candidates\/([^/]+)$/,
+      );
+      if (candidateDetailMatch && method === "GET") {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        const candidateId = candidateDetailMatch[1]!;
+        return await handleGetCandidate(
+          request,
+          env,
+          db,
+          candidateId,
+          requestId,
+          allowedOrigins,
+        );
       }
 
       // 8. API Root Info
