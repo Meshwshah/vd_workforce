@@ -271,5 +271,69 @@ export interface RecruitmentOverview {
   upcomingInterviews: CandidateInterviewRecord[];
 }
 
+// Day 14 Candidate Onboarding, Joining Kit & Employee Master Creation Types
+export type OnboardingStatus =
+  | "INITIATED"
+  | "IN_PROGRESS"
+  | "APPROVED"
+  | "REJECTED"
+  | "COMPLETED";
+
+export interface OnboardingChecklist {
+  identityVerified: boolean;
+  addressProofVerified: boolean;
+  bankDetailsVerified: boolean;
+  statutoryFormsSigned: boolean;
+  medicalFitnessVerified: boolean;
+  joiningKitIssued: boolean;
+}
+
+export interface CandidateOnboardingRecord {
+  id: string;
+  candidateId: string;
+  candidateName?: string;
+  candidatePhone?: string;
+  candidateTrade?: string;
+  status: OnboardingStatus;
+  initiatedByUserId: string | null;
+  reviewedByUserId: string | null;
+  reviewNotes: string | null;
+  joiningDate: string;
+  reportingLocation: string;
+  emergencyContactName: string | null;
+  emergencyContactPhone: string | null;
+  emergencyContactRelation: string | null;
+  bankAccountNumber: string | null;
+  bankIfscCode: string | null;
+  bankName: string | null;
+  uanNumber: string | null;
+  esicNumber: string | null;
+  checklist: OnboardingChecklist;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EmployeeMasterCreationResult {
+  employeeId: string;
+  employeeCode: string;
+  candidateId: string;
+  fullName: string;
+  phone: string;
+  trade: string;
+  employmentStatus: string;
+  createdAt: string;
+}
+
+export interface OnboardingOverview {
+  totalOnboarding: number;
+  initiatedCount: number;
+  inProgressCount: number;
+  approvedCount: number;
+  completedCount: number;
+  rejectedCount: number;
+  recentOnboarding: CandidateOnboardingRecord[];
+}
+
+
 
 

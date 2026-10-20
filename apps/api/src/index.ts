@@ -46,6 +46,14 @@ import {
   handleUpdateCandidateInterview,
   handleGetRecruitmentOverview,
 } from "./routes/assessments";
+import {
+  handleStartCandidateOnboarding,
+  handleGetCandidateOnboarding,
+  handleUpdateOnboardingChecklist,
+  handleApproveOnboarding,
+  handleConvertToEmployeeMaster,
+  handleGetOnboardingOverview,
+} from "./routes/onboarding";
 
 export * from "./types";
 export * from "./config";
@@ -613,6 +621,109 @@ export default {
           db,
           candidateId,
           interviewId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      // Day 14: Candidate Onboarding & Employee Master Creation Routes
+      if (
+        (path === "/api/v1/onboarding/overview" || path === "/api/onboarding/overview") &&
+        method === "GET"
+      ) {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        return await handleGetOnboardingOverview(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      const onboardingMatch = path.match(
+        /^\/api(?:\/v1)?\/candidates\/([^/]+)\/onboarding$/,
+      );
+      if (onboardingMatch && method === "POST") {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        const candidateId = onboardingMatch[1]!;
+        return await handleStartCandidateOnboarding(
+          request,
+          env,
+          db,
+          candidateId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+      if (onboardingMatch && method === "GET") {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        const candidateId = onboardingMatch[1]!;
+        return await handleGetCandidateOnboarding(
+          request,
+          env,
+          db,
+          candidateId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      const onboardingChecklistMatch = path.match(
+        /^\/api(?:\/v1)?\/candidates\/([^/]+)\/onboarding\/checklist$/,
+      );
+      if (onboardingChecklistMatch && method === "PATCH") {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        const candidateId = onboardingChecklistMatch[1]!;
+        return await handleUpdateOnboardingChecklist(
+          request,
+          env,
+          db,
+          candidateId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      const onboardingApproveMatch = path.match(
+        /^\/api(?:\/v1)?\/candidates\/([^/]+)\/onboarding\/approve$/,
+      );
+      if (onboardingApproveMatch && method === "POST") {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        const candidateId = onboardingApproveMatch[1]!;
+        return await handleApproveOnboarding(
+          request,
+          env,
+          db,
+          candidateId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      const convertEmployeeMatch = path.match(
+        /^\/api(?:\/v1)?\/candidates\/([^/]+)\/onboarding\/convert-to-employee$/,
+      );
+      if (convertEmployeeMatch && method === "POST") {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        const candidateId = convertEmployeeMatch[1]!;
+        return await handleConvertToEmployeeMaster(
+          request,
+          env,
+          db,
+          candidateId,
           requestId,
           allowedOrigins,
         );

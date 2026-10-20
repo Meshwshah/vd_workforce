@@ -821,4 +821,74 @@ export const CandidateInterviewUpdateSchema = z.object({
 });
 export type CandidateInterviewUpdate = z.infer<typeof CandidateInterviewUpdateSchema>;
 
+// Day 14 Candidate Onboarding & Employee Master Creation Schemas
+export const OnboardingStatusEnum = z.enum([
+  "INITIATED",
+  "IN_PROGRESS",
+  "APPROVED",
+  "REJECTED",
+  "COMPLETED",
+]);
+
+export const CandidateOnboardingStartSchema = z.object({
+  joiningDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Joining date must be in YYYY-MM-DD format"),
+  reportingLocation: z
+    .string()
+    .trim()
+    .min(3, "Reporting location must be at least 3 characters")
+    .max(200),
+  emergencyContactName: z.string().trim().min(2).max(100).nullable().optional(),
+  emergencyContactPhone: z
+    .string()
+    .regex(INDIAN_MOBILE_REGEX, "Must be a valid 10-digit Indian mobile number")
+    .nullable()
+    .optional(),
+  emergencyContactRelation: z.string().trim().max(50).nullable().optional(),
+  bankAccountNumber: z
+    .string()
+    .trim()
+    .min(9, "Bank account number must be at least 9 digits")
+    .max(18, "Bank account number cannot exceed 18 digits")
+    .nullable()
+    .optional(),
+  bankIfscCode: z
+    .string()
+    .trim()
+    .regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, "Must be a valid 11-character Indian IFSC code")
+    .nullable()
+    .optional(),
+  bankName: z.string().trim().max(100).nullable().optional(),
+  uanNumber: z
+    .string()
+    .trim()
+    .regex(/^\d{12}$/, "UAN must be exactly 12 digits")
+    .nullable()
+    .optional(),
+  esicNumber: z
+    .string()
+    .trim()
+    .regex(/^\d{17}$/, "ESIC number must be exactly 17 digits")
+    .nullable()
+    .optional(),
+});
+export type CandidateOnboardingStart = z.infer<typeof CandidateOnboardingStartSchema>;
+
+export const OnboardingChecklistUpdateSchema = z.object({
+  identityVerified: z.boolean().optional(),
+  addressProofVerified: z.boolean().optional(),
+  bankDetailsVerified: z.boolean().optional(),
+  statutoryFormsSigned: z.boolean().optional(),
+  medicalFitnessVerified: z.boolean().optional(),
+  joiningKitIssued: z.boolean().optional(),
+});
+export type OnboardingChecklistUpdate = z.infer<typeof OnboardingChecklistUpdateSchema>;
+
+export const OnboardingApproveSchema = z.object({
+  reviewNotes: z.string().trim().max(500).nullable().optional(),
+});
+export type OnboardingApprove = z.infer<typeof OnboardingApproveSchema>;
+
+
 

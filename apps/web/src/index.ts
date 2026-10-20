@@ -25,3 +25,4 @@ export * from "./components/clients";
 export * from "./components/client-portal";
 export * from "./components/candidates";
 export * from "./components/screening";
+export * from "./components/onboarding";
