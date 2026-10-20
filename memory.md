@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Maintainer:** Lead Software Architect & Core Engineering Team  
 **Status:** Living Architectural Memory & Decisions Repository  
-**Last Updated:** 21 October 2026 (Day 11 Complete)  
+**Last Updated:** 21 October 2026 (Day 12 Complete)  
 
 ---
 
@@ -212,6 +212,28 @@
      - Direct illegal state jumps (e.g. `SOURCED` directly to `SELECTED` or `HIRED`) are rejected with HTTP 400 Bad Request.
   4. **Lifelong Employee Master Integrity:** Candidates remain exclusively in the `candidates` table. They are never prematurely inserted into `employees`, and no client company foreign key (`client_company_id`) is associated with candidates or employees.
 - **Consequences:** Provides leak-proof PII compliance under the Indian DPDP Act, prevents candidate record duplication across recruitment channels, and enforces rigorous pipeline state governance.
+
+### ADR 020: Candidate Directory UI, Multi-Field Search & Sensitive-Data Security Architecture
+- **Date:** 21 October 2026 (Day 12)
+- **Status:** **Accepted & Enforced**
+- **Context:** Delivering the operational web interface for recruiters and operations staff at `/ops/recruitment` to manage the intake candidate directory, search and filter across attributes, view candidate dossiers, and execute state transitions securely.
+- **Decisions:**
+  1. **Multi-Field Server-Side Search & Dynamic SQL Sorting:**
+     - Query parameters `sortBy` (`createdAt`, `fullName`, `experienceYears`) and `sortOrder` (`asc`, `desc`) are validated via Zod (`CandidateQuerySchema`).
+     - Drizzle queries construct explicit typed column ordering expressions, ensuring correct sorting across disparate SQLite data types (text vs integer).
+     - Search term matching performs SQL `LIKE` across candidate `fullName`, `phone`, `email`, and `trade` in a single combined SQL expression.
+  2. **Statutory Sensitive PII Redaction in Table & Modal UI:**
+     - Plaintext phone numbers are masked as `XXXXXX` + last 4 digits (`XXXXXX1234`).
+     - Stored `aadhaarReference` is masked as `XXXX-XXXX-1234` and adorned with a statutory PII lock indicator (`🔒`).
+     - PAN reference is masked as `XXXXX` + last 5 chars (`XXXXX1234F`).
+     - Internal cryptographic tokens (`aadhaarHash`, `tokenHash`) and raw 12-digit numbers are strictly excluded from web component templates, client scripts, and audit log payloads.
+  3. **Confirmation-Driven Pipeline State Progression:**
+     - State transitions cannot be triggered implicitly or via unchecked hyperlinks.
+     - Each eligible transition opens an accessible modal displaying current and target states, with an optional evaluation notes field.
+     - State transitions are committed via `PATCH /api/v1/candidates/:id/status`, subject to backend `ALLOWED_CANDIDATE_STATUS_TRANSITIONS` validation and append-only audit logging.
+  4. **Strict OPS Role Access Confinement:**
+     - The recruitment interface is restricted exclusively to Operations staff with `RECRUITMENT_READ` clearance. Non-OPS roles (`CLIENT`, `EMPLOYEE`, `INSTITUTE`) receive an explicit HTTP 403 Forbidden state and cannot access candidate directories.
+- **Consequences:** Provides a responsive, accessible, and privacy-compliant candidate management interface for operations while strictly preventing unauthorized PII disclosure and illegal pipeline transitions.
 
 ---
 

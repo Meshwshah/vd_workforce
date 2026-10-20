@@ -5,7 +5,7 @@
 **Approved Sources:** *VD Workforce Project Overview Report* & *VD Workforce Project Timeline*  
 **Architecture:** Cloudflare-First / Cloudflare-Only  
 **Status:** Active Living Document (Synchronized with Codebase)  
-**Last Updated:** 21 October 2026 (Day 11 Complete)  
+**Last Updated:** 21 October 2026 (Day 12 Complete)  
 
 ---
 
@@ -195,6 +195,36 @@ Reporting & Forensic Audit Trail
   - Scoped Dashboard API (`GET /api/v1/client/dashboard`): derives client identity strictly from the server-verified session `clientCompanyId` (never trusting client-supplied URL or query parameters).
   - 4 real-data stat cards: (1) Contract Status & SLA reference, (2) Agreed Billing Rate in integer paise formatted to ₹ with payment terms, (3) Active Physical Sites count, and (4) Currently Deployed Workers count.
   - Zero Fake Data guarantee: displays honest, database-backed metrics and explicit empty states for upcoming modules (physical worksites, deployed workforce rosters, automated billing invoices).
+
+### 3.17 Candidate Sourcing & Intake Pipeline APIs (Day 11)
+- **Multi-Channel Intake Registration (`POST /api/v1/candidates`)**:
+  - Multi-channel attribution capturing `WALK_IN`, `REFERRAL` (with `referredBy`), `MOBILIZATION_DRIVE` (with `driveName`, `driveLocation`), and `CAMPUS_DRIVE` (with `instituteId` foreign key).
+  - Privacy-preserving duplicate defense: E.164 phone normalization with database uniqueness, and keyed HMAC-SHA256 Aadhaar deduplication using edge secret (`AADHAAR_HMAC_KEY`).
+  - Stored references are strictly masked (`XXXX-XXXX-1234`), while internal HMAC hashes are redacted from audit logs and excluded from public API responses.
+  - Strict initial state enforcement: all newly created candidates start at `SOURCED`.
+- **Enforced Recruitment Pipeline State Machine (`PATCH /api/v1/candidates/:id/status`)**:
+  - Valid transitions: `SOURCED` -> `SCREENING` -> `INTERVIEW_SCHEDULED` -> `SELECTED`, with disqualification to `REJECTED`.
+  - Rejection of illegal state jumps and attempts to revive terminal `REJECTED` records.
+  - Immutable audit trail recording before/after states with zero sensitive identity leakage.
+- **Lifelong Employee Master Rule**:
+  - Candidates remain strictly in `candidates` table without `client_company_id` foreign key.
+
+### 3.18 Recruitment Candidate Directory, Search, Filtering & Sensitive-Data Security (Day 12)
+- **Recruitment Management Interface (`/ops/recruitment`)**:
+  - Connected to live backend data (`GET /api/v1/candidates`), accessible exclusively to OPS staff with `RECRUITMENT_READ` clearance.
+  - Real database-backed KPI stat cards: Total Candidates Sourced, Active Pipeline in Screening/Interview, Selected Candidates, and Active Sourcing Channels.
+  - Responsive candidate directory table displaying Candidate Name, Qualification, Protected Phone (`XXXXXX1234`), Trade & Experience, Sourcing Channel with Attribution, Pipeline Status badge, and Registration Date.
+- **Search, Filtering, Dynamic Sorting & Pagination**:
+  - Keyword search matching across candidate full name, phone number, email address, and trade category.
+  - Sourcing status filter (`ALL`, `SOURCED`, `SCREENING`, `INTERVIEW_SCHEDULED`, `SELECTED`, `REJECTED`).
+  - Sourcing channel filter (`ALL`, `WALK_IN`, `REFERRAL`, `MOBILIZATION_DRIVE`, `CAMPUS_DRIVE`).
+  - Server-side sorting dropdown supporting `createdAt:desc`, `createdAt:asc`, `fullName:asc`, `fullName:desc`, `experienceYears:desc`.
+  - Accessible pagination controls (`currentPage`, `totalPages`, `totalItems`, `itemsPerPage`) with upper limit cap (100).
+- **Candidate Details Dossier View & Pipeline Actions**:
+  - Modal dossier displaying full candidate profile, trade, experience, masked contact details, sourcing channel attribution, and intake assessment notes.
+  - Statutory identity protection: masked Aadhaar reference (`XXXX-XXXX-1234`) with PII restricted lock indicator, masked PAN (`XXXXX1234F`), and zero HMAC leak.
+  - Confirmation-based pipeline status transitions with notes capture dialogs triggering `PATCH /api/v1/candidates/:id/status`.
+  - Zero raw PII exposure guarantee across table views, detail dossiers, and client-side payloads.
 
 ---
 

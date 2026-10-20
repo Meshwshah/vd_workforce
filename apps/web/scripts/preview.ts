@@ -6,7 +6,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import { SystemRole, ClientCompanyRecord } from "@vd/shared";
+import { SystemRole, ClientCompanyRecord, CandidateRecord } from "@vd/shared";
 import {
   WebAppContext,
   renderAppShell,
@@ -55,6 +55,7 @@ import {
   renderClientPortalShell,
   renderClientDashboardView,
   renderProvisionClientUserModal,
+  renderCandidateManagementView,
 } from "../src/index";
 
 const PORT = parseInt(process.env.PORT || "3000", 10);
@@ -67,6 +68,7 @@ function renderPreviewBanner(currentPath: string): string {
   const links = [
     { label: "🖥️ Ops Overview", path: "/ops" },
     { label: "👥 Clients", path: "/ops/clients" },
+    { label: "🎯 Recruitment", path: "/ops/recruitment" },
     { label: "📇 Employees", path: "/ops/employees" },
     { label: "📁 Documents", path: "/ops/documents" },
     { label: "🧩 Component Gallery", path: "/ops/components" },
@@ -516,6 +518,126 @@ function buildOpsClients(): string {
     "Client Management",
     ["Home", "Clients"],
     pageBody + provisionModalHtml + clientScript,
+  );
+}
+
+function buildOpsRecruitment(): string {
+  const mockCandidates: CandidateRecord[] = [
+    {
+      id: "cand-001",
+      fullName: "Ramesh Kumar Sharma",
+      phone: "9876543210",
+      email: "ramesh.sharma@example.com",
+      qualification: "ITI Fitter",
+      trade: "FITTER",
+      experienceYears: 4,
+      aadhaarReference: "XXXX-XXXX-4321",
+      panReference: "XXXXX4321F",
+      sourcingChannel: "WALK_IN",
+      referredBy: null,
+      driveName: null,
+      driveLocation: null,
+      instituteId: null,
+      notes: "Walk-in registration at central hub. Passed preliminary trade interview.",
+      status: "SOURCED",
+      createdAt: "2026-10-21T00:00:00.000Z",
+      updatedAt: "2026-10-21T00:00:00.000Z",
+    },
+    {
+      id: "cand-002",
+      fullName: "Suresh Anil Patil",
+      phone: "9811223344",
+      email: null,
+      qualification: "Diploma Mechanical",
+      trade: "WELDER",
+      experienceYears: 6,
+      aadhaarReference: "XXXX-XXXX-9876",
+      panReference: null,
+      sourcingChannel: "REFERRAL",
+      referredBy: "Anil Deshmukh (Sr. Supervisor, 9822001122)",
+      driveName: null,
+      driveLocation: null,
+      instituteId: null,
+      notes: "Referred by site supervisor. 6G certification verified.",
+      status: "SCREENING",
+      createdAt: "2026-10-20T14:30:00.000Z",
+      updatedAt: "2026-10-21T01:00:00.000Z",
+    },
+    {
+      id: "cand-003",
+      fullName: "Dinesh Babu Verma",
+      phone: "9822334455",
+      email: "dinesh.verma@example.com",
+      qualification: "ITI Electrician",
+      trade: "ELECTRICIAN",
+      experienceYears: 2,
+      aadhaarReference: "XXXX-XXXX-1122",
+      panReference: "XXXXX1122E",
+      sourcingChannel: "MOBILIZATION_DRIVE",
+      referredBy: null,
+      driveName: "Bhopal Industrial Hub Drive - Oct 2026",
+      driveLocation: "Govt Polytechnic Bhopal",
+      instituteId: null,
+      notes: "Mobilization drive applicant. HT wireman license holder.",
+      status: "INTERVIEW_SCHEDULED",
+      createdAt: "2026-10-19T09:15:00.000Z",
+      updatedAt: "2026-10-20T16:00:00.000Z",
+    },
+    {
+      id: "cand-004",
+      fullName: "Kavita Rajesh Yadav",
+      phone: "9833445566",
+      email: "kavita.yadav@example.com",
+      qualification: "ITI CNC Machinist",
+      trade: "CNC_OPERATOR",
+      experienceYears: 1,
+      aadhaarReference: "XXXX-XXXX-3344",
+      panReference: null,
+      sourcingChannel: "CAMPUS_DRIVE",
+      referredBy: null,
+      driveName: null,
+      driveLocation: null,
+      instituteId: "00000000-0000-4000-8000-000000000001",
+      notes: "Selected from NSTI Mumbai campus drive. Cleared machine test.",
+      status: "SELECTED",
+      createdAt: "2026-10-18T11:00:00.000Z",
+      updatedAt: "2026-10-21T00:30:00.000Z",
+    },
+    {
+      id: "cand-005",
+      fullName: "Prakash Mohan Das",
+      phone: "9844556677",
+      email: null,
+      qualification: "High School (10th)",
+      trade: "HELPER",
+      experienceYears: 0,
+      aadhaarReference: null,
+      panReference: null,
+      sourcingChannel: "WALK_IN",
+      referredBy: null,
+      driveName: null,
+      driveLocation: null,
+      instituteId: null,
+      notes: "Candidate failed to meet minimum physical fitness prerequisites.",
+      status: "REJECTED",
+      createdAt: "2026-10-17T08:00:00.000Z",
+      updatedAt: "2026-10-18T10:00:00.000Z",
+    },
+  ];
+
+  const pageBody = renderCandidateManagementView(mockOpsContext, {
+    candidates: mockCandidates,
+    total: mockCandidates.length,
+    page: 1,
+    limit: 10,
+    selectedCandidate: mockCandidates[0],
+  });
+
+  return renderAppShell(
+    { ...mockOpsContext, activePath: "/ops/recruitment" },
+    "Recruitment & Candidate Directory",
+    ["Home", "Recruitment & Sourcing"],
+    pageBody,
   );
 }
 
@@ -994,6 +1116,10 @@ const server = http.createServer((req: http.IncomingMessage, res: http.ServerRes
 
     case "/ops/clients":
       pageHtml = wrapHtmlDocument("Corporate Clients", "/ops/clients", buildOpsClients());
+      break;
+
+    case "/ops/recruitment":
+      pageHtml = wrapHtmlDocument("Recruitment & Sourcing", "/ops/recruitment", buildOpsRecruitment());
       break;
 
     case "/ops/employees":

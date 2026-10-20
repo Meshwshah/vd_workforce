@@ -11,6 +11,10 @@
  */
 export function maskAadhaar(raw: string | null | undefined): string {
   if (!raw) return "";
+  const trimmed = raw.trim();
+  if (/^X{4}-X{4}-\d{4}$/i.test(trimmed)) {
+    return trimmed.toUpperCase();
+  }
   const cleaned = raw.replace(/\D/g, "");
   if (cleaned.length !== 12) {
     return "XXXX-XXXX-XXXX";
@@ -27,6 +31,9 @@ export function maskAadhaar(raw: string | null | undefined): string {
 export function maskPan(raw: string | null | undefined): string {
   if (!raw) return "";
   const cleaned = raw.trim().toUpperCase();
+  if (/^X{5}[A-Z0-9]{5}$/i.test(cleaned)) {
+    return cleaned;
+  }
   if (cleaned.length !== 10) {
     return "XXXXXXXXXX";
   }

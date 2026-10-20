@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Approved Baseline:** 60-Day Official Development Timeline  
 **Start Date:** 03 October 2026  
-**Current Date:** 21 October 2026 (Day 10 Complete)  
+**Current Date:** 21 October 2026 (Day 12 Complete)  
 **Status:** Active Living Tracker (Synchronized with Codebase)  
 
 ---
@@ -19,7 +19,8 @@
 | **Phase 3: Core Master** | Day 9 | Client Management (Companies, Contract Terms, Billing Rates) | **100% Complete** (Day 9 Done) |
 | **Phase 3: Client Portal** | Day 10 | Client Portal Login Management & Client Portal Shell | **100% Complete** (Day 10 Done) |
 | **Phase 3: Recruitment** | Day 11 | Candidate Sourcing & Intake Pipeline APIs | **100% Complete** (Day 11 Done) |
-| **Phase 3: Recruitment** | Days 12–14 | Candidate Sourcing UI, Screening, Pre-Onboarding & Employee Master | Planned (Next: Day 12) |
+| **Phase 3: Recruitment** | Day 12 | Candidate Directory UI, Search, Filtering & Sensitive-Data Security | **100% Complete** (Day 12 Done) |
+| **Phase 3: Recruitment** | Days 13–14 | Candidate Screening, Pre-Onboarding & Employee Master | Planned (Next: Day 13) |
 | **Phase 4** | Days 15–22 | Deployments, Sites, Geofencing, Biometrics & Shift Management | Planned |
 | **Phase 5** | Days 23–32 | Time & Attendance Engine, Daily Punches, Overtime & Leave | Planned |
 | **Phase 6** | Days 33–44 | Salary Structures, Statutory Compliance, EPF/ESIC & Payroll | Planned |
@@ -322,13 +323,53 @@
   - [x] Flutter analyzer: 0 issues (`flutter analyze`).
   - [x] Production web build: successful (`pnpm --filter @vd/web run build`).
 
+### Day 12: Recruitment Candidate Directory, Search, Filtering & Sensitive-Data Security (21 Oct 2026) — `[x] Completed`
+- [x] Candidate Management Interface (`apps/web/src/components/candidates.ts`):
+  - [x] Implemented `renderCandidateManagementView` mounted at `/ops/recruitment`.
+  - [x] Integrated real database-backed KPI stat cards (Total Sourced, Active In Screening, Selected, Sourcing Channels) with zero fake data.
+  - [x] Implemented responsive candidate directory table with Candidate Name, Protected Phone, Trade & Experience, Sourcing Channel, Status, and Sourced Date.
+  - [x] Added candidate dossier modal (`renderCandidateDetailsModal`) with full contact, trade, qualification, and sourcing channel attribution.
+- [x] Sourcing Search, Filtering & Server-Side Sorting:
+  - [x] Extended `CandidateQuerySchema` with `sortBy` (`createdAt`, `fullName`, `experienceYears`) and `sortOrder` (`asc`, `desc`).
+  - [x] Updated `CandidateService.listCandidates` to handle dynamic SQL sorting expressions and expanded keyword search across full name, phone, email, and trade.
+  - [x] Implemented multi-filter toolbar: search input, status filter select, channel filter select, sort dropdown, and one-click filter reset button.
+  - [x] Handled special characters in search input safely without SQL syntax errors.
+  - [x] Handled empty search result states with clear messaging and "Reset Filters" action.
+- [x] Pagination & Boundary Enforcement:
+  - [x] Verified pagination controls (`currentPage`, `totalPages`, `totalItems`, `itemsPerPage`).
+  - [x] Enforced maximum limit validation cap (100) returning HTTP 400 Bad Request on out-of-bounds limit.
+  - [x] Verified empty candidate array on out-of-range page requests with accurate total count.
+- [x] Sensitive Identity Protection & Statutory Privacy:
+  - [x] Masked phone numbers in table views and modals (`XXXXXX1234`).
+  - [x] Masked Aadhaar reference (`XXXX-XXXX-1234`) with PII restricted indicator (`🔒`).
+  - [x] Masked PAN reference (`XXXXX1234F`).
+  - [x] Guaranteed zero raw Aadhaar (12 digits), PAN (10 chars), or internal `aadhaarHash` leak across HTML tables, modals, or script blocks.
+- [x] Recruitment Pipeline Actions & State Machine:
+  - [x] Integrated status action buttons ("Advance to Screening", "Schedule Interview", "Mark Selected", "Disqualify Candidate").
+  - [x] Implemented accessible confirmation modals capturing evaluation notes/reason before dispatching status transitions.
+  - [x] Confirmed backend state transition validation (`PATCH /api/v1/candidates/:id/status`) rejecting illegal state jumps and terminal state changes.
+- [x] Role-Based Access Control (RBAC):
+  - [x] Verified OPS role authorization for candidate directory view and status operations.
+  - [x] Confirmed CLIENT and EMPLOYEE roles are rejected with HTTP 403 Forbidden.
+  - [x] Confirmed unauthenticated requests are rejected with HTTP 401 Unauthorized.
+  - [x] Implemented role-based forbidden state in web component when non-OPS access is attempted.
+- [x] Automated Test Suite & Verification:
+  - [x] Created 29 comprehensive automated tests in `tests/day12_candidate_directory_ui.test.ts`.
+  - [x] Vitest test suite: 301 / 301 tests passing across 13 suites.
+  - [x] Flutter mobile test suite: 29 / 29 tests passing.
+  - [x] Monorepo total: 330 / 330 passing tests.
+  - [x] TypeScript typecheck: 0 errors (`pnpm typecheck`).
+  - [x] Flutter analyzer: 0 issues (`flutter analyze`).
+  - [x] Disaster recovery drill: 100% data integrity in 19ms (`pnpm run db:drill`).
+  - [x] Production web build: successful (`pnpm --filter @vd/web run build`).
+
 ---
 
 ## 3. High-Level Roadmap (Days 11 to 60)
 
 ### Phase 3: Recruitment, Sourcing & Onboarding (Days 11–14)
 - **Day 11:** Candidate Sourcing & Intake Pipeline APIs (COMPLETED).
-- **Day 12:** Candidate Sourcing UI, Search & Pipeline Management.
+- **Day 12:** Candidate Directory UI, Search, Filtering & Sensitive-Data Security (COMPLETED).
 - **Day 13:** Candidate Screening, Scoring & Interview Evaluation.
 - **Day 14:** Pre-Onboarding KYC & Employee Master Conversion.
 

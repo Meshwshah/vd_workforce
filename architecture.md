@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Architecture:** Cloudflare-First / Cloudflare-Only Serverless Architecture  
 **Status:** Active Living Blueprint (Synchronized with Codebase)  
-**Last Updated:** 21 October 2026 (Day 10 Complete)  
+**Last Updated:** 21 October 2026 (Day 12 Complete)  
 
 ---
 
@@ -604,6 +604,69 @@ stateDiagram-v2
 - Candidates remain in the `candidates` table throughout all recruitment stages.
 - No client company foreign key (`client_company_id`) or employee record (`employees`) is created at the intake stage.
 - Client assignments remain strictly temporal via `deployments` during Phase 4.
+
+---
+
+## 15. Recruitment Candidate Directory, Search, Filtering & Sensitive-Data Security Architecture (Day 12)
+
+### 15.1 Component Hierarchy & Route Placement
+The recruitment candidate directory interface resides under `/ops/recruitment` and is mounted in the shared web application shell (`apps/web`):
+```
+apps/web/src/
+├── components/
+│   ├── candidates.ts             # Candidate directory view, modal dossier, and state transition dialogs
+│   ├── sensitive.ts              # PII masking (renderMaskedAadhaar, renderMaskedPan, renderMaskedPhone)
+│   ├── data-table.ts             # Reusable data table, toolbar, pagination
+│   └── layout.ts                 # Breadcrumbs, header, container, section wrapper
+├── navigation.ts                 # Active navigation link for OPS role (Phase Day 12)
+└── index.ts                      # Export of recruitment components
+```
+
+### 15.2 Server-Side Dynamic Search, Multi-Filter & Sorting Architecture
+1. **Dynamic Ordering Expression**:
+   `CandidateQuerySchema` accepts `sortBy` (`createdAt`, `fullName`, `experienceYears`) and `sortOrder` (`asc`, `desc`). The database layer constructs explicit typed Drizzle ordering expressions:
+   ```typescript
+   let orderExpr = sortOrder === "asc" ? asc(candidates.createdAt) : desc(candidates.createdAt);
+   if (sortBy === "fullName") {
+     orderExpr = sortOrder === "asc" ? asc(candidates.fullName) : desc(candidates.fullName);
+   } else if (sortBy === "experienceYears") {
+     orderExpr = sortOrder === "asc" ? asc(candidates.experienceYears) : desc(candidates.experienceYears);
+   }
+   ```
+2. **Multi-Field Keyword Search**:
+   The `search` query parameter dynamically builds a SQL `OR` filter combining `candidates.fullName`, `candidates.phone`, `candidates.email`, and `candidates.trade` via SQLite `LIKE %term%`. Special SQL characters (e.g. `%`, `'`, `"`, `;`) are parameterized safely by Drizzle.
+3. **Compound Filtering**:
+   Status (`status`), sourcing channel (`sourcingChannel`), and trade (`trade`) are combined cleanly using SQL `AND` operators alongside search expressions and pagination parameters (`limit`, `page`).
+
+### 15.3 Zero-Fake-Data KPI Metric Derivation
+All summary cards rendered on the recruitment dashboard derive exclusively from real D1 database records:
+- **Total Sourced**: Monotonic count of candidate rows from the current query context.
+- **Active In Screening**: Count of records where `status IN ('SOURCED', 'SCREENING', 'INTERVIEW_SCHEDULED')`.
+- **Selected**: Count of records where `status = 'SELECTED'`.
+- **Sourcing Channels**: Count of distinct non-null sourcing channels currently present in candidate records.
+
+### 15.4 Sensitive Identity Protection Architecture
+In full compliance with statutory data privacy requirements and the Indian DPDP Act:
+- **Phone Number Masking**: Displayed as `XXXXXX` followed by the last 4 digits (`XXXXXX3210`) in directory tables and summary headers.
+- **Aadhaar Masking**: Stored reference `XXXX-XXXX-1234` is presented with an explicit PII locked indicator (`🔒`). Raw 12-digit Aadhaar numbers and internal HMAC hashes (`aadhaar_hash`) are strictly excluded from all web views and public API envelopes.
+- **PAN Masking**: Rendered as `XXXXX` followed by the last 5 characters (`XXXXX1234F`).
+- **Audit Logging Redaction**: All state change audit logs redact sensitive tokens and PII before writing to the append-only `audit_logs` table.
+
+### 15.5 Confirmation-Based Status Transitions
+All pipeline status changes require explicit confirmation through modal dialogs with optional evaluation notes:
+```
+[Candidate Directory Table / Dossier]
+         │ Click "Advance to Screening" / "Disqualify"
+         ▼
+[Accessible Confirmation Modal]
+         │ Captures evaluation notes / reason
+         ▼
+[PATCH /api/v1/candidates/:id/status]
+         │ Validated against ALLOWED_CANDIDATE_STATUS_TRANSITIONS
+         ▼
+[Immutable Audit Log + Success Notification]
+```
+Attempts to execute unauthorized or invalid status jumps (e.g. attempting to re-activate a `REJECTED` candidate) are rejected by the server-side state machine with `HTTP 400 Bad Request`.
 
 
 

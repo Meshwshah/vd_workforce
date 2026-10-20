@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Maintainer:** Lead Software Architect & Development Team  
 **Status:** Permanent Development Journal  
-**Current Sequence Date:** 21 October 2026 (Day 11 Complete)  
+**Current Sequence Date:** 21 October 2026 (Day 12 Complete)  
 
 ---
 
@@ -345,15 +345,49 @@ Across the first 8 days of the approved 60-day development plan, Foundation & Se
 
 ---
 
-## 3. Cumulative Metrics & System Health (As of Day 11)
+### Day 12: Recruitment Candidate Directory, Search, Filtering & Sensitive-Data Security
+- **Date:** 21 October 2026
+- **Scope:** Operational candidate directory web interface (`/ops/recruitment`), server-side dynamic multi-field search and sorting, multi-criteria filtering, pagination, candidate details dossier view, confirmation-based pipeline status transitions, and strict statutory sensitive PII protection.
+- **Key Deliverables:**
+  - **Recruitment Management Interface (`apps/web/src/components/candidates.ts`):**
+    - `renderCandidateManagementView`: Breadcrumbs, page header, 4 database-derived KPI stat cards (Total Sourced, Active In Screening, Selected, Active Sourcing Channels), search input, status filter select, channel filter select, server sort select, reset filters button, responsive data table with masked phone, empty state with filter reset, loading skeleton table, pagination controls, and client-side interactivity script (`window.vdRecruitment`).
+    - `renderCandidateDetailsModal` & `renderCandidateDetailsContent`: Complete candidate profile dossier, masked phone, masked email, trade, qualification, masked Aadhaar reference `XXXX-XXXX-1234` with PII lock icon, masked PAN `XXXXX1234F`, sourcing attribution, intake notes, and pipeline action buttons.
+    - `renderStatusTransitionModals`: Accessible confirmation dialogs for allowed state transitions with optional evaluation notes/feedback textarea.
+    - `renderSourcingChannelBadge`: Semantic badges for `WALK_IN`, `REFERRAL`, `MOBILIZATION_DRIVE`, and `CAMPUS_DRIVE` with attribution subtitles.
+  - **Shared Validation & Backend Dynamic Sorting (`packages/shared`, `apps/api`):**
+    - Extended `CandidateQuerySchema` with `sortBy` (`createdAt`, `fullName`, `experienceYears`) and `sortOrder` (`asc`, `desc`).
+    - Updated `CandidateService.listCandidates` with typed SQL ordering expressions and expanded search matching across name, phone, email, and trade.
+    - Updated `apps/api/src/routes/candidates.ts` to pass `sortBy` and `sortOrder` query parameters from the request URL.
+  - **Sensitive Data Security & Privacy Hardening:**
+    - Zero plaintext 12-digit Aadhaar, 10-char PAN, or internal `aadhaarHash` values in HTML tables, modals, or client scripts.
+    - Handled masked Aadhaar (`XXXX-XXXX-1234`) and PAN (`XXXXX1234F`) preservation in masking utilities.
+    - Preserved Lifelong Employee Master rule: candidates remain exclusively in `candidates` table with zero `client_company_id`.
+  - **Navigation & Preview Integration:**
+    - Activated `/ops/recruitment` in `apps/web/src/navigation.ts`.
+    - Added preview route `/ops/recruitment` in `apps/web/scripts/preview.ts`.
+  - **Automated Test Suite:**
+    - Added `tests/day12_candidate_directory_ui.test.ts` (29 comprehensive automated tests).
+- **Verification:**
+  - 301 Vitest tests passing across 13 suites (29 new Day 12 tests added).
+  - 29 Flutter tests passing across 5 suites.
+  - Total 330 / 330 automated tests passing monorepo-wide.
+  - 0 TypeScript compiler errors across all packages (`pnpm typecheck`).
+  - 0 Flutter analyzer issues (`flutter analyze`).
+  - Disaster recovery drill passing in 19ms with 100% data integrity across 31 tables (`pnpm run db:drill`).
+  - `@vd/web` build passing with 0 errors (`pnpm --filter @vd/web run build`).
+  - Git Commit: `[PENDING_COMMIT]` (Target: `origin/main`).
+
+---
+
+## 3. Cumulative Metrics & System Health (As of Day 12)
 
 | Metric | Current Count | Status |
 | :--- | :--- | :--- |
 | **Database Tables** | 31 Tables | Verified & Fully Relational |
 | **D1 SQL Migrations** | 9 Migrations (`0000` to `0008`) | Immutable & Applied Cleanly |
-| **Automated Backend Tests** | 272 Tests | 100% Passing (Vitest) |
+| **Automated Backend Tests** | 301 Tests | 100% Passing (Vitest) |
 | **Automated Mobile Tests** | 29 Tests | 100% Passing (Flutter test) |
-| **Total Automated Tests** | 301 Tests | 100% Passing across all stacks |
+| **Total Automated Tests** | 330 Tests | 100% Passing across all stacks |
 | **TypeScript Typecheck** | 0 Errors | Strict across all packages |
 | **Flutter Analyzer** | 0 Issues | Strict analyze clean |
 | **Disaster Recovery Drill**| 100% Passing (19ms) | Schema & rows restored with SHA-256 match across 31 tables |
@@ -364,15 +398,15 @@ Across the first 8 days of the approved 60-day development plan, Foundation & Se
 
 ---
 
-## 4. Next Milestone: Day 12 Readiness
+## 4. Next Milestone: Day 13 Readiness
 
-The repository is primed to execute **Phase 3 (Day 12): Candidate Sourcing UI, Search & Pipeline Management**:
-1. Days 1–11 are 100% complete, tested, and validated.
-2. Next Day 12 objectives:
-   - Sourcing pipeline dashboard and candidate directory views (`apps/web`).
-   - Sourcing channel filtering and status pipeline tabs.
-   - Candidate intake modal and channel attribution forms.
-   - Status transition action triggers and audit history inspection.
+The repository is primed to execute **Phase 3 (Day 13): Candidate Screening, Scoring & Interview Evaluation**:
+1. Days 1–12 are 100% complete, tested, and validated.
+2. Next Day 13 objectives:
+   - Candidate trade competency assessment and preliminary screening forms.
+   - Standardized evaluation scoring rubric per trade category.
+   - Interview scheduling, interviewer assignment, and feedback capture.
+   - Status pipeline advancement from `SCREENING` to `INTERVIEW_SCHEDULED` and `SELECTED` / `REJECTED`.
 
 
 

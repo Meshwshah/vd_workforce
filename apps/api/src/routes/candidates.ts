@@ -29,6 +29,8 @@ export async function handleListCandidates(
     search: url.searchParams.get("search") || undefined,
     page: url.searchParams.get("page") || undefined,
     limit: url.searchParams.get("limit") || undefined,
+    sortBy: url.searchParams.get("sortBy") || undefined,
+    sortOrder: url.searchParams.get("sortOrder") || undefined,
   };
 
   const result = await CandidateService.listCandidates(db, rawQuery, authContext);

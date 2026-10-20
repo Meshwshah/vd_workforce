@@ -1,5 +1,5 @@
 import { D1Client, candidates, institutes } from "@vd/database";
-import { eq, and, or, like, sql, desc } from "drizzle-orm";
+import { eq, and, or, like, sql, desc, asc } from "drizzle-orm";
 import {
   AuthContext,
   CandidateRecord,
@@ -222,7 +222,16 @@ export class CandidateService {
       throw new ValidationError("Invalid candidate query parameters", parseResult.error.flatten());
     }
 
-    const { status, sourcingChannel, trade, search, page, limit } = parseResult.data;
+    const {
+      status,
+      sourcingChannel,
+      trade,
+      search,
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+    } = parseResult.data;
     const offset = (page - 1) * limit;
 
     const conditions = [];
@@ -246,6 +255,7 @@ export class CandidateService {
           like(candidates.fullName, term),
           like(candidates.phone, term),
           like(candidates.email, term),
+          like(candidates.trade, term),
         ),
       );
     }
@@ -259,12 +269,29 @@ export class CandidateService {
       .where(whereClause);
     const total = Number(countResult[0]?.count ?? 0);
 
+    // Dynamic sort expression
+    let orderExpr =
+      sortOrder === "asc"
+        ? asc(candidates.createdAt)
+        : desc(candidates.createdAt);
+    if (sortBy === "fullName") {
+      orderExpr =
+        sortOrder === "asc"
+          ? asc(candidates.fullName)
+          : desc(candidates.fullName);
+    } else if (sortBy === "experienceYears") {
+      orderExpr =
+        sortOrder === "asc"
+          ? asc(candidates.experienceYears)
+          : desc(candidates.experienceYears);
+    }
+
     // Fetch page records
     const records = await db
       .select()
       .from(candidates)
       .where(whereClause)
-      .orderBy(desc(candidates.createdAt))
+      .orderBy(orderExpr)
       .limit(limit)
       .offset(offset);
 

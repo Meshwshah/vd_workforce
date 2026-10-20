@@ -26,8 +26,8 @@ export const OPS_NAVIGATION: readonly NavItem[] = [
     label: "Recruitment & Sourcing",
     icon: "user-plus",
     path: "/ops/recruitment",
-    isComingSoon: true,
-    scheduledPhase: "Phase 1 / Week 2",
+    isComingSoon: false,
+    scheduledPhase: "Day 12",
   },
   {
     id: "ops-onboarding",
