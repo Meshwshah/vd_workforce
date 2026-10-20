@@ -724,3 +724,101 @@ export const PasswordResetCompleteSchema = z.object({
 });
 export type PasswordResetComplete = z.infer<typeof PasswordResetCompleteSchema>;
 
+// Day 13 Candidate Screening, Trade-Specific Scoring and Interview Evaluation Schemas
+export const AssessmentOutcomeEnum = z.enum(["PASSED", "FAILED", "NEEDS_REVIEW"]);
+export const InterviewTypeEnum = z.enum(["TECHNICAL", "HR", "CLIENT_PREVIEW", "FINAL"]);
+export const InterviewStatusEnum = z.enum(["SCHEDULED", "COMPLETED", "CANCELLED", "NO_SHOW"]);
+export const InterviewOutcomeEnum = z.enum(["PENDING", "SELECTED", "REJECTED", "HOLD"]);
+
+export interface TradeCompetencyCriterion {
+  id: string;
+  name: string;
+  description: string;
+  maxScore: number;
+}
+
+export const STANDARD_TRADE_COMPETENCY_CRITERIA: Record<string, TradeCompetencyCriterion[]> = {
+  FITTER: [
+    { id: "technicalKnowledge", name: "Technical Knowledge", description: "Blueprint reading, tool selection, tolerances", maxScore: 25 },
+    { id: "practicalSkill", name: "Practical Skill", description: "Filing, cutting, precision measurement, assembly", maxScore: 25 },
+    { id: "safetyAwareness", name: "Safety & PPE Awareness", description: "Workshop safety, hazard identification, PPE use", maxScore: 25 },
+    { id: "reliabilityAttitude", name: "Reliability & Discipline", description: "Punctuality, work ethic, teamwork, attitude", maxScore: 25 },
+  ],
+  WELDER: [
+    { id: "technicalKnowledge", name: "Welding Standards", description: "Electrode selection, arc parameters, joint design", maxScore: 25 },
+    { id: "practicalSkill", name: "Practical Bead Quality", description: "MIG/TIG/Arc bead consistency, penetration, clean slag", maxScore: 25 },
+    { id: "safetyAwareness", name: "Flash & Heat Safety", description: "Helmet, ventilation, burn prevention, fire safety", maxScore: 25 },
+    { id: "reliabilityAttitude", name: "Reliability & Discipline", description: "Shift adherence, productivity, team cooperation", maxScore: 25 },
+  ],
+  ELECTRICIAN: [
+    { id: "technicalKnowledge", name: "Electrical Theory", description: "Circuit diagrams, wiring codes, component rating", maxScore: 25 },
+    { id: "practicalSkill", name: "Wiring & Troubleshooting", description: "Panel wiring, multimeter usage, fault isolation", maxScore: 25 },
+    { id: "safetyAwareness", name: "High-Voltage Safety", description: "Lockout/tagout (LOTO), insulation, grounding", maxScore: 25 },
+    { id: "reliabilityAttitude", name: "Reliability & Discipline", description: "Documentation discipline, reliability, attitude", maxScore: 25 },
+  ],
+};
+
+export function getTradeCompetencyCriteria(trade: string): TradeCompetencyCriterion[] {
+  const norm = trade.toUpperCase().trim();
+  return (
+    STANDARD_TRADE_COMPETENCY_CRITERIA[norm] || [
+      { id: "technicalKnowledge", name: "Technical / Trade Knowledge", description: "Core domain knowledge and equipment operation", maxScore: 25 },
+      { id: "practicalSkill", name: "Practical / Hands-on Skill", description: "Execution speed, accuracy, craftsmanship", maxScore: 25 },
+      { id: "safetyAwareness", name: "Industrial Safety Awareness", description: "PPE compliance, hazard awareness, clean workspace", maxScore: 25 },
+      { id: "reliabilityAttitude", name: "Reliability & Attitude", description: "Shift discipline, communication, teamwork", maxScore: 25 },
+    ]
+  );
+}
+
+export function calculateAssessmentTotalScore(scores: {
+  technicalKnowledgeScore: number;
+  practicalSkillScore: number;
+  safetyAwarenessScore: number;
+  reliabilityAttitudeScore: number;
+}): number {
+  return (
+    scores.technicalKnowledgeScore +
+    scores.practicalSkillScore +
+    scores.safetyAwarenessScore +
+    scores.reliabilityAttitudeScore
+  );
+}
+
+export const CandidateAssessmentCreateSchema = z.object({
+  trade: z.string().trim().min(2, "Trade must be specified").max(100),
+  assessmentDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Assessment date must be in YYYY-MM-DD format"),
+  technicalKnowledgeScore: z.number().int().min(0).max(25, "Score must be between 0 and 25"),
+  practicalSkillScore: z.number().int().min(0).max(25, "Score must be between 0 and 25"),
+  safetyAwarenessScore: z.number().int().min(0).max(25, "Score must be between 0 and 25"),
+  reliabilityAttitudeScore: z.number().int().min(0).max(25, "Score must be between 0 and 25"),
+  outcome: AssessmentOutcomeEnum,
+  notes: z.string().trim().max(1000, "Notes cannot exceed 1000 characters").nullable().optional(),
+});
+export type CandidateAssessmentCreate = z.infer<typeof CandidateAssessmentCreateSchema>;
+
+export const CandidateInterviewCreateSchema = z.object({
+  assessmentId: z.string().trim().nullable().optional(),
+  interviewerUserId: z.string().trim().nullable().optional(),
+  interviewType: InterviewTypeEnum.default("TECHNICAL"),
+  scheduledAt: z
+    .string()
+    .datetime({ message: "Scheduled date must be a valid ISO 8601 string" }),
+  feedback: z.string().trim().max(1000).nullable().optional(),
+  rating: z.number().int().min(1).max(5).nullable().optional(),
+});
+export type CandidateInterviewCreate = z.infer<typeof CandidateInterviewCreateSchema>;
+
+export const CandidateInterviewUpdateSchema = z.object({
+  scheduledAt: z.string().datetime().optional(),
+  interviewerUserId: z.string().trim().nullable().optional(),
+  interviewType: InterviewTypeEnum.optional(),
+  status: InterviewStatusEnum.optional(),
+  outcome: InterviewOutcomeEnum.optional(),
+  feedback: z.string().trim().max(1000).nullable().optional(),
+  rating: z.number().int().min(1).max(5).nullable().optional(),
+});
+export type CandidateInterviewUpdate = z.infer<typeof CandidateInterviewUpdateSchema>;
+
+

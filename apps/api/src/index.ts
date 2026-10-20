@@ -38,6 +38,14 @@ import {
   handleCreateCandidate,
   handleUpdateCandidateStatus,
 } from "./routes/candidates";
+import {
+  handleListCandidateAssessments,
+  handleCreateCandidateAssessment,
+  handleListCandidateInterviews,
+  handleScheduleCandidateInterview,
+  handleUpdateCandidateInterview,
+  handleGetRecruitmentOverview,
+} from "./routes/assessments";
 
 export * from "./types";
 export * from "./config";
@@ -504,6 +512,107 @@ export default {
           env,
           db,
           candidateId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      // Day 13: Candidate Screening, Assessments & Interview Routes
+      if (
+        (path === "/api/v1/recruitment/overview" || path === "/api/recruitment/overview") &&
+        method === "GET"
+      ) {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        return await handleGetRecruitmentOverview(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      const assessmentsMatch = path.match(
+        /^\/api(?:\/v1)?\/candidates\/([^/]+)\/assessments$/,
+      );
+      if (assessmentsMatch && method === "GET") {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        const candidateId = assessmentsMatch[1]!;
+        return await handleListCandidateAssessments(
+          request,
+          env,
+          db,
+          candidateId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+      if (assessmentsMatch && method === "POST") {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        const candidateId = assessmentsMatch[1]!;
+        return await handleCreateCandidateAssessment(
+          request,
+          env,
+          db,
+          candidateId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      const interviewsMatch = path.match(
+        /^\/api(?:\/v1)?\/candidates\/([^/]+)\/interviews$/,
+      );
+      if (interviewsMatch && method === "GET") {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        const candidateId = interviewsMatch[1]!;
+        return await handleListCandidateInterviews(
+          request,
+          env,
+          db,
+          candidateId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+      if (interviewsMatch && method === "POST") {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        const candidateId = interviewsMatch[1]!;
+        return await handleScheduleCandidateInterview(
+          request,
+          env,
+          db,
+          candidateId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      const interviewDetailMatch = path.match(
+        /^\/api(?:\/v1)?\/candidates\/([^/]+)\/interviews\/([^/]+)$/,
+      );
+      if (interviewDetailMatch && method === "PATCH") {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        const candidateId = interviewDetailMatch[1]!;
+        const interviewId = interviewDetailMatch[2]!;
+        return await handleUpdateCandidateInterview(
+          request,
+          env,
+          db,
+          candidateId,
+          interviewId,
           requestId,
           allowedOrigins,
         );

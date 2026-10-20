@@ -24,6 +24,7 @@ import { trainings, employeeTrainings } from "./trainings";
 import { institutes, campusDrives, campusRegistrations } from "./institutes";
 import { auditLogs } from "./audit";
 import { userSessions, otpRequests, passwordResetTokens } from "./auth";
+import { candidateAssessments, candidateInterviews } from "./assessments";
 
 // Export all table schemas
 export * from "./roles";
@@ -31,6 +32,7 @@ export * from "./users";
 export * from "./clients";
 export * from "./employees";
 export * from "./candidates";
+export * from "./assessments";
 export * from "./documents";
 export * from "./sites";
 export * from "./shifts";
@@ -97,7 +99,42 @@ export const candidatesRelations = relations(candidates, ({ one, many }) => ({
     fields: [candidates.instituteId],
     references: [institutes.id],
   }),
+  assessments: many(candidateAssessments),
+  interviews: many(candidateInterviews),
 }));
+
+export const candidateAssessmentsRelations = relations(
+  candidateAssessments,
+  ({ one, many }) => ({
+    candidate: one(candidates, {
+      fields: [candidateAssessments.candidateId],
+      references: [candidates.id],
+    }),
+    assessor: one(users, {
+      fields: [candidateAssessments.assessorUserId],
+      references: [users.id],
+    }),
+    interviews: many(candidateInterviews),
+  }),
+);
+
+export const candidateInterviewsRelations = relations(
+  candidateInterviews,
+  ({ one }) => ({
+    candidate: one(candidates, {
+      fields: [candidateInterviews.candidateId],
+      references: [candidates.id],
+    }),
+    assessment: one(candidateAssessments, {
+      fields: [candidateInterviews.assessmentId],
+      references: [candidateAssessments.id],
+    }),
+    interviewer: one(users, {
+      fields: [candidateInterviews.interviewerUserId],
+      references: [users.id],
+    }),
+  }),
+);
 
 export const employeesRelations = relations(employees, ({ one, many }) => ({
   candidate: one(candidates, {

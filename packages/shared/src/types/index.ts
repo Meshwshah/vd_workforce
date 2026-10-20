@@ -219,4 +219,57 @@ export interface CandidateListResult {
   totalPages: number;
 }
 
+// Day 13 Candidate Screening, Trade-Specific Scoring and Interview Evaluation Types
+export type AssessmentOutcome = "PASSED" | "FAILED" | "NEEDS_REVIEW";
+export type InterviewType = "TECHNICAL" | "HR" | "CLIENT_PREVIEW" | "FINAL";
+export type InterviewStatus = "SCHEDULED" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
+export type InterviewOutcome = "PENDING" | "SELECTED" | "REJECTED" | "HOLD";
+
+export interface CandidateAssessmentRecord {
+  id: string;
+  candidateId: string;
+  assessorUserId: string | null;
+  trade: string;
+  assessmentDate: string;
+  technicalKnowledgeScore: number; // 0–25
+  practicalSkillScore: number; // 0–25
+  safetyAwarenessScore: number; // 0–25
+  reliabilityAttitudeScore: number; // 0–25
+  totalScore: number; // 0–100 (server-derived sum)
+  outcome: AssessmentOutcome;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CandidateInterviewRecord {
+  id: string;
+  candidateId: string;
+  assessmentId: string | null;
+  interviewerUserId: string | null;
+  interviewerName?: string | null;
+  interviewType: InterviewType;
+  scheduledAt: string;
+  status: InterviewStatus;
+  outcome: InterviewOutcome;
+  feedback: string | null;
+  rating: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RecruitmentOverview {
+  totalCandidates: number;
+  sourcedCount: number;
+  screeningCount: number;
+  interviewScheduledCount: number;
+  selectedCount: number;
+  rejectedCount: number;
+  onboardingCount: number;
+  hiredCount: number;
+  recentAssessments: CandidateAssessmentRecord[];
+  upcomingInterviews: CandidateInterviewRecord[];
+}
+
+
 
