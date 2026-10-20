@@ -22,3 +22,4 @@ export * from "./components/cards";
 export * from "./components/sensitive";
 export * from "./components/loading";
 export * from "./components/clients";
+export * from "./components/client-portal";

@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Approved Baseline:** 60-Day Official Development Timeline  
 **Start Date:** 03 October 2026  
-**Current Date:** 07 October 2026 (Day 9 Complete)  
+**Current Date:** 21 October 2026 (Day 10 Complete)  
 **Status:** Active Living Tracker (Synchronized with Codebase)  
 
 ---
@@ -17,7 +17,8 @@
 | **Phase 2** | Days 6–7 | Field Employee Mobile App Foundation & OTP Authentication | **100% Complete** (Days 6–7 Done) |
 | **Foundation Close** | Day 8 | Reusable Web UI Component Foundation & Security Hardening | **100% Complete** (Day 8 Done) |
 | **Phase 3: Core Master** | Day 9 | Client Management (Companies, Contract Terms, Billing Rates) | **100% Complete** (Day 9 Done) |
-| **Phase 3: Recruitment** | Days 10–14 | Candidate Sourcing, Pre-Onboarding, KYC & Employee Master | Planned (Next: Day 10) |
+| **Phase 3: Client Portal** | Day 10 | Client Portal Login Management & Client Portal Shell | **100% Complete** (Day 10 Done) |
+| **Phase 3: Recruitment** | Days 11–14 | Candidate Sourcing, Pre-Onboarding, KYC & Employee Master | Planned (Next: Day 11) |
 | **Phase 4** | Days 15–22 | Deployments, Sites, Geofencing, Biometrics & Shift Management | Planned |
 | **Phase 5** | Days 23–32 | Time & Attendance Engine, Daily Punches, Overtime & Leave | Planned |
 | **Phase 6** | Days 33–44 | Salary Structures, Statutory Compliance, EPF/ESIC & Payroll | Planned |
@@ -248,16 +249,56 @@
   - [x] 0 Flutter analyzer issues.
   - [x] `@vd/web` build passing.
 
+### Day 10: Client Portal Login Management & Client Portal Shell (21 Oct 2026) — `[x] Completed`
+- [x] Database Schema Evolution (`packages/database`):
+  - [x] Created `password_reset_tokens` table schema in `packages/database/src/schema/auth.ts` (UUID v4 `id`, `user_id` FK, `token_hash`, `expires_at`, `used_at`, `ip_address`, `user_agent`, `request_id`).
+  - [x] Added unique index on `token_hash`, indexes on `user_id` and `expires_at`.
+  - [x] Generated forward-only migration `0007_eminent_captain_britain.sql` and registered in `meta/_journal.json`.
+  - [x] Verified automated disaster recovery drill (`pnpm run db:drill`) passed 100% in 20ms across 31 tables.
+- [x] Shared Types & Validation (`packages/shared`):
+  - [x] Created `ClientUserCreateSchema` (validates official corporate email, optional Indian mobile `+91`, optional temporary password).
+  - [x] Created `ClientUserStatusUpdateSchema` (validates `ACTIVE`, `INACTIVE`, `SUSPENDED`).
+  - [x] Created `PasswordResetCompleteSchema` (token min 16 chars, new password min 8 chars).
+  - [x] Defined `ClientPortalUserRecord`, `ClientDashboardMetrics`, and `ClientDashboardResponse` interfaces.
+- [x] Backend Edge APIs & Services (`apps/api`):
+  - [x] Implemented `ClientService.createClientUser` with `CLIENTS_MANAGE` permission check, client verification, email duplicate rejection (409 Conflict), auto-assigned `CLIENT` role, `clientCompanyId` binding, PBKDF2 password hashing, and audit logging.
+  - [x] Implemented `ClientService.listClientUsers` with sensitive field redaction and cross-tenant IDOR protection (Client A cannot list Client B's users).
+  - [x] Implemented `ClientService.updateClientUserStatus` with immediate session revocation upon deactivation (`user_sessions.revoked_at`), preventing disabled accounts from accessing APIs or logging in.
+  - [x] Implemented single-use cryptographically secure password reset:
+    - [x] `ClientService.initiatePasswordReset`: generates 32-byte secure random token, stores SHA-256 hash in D1 with 1-hour TTL, revokes active sessions, and dispatches via provider abstraction (`MockResetDeliveryProvider` / `ProductionEmailProvider`).
+    - [x] `ClientService.completePasswordReset`: validates token hash, enforces single-use (`used_at IS NULL`) and non-expiration, updates PBKDF2 hash, marks token used, and revokes sessions.
+  - [x] Implemented `ClientService.getClientDashboard` returning company profile and real-time database KPI counts (active physical sites from `sites`, currently deployed workers from `deployments`) strictly scoped to the server-verified `authContext.clientCompanyId`.
+  - [x] Registered routes in `apps/api/src/index.ts`:
+    - [x] `POST /api/v1/clients/:id/users`
+    - [x] `GET /api/v1/clients/:id/users`
+    - [x] `PATCH /api/v1/clients/:id/users/:userId/status`
+    - [x] `POST /api/v1/clients/:id/users/:userId/reset-password`
+    - [x] `POST /api/v1/auth/reset-password`
+    - [x] `GET /api/v1/client/dashboard`
+- [x] Web UI & Interactive Components (`apps/web`):
+  - [x] Implemented `renderClientPortalLoginsSection` inside Client Details view modal with user roster, status badges, Toggle Status, and Reset Password action buttons.
+  - [x] Implemented `renderProvisionClientUserModal` with email, phone, and temporary password fields.
+  - [x] Built dedicated Client Corporate Portal Shell (`renderClientPortalShell`) under `/client/*` with company identity, active contract status badge, and corporate navigation.
+  - [x] Built Client Dashboard view (`renderClientDashboardView`) with 4 real-data stat cards (Contract Status, Billing Rate, Active Sites, Deployed Workers) and honest Zero Fake Data empty states for upcoming modules.
+  - [x] Updated interactive preview in `apps/web/scripts/preview.ts`.
+- [x] Verification Baseline:
+  - [x] 247 / 247 Vitest tests passing across 11 suites (29 new Day 10 tests in `tests/day10_client_portal.test.ts`).
+  - [x] 29 / 29 Flutter tests passing in `apps/mobile`.
+  - [x] Total 276 / 276 tests passing monorepo-wide.
+  - [x] 0 TypeScript compiler errors (`pnpm typecheck`).
+  - [x] 0 Flutter analyzer issues (`flutter analyze`).
+  - [x] Database disaster recovery drill passing in 20ms across 31 tables (`pnpm run db:drill`).
+  - [x] Production web build passing (`pnpm --filter @vd/web run build`).
+
 ---
 
-## 3. High-Level Roadmap (Days 10 to 60)
+## 3. High-Level Roadmap (Days 11 to 60)
 
-### Phase 3: Recruitment, Sourcing & Onboarding (Days 10–14)
-- **Day 10:** Candidate Sourcing & Intake Pipeline APIs (`POST /api/v1/candidates`, channel tracking, deduplication).
-- **Day 11:** Candidate Offer & Pre-Onboarding Workflow.
-- **Day 12:** KYC Document Verification Engine (Aadhaar, PAN, Bank Account).
-- **Day 13:** Employee Master Creation (`candidates` -> `employees` transition).
-- **Day 14:** Joining Kit & Pre-Deployment Verification.
+### Phase 3: Recruitment, Sourcing & Onboarding (Days 11–14)
+- **Day 11:** Candidate Sourcing & Intake Pipeline APIs (`POST /api/v1/candidates`, channel tracking, deduplication).
+- **Day 12:** Candidate Screening & Verification.
+- **Day 13:** Candidate Offer & Pre-Onboarding Workflow.
+- **Day 14:** Week 2 Integration & Testing.
 
 ### Phase 3: Time, Attendance & Overtime Engine (Days 13–20)
 - **Day 13:** Daily Attendance Punch Ingestion API (Mobile GPS & Biometric webhook).

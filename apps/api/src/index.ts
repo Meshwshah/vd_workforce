@@ -25,6 +25,12 @@ import {
   handleCreateClient,
   handleGetClient,
   handleUpdateClient,
+  handleCreateClientUser,
+  handleListClientUsers,
+  handleUpdateClientUserStatus,
+  handleInitiatePasswordReset,
+  handleCompletePasswordReset,
+  handleGetClientDashboard,
 } from "./routes/clients";
 
 export * from "./types";
@@ -41,6 +47,7 @@ export * from "./services/scope.service";
 export * from "./services/document.service";
 export * from "./services/otp.service";
 export * from "./services/otp-provider.service";
+export * from "./services/reset-provider.service";
 export * from "./services/client.service";
 export * from "./routes/health";
 export * from "./routes/auth";
@@ -253,7 +260,39 @@ export default {
         );
       }
 
-      // 7. Day 9: Client Management Routes (OPS Administration & Client Portal)
+      // 7. Day 9 & 10: Client Management & Client Portal Routes
+      if (
+        (path === "/api/v1/client/dashboard" || path === "/api/client/dashboard") &&
+        method === "GET"
+      ) {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        return await handleGetClientDashboard(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      if (
+        (path === "/api/v1/auth/reset-password" || path === "/api/auth/reset-password") &&
+        method === "POST"
+      ) {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        return await handleCompletePasswordReset(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
       if (
         (path === "/api/v1/clients" || path === "/api/clients") &&
         method === "GET"
@@ -284,6 +323,81 @@ export default {
           requestId,
           allowedOrigins,
         );
+      }
+
+      // Day 10: Client Portal User Password Reset
+      const clientUserResetMatch = path.match(
+        /^\/api(?:\/v1)?\/clients\/([^/]+)\/users\/([^/]+)\/reset-password$/,
+      );
+      if (clientUserResetMatch && method === "POST") {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        const clientId = clientUserResetMatch[1]!;
+        const userId = clientUserResetMatch[2]!;
+        return await handleInitiatePasswordReset(
+          request,
+          env,
+          db,
+          clientId,
+          userId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      // Day 10: Client Portal User Status Update
+      const clientUserStatusMatch = path.match(
+        /^\/api(?:\/v1)?\/clients\/([^/]+)\/users\/([^/]+)\/status$/,
+      );
+      if (clientUserStatusMatch && method === "PATCH") {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        const clientId = clientUserStatusMatch[1]!;
+        const userId = clientUserStatusMatch[2]!;
+        return await handleUpdateClientUserStatus(
+          request,
+          env,
+          db,
+          clientId,
+          userId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      // Day 10: Client Portal Users Collection (List & Provision)
+      const clientUsersMatch = path.match(/^\/api(?:\/v1)?\/clients\/([^/]+)\/users$/);
+      if (clientUsersMatch) {
+        const clientId = clientUsersMatch[1]!;
+        if (method === "GET") {
+          if (!db) {
+            throw new Error("Database service unavailable");
+          }
+          return await handleListClientUsers(
+            request,
+            env,
+            db,
+            clientId,
+            requestId,
+            allowedOrigins,
+          );
+        }
+
+        if (method === "POST") {
+          if (!db) {
+            throw new Error("Database service unavailable");
+          }
+          return await handleCreateClientUser(
+            request,
+            env,
+            db,
+            clientId,
+            requestId,
+            allowedOrigins,
+          );
+        }
       }
 
       const clientMatch = path.match(/^\/api(?:\/v1)?\/clients\/([^/]+)$/);

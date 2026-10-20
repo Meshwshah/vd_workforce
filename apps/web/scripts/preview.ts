@@ -52,6 +52,9 @@ import {
   renderClientManagementView,
   renderEditClientFormContent,
   renderClientDetailsViewContent,
+  renderClientPortalShell,
+  renderClientDashboardView,
+  renderProvisionClientUserModal,
 } from "../src/index";
 
 const PORT = parseInt(process.env.PORT || "3000", 10);
@@ -408,12 +411,45 @@ function buildOpsClients(): string {
     limit: 10,
   });
 
+  const samplePortalUsers: Record<string, any[]> = {
+    "client-tata-prec-001": [
+      {
+        id: "usr-client-001",
+        email: "hr.manager@tataprecision.com",
+        phone: "9876543211",
+        status: "ACTIVE",
+        roleName: "CLIENT",
+        clientCompanyId: "client-tata-prec-001",
+        lastLoginAt: "2026-10-06T14:20:00Z",
+        createdAt: "2026-01-01T00:00:00Z",
+        updatedAt: "2026-10-06T14:20:00Z",
+      },
+      {
+        id: "usr-client-002",
+        email: "plant.supervisor@tataprecision.com",
+        phone: "9876543212",
+        status: "ACTIVE",
+        roleName: "CLIENT",
+        clientCompanyId: "client-tata-prec-001",
+        lastLoginAt: null,
+        createdAt: "2026-03-15T00:00:00Z",
+        updatedAt: "2026-03-15T00:00:00Z",
+      },
+    ],
+  };
+
   const detailsMap: Record<string, string> = {};
   const editsMap: Record<string, string> = {};
   for (const c of sampleClients) {
-    detailsMap[c.id] = renderClientDetailsViewContent(c);
+    detailsMap[c.id] = renderClientDetailsViewContent(c, samplePortalUsers[c.id] || []);
     editsMap[c.id] = renderEditClientFormContent(c);
   }
+
+  const provisionModalHtml = `
+    <div id="vd-provision-user-modal-container">
+      ${renderProvisionClientUserModal("client-tata-prec-001")}
+    </div>
+  `;
 
   const clientScript = `
   <script>
@@ -444,6 +480,10 @@ function buildOpsClients(): string {
         const m = document.getElementById('vd-client-details-modal');
         if (m) m.style.display = 'flex';
       },
+      openAddUserModal: function(clientId) {
+        const m = document.getElementById('vd-provision-user-modal');
+        if (m) m.style.display = 'flex';
+      },
       submitAddForm: function(form) {
         alert('Client Company Created successfully! (Validated with integer paise billing rate)');
         this.closeModal('vd-add-client-modal');
@@ -451,6 +491,21 @@ function buildOpsClients(): string {
       submitEditForm: function(form, clientId) {
         alert('Client Company updated successfully! (Audit log: CLIENT_UPDATED)');
         this.closeModal('vd-edit-client-modal');
+      },
+      submitProvisionUserForm: function(form, clientId) {
+        const email = form.email.value;
+        alert('Portal Login Provisioned successfully for: ' + email + ' (Bound to CLIENT role and tenant ' + clientId + ')');
+        this.closeModal('vd-provision-user-modal');
+      },
+      confirmToggleUserStatus: function(clientId, userId, newStatus, email) {
+        if (confirm('Are you sure you want to change status to ' + newStatus + ' for user: ' + email + '? Active sessions will be revoked.')) {
+          alert('User status updated to ' + newStatus + ' (Audit log: CLIENT_USER_STATUS_CHANGED)');
+        }
+      },
+      confirmResetUserPassword: function(clientId, userId, email) {
+        if (confirm('Initiate secure password reset for ' + email + '? Any active sessions will be immediately terminated.')) {
+          alert('Password reset initiated successfully! (Single-use token generated and recorded)');
+        }
       }
     };
   </script>
@@ -460,7 +515,7 @@ function buildOpsClients(): string {
     { ...mockOpsContext, activePath: "/ops/clients" },
     "Client Management",
     ["Home", "Clients"],
-    pageBody + clientScript,
+    pageBody + provisionModalHtml + clientScript,
   );
 }
 
@@ -839,41 +894,32 @@ ${renderConfirmationDialog({
 }
 
 function buildClientPortal(): string {
-  const crumbs = renderBreadcrumbs([{ label: "Corporate Home", href: "/client" }, { label: "Workforce Roster" }]);
-  const header = renderPageHeader(
-    "Tata Precision Ltd — Corporate Portal",
-    "Real-time deployed headcount, active shift rosters, and verified attendance",
-    `<button class="vd-btn vd-btn-secondary" onclick="alert('Exporting attendance report')">Download Shift Report</button>`,
+  const sampleDashboardData = {
+    company: sampleClients[0]!,
+    metrics: {
+      contractStatus: sampleClients[0]!.contractStatus,
+      contractStartDate: sampleClients[0]!.contractStartDate,
+      contractEndDate: sampleClients[0]!.contractEndDate,
+      contractReference: sampleClients[0]!.contractReference,
+      billingRatePaise: sampleClients[0]!.billingRatePaise,
+      billingUnit: sampleClients[0]!.billingUnit,
+      paymentTermsDays: sampleClients[0]!.paymentTermsDays,
+      activeSiteCount: 0,
+      deployedWorkerCount: 0,
+    },
+  };
+
+  const dashboardContent = renderClientDashboardView(mockClientContext, {
+    data: sampleDashboardData,
+  });
+
+  return renderClientPortalShell(
+    mockClientContext,
+    "Corporate Portal",
+    ["Corporate", "Dashboard"],
+    dashboardContent,
+    sampleClients[0]!,
   );
-
-  const stats = `
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px;">
-  ${renderStatCard({ title: "Deployed Field Workers", value: 180, subtitle: "Plant 1 & Plant 2", icon: "👷" })}
-  ${renderStatCard({ title: "Today's Attendance Fulfillment", value: "98.3%", subtitle: "177 Present of 180 scheduled", trend: { direction: "up", text: "Optimal" }, icon: "✅" })}
-  ${renderStatCard({ title: "Pending Overtime Approvals", value: 3, subtitle: "Requires Supervisor sign-off", trend: { direction: "neutral", text: "12 hours total" }, icon: "⏱️" })}
-  ${renderStatCard({ title: "Latest Monthly Invoice", value: formatPaiseToRupees(387500000), subtitle: "Status: PAID", icon: "🧾" })}
-</div>`;
-
-  const workers = [
-    { code: "VDWF-0042", name: "Anand Verma", shift: "Shift A (08:00 - 16:00)", punchIn: "07:54 AM", site: "Plant 1", status: "PRESENT" },
-    { code: "VDWF-0045", name: "Suresh Yadav", shift: "Shift A (08:00 - 16:00)", punchIn: "07:58 AM", site: "Plant 1", status: "PRESENT" },
-    { code: "VDWF-0049", name: "Kiran Rane", shift: "Shift B (16:00 - 00:00)", punchIn: "--", site: "Plant 2", status: "HALF_DAY" },
-  ];
-
-  const columns = [
-    { key: "code", header: "Worker ID", render: (r: any) => `<span class="vd-mono">${r.code}</span>` },
-    { key: "name", header: "Worker Name" },
-    { key: "shift", header: "Shift" },
-    { key: "punchIn", header: "Punch In Latch", render: (r: any) => `<span class="vd-mono">${r.punchIn}</span>` },
-    { key: "site", header: "Assigned Facility" },
-    { key: "status", header: "Attendance Status", render: (r: any) => renderStatusBadge(r.status) },
-  ];
-
-  const table = renderDataTable(columns, workers, { striped: true });
-  const content = renderContentSection("Daily Facility Shift Fulfillment", stats + table);
-
-  const pageBody = renderPageContainer(crumbs + header + content);
-  return renderAppShell(mockClientContext, "Client Corporate Portal", ["Corporate", "Overview"], pageBody);
 }
 
 function buildInstitutePortal(): string {

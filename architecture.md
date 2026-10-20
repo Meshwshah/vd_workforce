@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Architecture:** Cloudflare-First / Cloudflare-Only Serverless Architecture  
 **Status:** Active Living Blueprint (Synchronized with Codebase)  
-**Last Updated:** 07 October 2026 (Day 9 Complete)  
+**Last Updated:** 21 October 2026 (Day 10 Complete)  
 
 ---
 
@@ -487,6 +487,66 @@ Every modification produces immutable audit log records via `AuditService.record
 - `CLIENT_BILLING_RATE_UPDATED`: Logged with old/new rate paise when commercial billing configurations change.
 - `CLIENT_UPDATED`: Logged for general profile field modifications.
 Credentials and authorization tokens are strictly sanitized from all before/after snapshots.
+
+---
+
+## 13. Client Portal Login Management & Client Portal Shell Architecture (Day 10)
+
+### 13.1 Database Schema Evolution (Migration 0007)
+Migration `0007_eminent_captain_britain.sql` introduced `password_reset_tokens` to manage expiring, single-use credential recovery securely at the edge:
+```sql
+CREATE TABLE `password_reset_tokens` (
+	`id` text PRIMARY KEY NOT NULL,
+	`user_id` text NOT NULL,
+	`token_hash` text NOT NULL,
+	`expires_at` text NOT NULL,
+	`used_at` text,
+	`ip_address` text,
+	`user_agent` text,
+	`request_id` text,
+	`created_at` text DEFAULT (CURRENT_TIMESTAMP) NOT NULL,
+	`updated_at` text DEFAULT (CURRENT_TIMESTAMP) NOT NULL,
+	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade
+);
+CREATE UNIQUE INDEX `idx_password_reset_tokens_hash` ON `password_reset_tokens` (`token_hash`);
+CREATE INDEX `idx_password_reset_tokens_user_id` ON `password_reset_tokens` (`user_id`);
+CREATE INDEX `idx_password_reset_tokens_expires_at` ON `password_reset_tokens` (`expires_at`);
+```
+
+### 13.2 Client Portal Account Provisioning & Role Binding
+- **Endpoint:** `POST /api/v1/clients/:id/users`
+- **Authorization:** Confined strictly to `OPS` roles with `CLIENTS_MANAGE`.
+- **Role Binding:** Every provisioned portal account is irrevocably bound to `role: 'CLIENT'` and the path-specified `client_company_id`.
+- **Password Hashing:** Web Crypto PBKDF2-HMAC-SHA512 with 100,000 iterations and 16-byte random salt. Raw passwords are never stored or returned.
+- **Audit Logging:** Emits `CREATE` event on `CLIENT_USER` with sanitized state (zero secret leakage).
+
+### 13.3 Account Status Lifecycle & Session Invalidation
+- **Endpoint:** `PATCH /api/v1/clients/:id/users/:userId/status`
+- **Transitions:** `ACTIVE`, `INACTIVE`, `SUSPENDED`.
+- **Immediate Session Revocation:** When an account is transitioned to `INACTIVE` or `SUSPENDED`, all active sessions in `user_sessions` for that user are immediately invalidated (`revoked_at = CURRENT_TIMESTAMP`). Revoked tokens are rejected with `401 Unauthorized`, and subsequent login attempts fail with `403 Forbidden`.
+
+### 13.4 Cryptographically Secure Single-Use Password Reset Flow
+- **Initiation (`POST /api/v1/clients/:id/users/:userId/reset-password`):**
+  - Generates 32 bytes cryptographically random token (`generateSessionToken`).
+  - Stores only the SHA-256 hash (`token_hash`) in `password_reset_tokens` with 1-hour expiration window.
+  - Immediately revokes all active sessions for the user.
+  - Delivery provider abstraction: `MockResetDeliveryProvider` enables isolated automated testing in dev/test; `ProductionEmailProvider` guards secrets in production.
+- **Redemption (`POST /api/v1/auth/reset-password`):**
+  - Computes SHA-256 hash of provided token and looks up `password_reset_tokens`.
+  - Enforces `used_at IS NULL` and `expires_at > CURRENT_TIMESTAMP`. Reused or expired tokens are rejected with `401 Unauthorized`.
+  - Updates user's `password_hash` with PBKDF2 hash of new password.
+  - Marks token `used_at = CURRENT_TIMESTAMP` and revokes any remaining sessions.
+
+### 13.5 Dedicated Client Portal Shell & Scoped Dashboard (`apps/web`)
+- **Branded Shell (`renderClientPortalShell`):** Layout dedicated to `/client/*` with corporate client company name, trade brand, active contract status badge, and navigation sidebar (`Dashboard`, `Sites & Locations`, `Deployed Workers`, `Contracts & Billing`).
+- **Server-Authoritative Tenant Isolation:** Scoped dashboard API (`GET /api/v1/client/dashboard`) resolves company identity strictly from the verified session `authContext.clientCompanyId`. URL/query parameters are never trusted.
+- **Real-Data KPI Cards & Zero Fake Data:**
+  - `Contract Status`: Live status enum and contract reference from `client_companies`.
+  - `Agreed Billing Rate`: Live rate stored in integer paise, rendered in ₹ Rupees with billing unit and payment terms.
+  - `Active Physical Sites`: Real-time SQL count from `sites` (`WHERE client_company_id = ? AND status = 'ACTIVE'`).
+  - `Deployed Workers`: Real-time distinct employee count from `deployments` (`WHERE client_company_id = ? AND status = 'ACTIVE'`).
+  - Displays explicit, honest empty states when downstream records are pending onboarding in Phase 4.
+
 
 
 

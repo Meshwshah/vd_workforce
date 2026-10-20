@@ -5,7 +5,7 @@
 **Approved Sources:** *VD Workforce Project Overview Report* & *VD Workforce Project Timeline*  
 **Architecture:** Cloudflare-First / Cloudflare-Only  
 **Status:** Active Living Document (Synchronized with Codebase)  
-**Last Updated:** 07 October 2026 (Day 9 Complete)  
+**Last Updated:** 21 October 2026 (Day 10 Complete)  
 
 ---
 
@@ -178,6 +178,23 @@ Reporting & Forensic Audit Trail
 - **Strict Role-Confinement & IDOR Defense**: Management routes (`POST`, `PATCH`, `GET /api/v1/clients`) confined strictly to Operations staff with `CLIENTS_READ` / `CLIENTS_MANAGE`. Client portal users can only access their own bound `clientCompanyId` (`GET /api/v1/clients/:id`), preventing IDOR enumeration.
 - **Granular Multi-Event Audit Trail**: Immutable logging recording `CLIENT_CREATED`, `CLIENT_UPDATED`, `CLIENT_STATUS_CHANGED`, `CLIENT_CONTRACT_UPDATED`, and `CLIENT_BILLING_RATE_UPDATED` with sanitized before/after state diffs and zero secret exposure.
 - **Web UI & Zero Fake Data Policy**: Accessible client management dashboard with KPI stat summary, searchable data table, Add/Edit modals, and client details drawer with explicit empty states for downstream operational modules (physical sites, deployments, invoices).
+
+### 3.16 Client Portal Login Management & Client Portal Shell (Day 10)
+- **Ops Panel Client Portal Account Administration**:
+  - Provisioning authorized login accounts for client companies (`POST /api/v1/clients/:id/users`) with automatic `CLIENT` role assignment and server-side binding to `clientCompanyId`.
+  - Directory listing of portal users (`GET /api/v1/clients/:id/users`) with sensitive fields (password hashes, tokens) strictly redacted.
+  - Lifecycle status management (`PATCH /api/v1/clients/:id/users/:userId/status`): toggling between `ACTIVE`, `INACTIVE`, and `SUSPENDED`. Toggling to non-active status immediately revokes all active sessions for that user.
+  - Multi-tenant IDOR protection: Client users can only list and inspect users belonging to their own bound client company (403 Forbidden on cross-tenant access).
+- **Cryptographically Secure Single-Use Password Reset**:
+  - Secure reset initiation (`POST /api/v1/clients/:id/users/:userId/reset-password`) generating single-use, 32-byte cryptographically random tokens whose SHA-256 hash alone is stored server-side with a 1-hour expiration window.
+  - Immediate session invalidation: initiating a password reset terminates all existing active sessions for the user.
+  - Single-use redemption (`POST /api/v1/auth/reset-password`) verifying token hash, expiration, and prior usage, updating PBKDF2 password hash, and revoking any active sessions. Reused, expired, or tampered tokens are rejected with HTTP 401.
+  - Delivery architecture: non-production test provider allows safe automated testing; production environment secrets safeguard against unauthorized secret disclosure.
+- **Dedicated Branded Client Portal Shell & Scoped Dashboard**:
+  - Branded layout at `/client/*` with corporate client company name, trade brand, active contract status badge, and role-scoped navigation.
+  - Scoped Dashboard API (`GET /api/v1/client/dashboard`): derives client identity strictly from the server-verified session `clientCompanyId` (never trusting client-supplied URL or query parameters).
+  - 4 real-data stat cards: (1) Contract Status & SLA reference, (2) Agreed Billing Rate in integer paise formatted to ₹ with payment terms, (3) Active Physical Sites count, and (4) Currently Deployed Workers count.
+  - Zero Fake Data guarantee: displays honest, database-backed metrics and explicit empty states for upcoming modules (physical worksites, deployed workforce rosters, automated billing invoices).
 
 ---
 

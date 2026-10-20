@@ -563,3 +563,38 @@ export type LoginRequest = z.infer<typeof LoginRequestSchema>;
 
 // Day 5 Document Validation & Storage
 export * from "./document";
+
+// Day 10 Client Portal & User Management Schemas
+export const ClientUserCreateSchema = z.object({
+  email: z
+    .string()
+    .email("Invalid email address format")
+    .max(255)
+    .trim()
+    .toLowerCase(),
+  phone: z
+    .string()
+    .regex(INDIAN_MOBILE_REGEX, "Must be a valid 10-digit Indian mobile number")
+    .nullable()
+    .optional(),
+  temporaryPassword: z
+    .string()
+    .min(8, "Temporary password must be at least 8 characters")
+    .max(128)
+    .optional(),
+});
+export type ClientUserCreate = z.infer<typeof ClientUserCreateSchema>;
+
+export const ClientUserStatusUpdateSchema = z.object({
+  status: z.enum(["ACTIVE", "INACTIVE", "SUSPENDED"], {
+    errorMap: () => ({ message: "Status must be ACTIVE, INACTIVE, or SUSPENDED" }),
+  }),
+});
+export type ClientUserStatusUpdate = z.infer<typeof ClientUserStatusUpdateSchema>;
+
+export const PasswordResetCompleteSchema = z.object({
+  token: z.string().min(16, "Reset token is required"),
+  newPassword: z.string().min(8, "New password must be at least 8 characters").max(128),
+});
+export type PasswordResetComplete = z.infer<typeof PasswordResetCompleteSchema>;
+

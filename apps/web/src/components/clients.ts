@@ -1,4 +1,4 @@
-import { ClientCompanyRecord } from "@vd/shared";
+import { ClientCompanyRecord, ClientPortalUserRecord } from "@vd/shared";
 import { WebAppContext } from "../types";
 import {
   renderBreadcrumbs,
@@ -728,9 +728,190 @@ export function renderEditClientFormContent(client: ClientCompanyRecord): string
 }
 
 /**
- * Render Content inside Client Details View (Zero Fake Data Guarantee)
+ * Day 10: Render Client Portal Logins management section.
+ * Displays provisioned corporate portal users, account status, and credential controls.
  */
-export function renderClientDetailsViewContent(client: ClientCompanyRecord): string {
+export function renderClientPortalLoginsSection(
+  client: ClientCompanyRecord,
+  users?: ClientPortalUserRecord[],
+): string {
+  const usersList = users || [];
+
+  const userRowsHtml =
+    usersList.length > 0
+      ? usersList
+          .map((u) => {
+            const isUserActive = u.status === "ACTIVE";
+            const toggleActionText = isUserActive ? "Disable" : "Enable";
+            const toggleNewStatus = isUserActive ? "INACTIVE" : "ACTIVE";
+            const toggleBtnClass = isUserActive ? "vd-btn-danger" : "vd-btn-primary";
+
+            return `
+            <tr>
+              <td style="padding: 10px 12px;">
+                <div style="font-weight: 600; color: var(--text-primary);">${u.email}</div>
+                <div style="font-size: 11px; color: var(--text-muted);" class="vd-mono">ID: ${u.id.substring(0, 8)}...</div>
+              </td>
+              <td style="padding: 10px 12px;" class="vd-mono">
+                ${u.phone ? `+91 ${u.phone}` : "—"}
+              </td>
+              <td style="padding: 10px 12px;">
+                ${renderStatusBadge(u.status)}
+              </td>
+              <td style="padding: 10px 12px; font-size: 12px; color: var(--text-secondary);">
+                ${u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : "Never"}
+              </td>
+              <td style="padding: 10px 12px; text-align: right;">
+                <div style="display: flex; gap: 6px; justify-content: flex-end;">
+                  <button 
+                    type="button" 
+                    class="vd-btn vd-btn-sm ${toggleBtnClass}" 
+                    onclick="window.vdClients && window.vdClients.confirmToggleUserStatus('${client.id}', '${u.id}', '${toggleNewStatus}', '${u.email}')"
+                    title="${toggleActionText} access for this portal account"
+                  >
+                    ${toggleActionText}
+                  </button>
+                  <button 
+                    type="button" 
+                    class="vd-btn vd-btn-sm vd-btn-secondary" 
+                    onclick="window.vdClients && window.vdClients.confirmResetUserPassword('${client.id}', '${u.id}', '${u.email}')"
+                    title="Initiate single-use password reset"
+                  >
+                    Reset Password
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+          })
+          .join("")
+      : `
+        <tr>
+          <td colspan="5" style="text-align: center; padding: 24px; color: var(--text-secondary);">
+            <div style="font-size: 20px; margin-bottom: 4px;">🔐</div>
+            <div style="font-weight: 600;">No Portal Accounts Provisioned</div>
+            <div style="font-size: 12px; margin-top: 2px;">This client company has no active portal logins yet. Click '+ Provision Login' to grant access.</div>
+          </td>
+        </tr>
+      `;
+
+  return `
+    <div style="border-top: 1px solid var(--border-default); padding-top: 18px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <div>
+          <h3 style="margin: 0; font-size: 14px; font-weight: 700; color: var(--text-primary);">
+            Client Corporate Portal Logins (${usersList.length})
+          </h3>
+          <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
+            Manage authorized staff logins for ${client.companyName} self-service corporate access.
+          </div>
+        </div>
+        <button 
+          type="button" 
+          class="vd-btn vd-btn-sm vd-btn-primary" 
+          onclick="window.vdClients && window.vdClients.openAddUserModal('${client.id}')"
+          title="Create a new login credential for this client"
+        >
+          + Provision Login
+        </button>
+      </div>
+
+      <div style="overflow-x: auto; border: 1px solid var(--border-default); border-radius: var(--radius-md);">
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
+          <thead>
+            <tr style="background-color: var(--bg-subtle); border-bottom: 1px solid var(--border-default); color: var(--text-secondary); font-size: 11px; text-transform: uppercase;">
+              <th style="padding: 8px 12px;">User / Email</th>
+              <th style="padding: 8px 12px;">Mobile</th>
+              <th style="padding: 8px 12px;">Status</th>
+              <th style="padding: 8px 12px;">Last Login</th>
+              <th style="padding: 8px 12px; text-align: right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${userRowsHtml}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * Day 10: Render Provision Client User Modal
+ */
+export function renderProvisionClientUserModal(clientId: string): string {
+  return renderModal({
+    id: "vd-provision-user-modal",
+    title: "Provision Client Portal User",
+    bodyHtml: `
+      <form id="vd-provision-user-form" onsubmit="event.preventDefault(); window.vdClients && window.vdClients.submitProvisionUserForm(this, '${clientId}');">
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+          ${renderAlert({
+            variant: "info",
+            title: "Client Portal Access Policy",
+            message: "Accounts provisioned here receive the CLIENT role and are strictly isolated to this company's sites and deployed workers.",
+          })}
+
+          ${renderTextInput({
+            id: "provision-user-email",
+            name: "email",
+            label: "Official Corporate Email",
+            type: "email",
+            required: true,
+            placeholder: "client.admin@company.com",
+            helperText: "Used as the primary login identifier",
+          })}
+
+          ${renderPhoneInput({
+            id: "provision-user-phone",
+            name: "phone",
+            label: "Contact Mobile (+91)",
+            placeholder: "9876543210",
+            helperText: "Optional 10-digit mobile number for communication",
+          })}
+
+          ${renderTextInput({
+            id: "provision-user-password",
+            name: "temporaryPassword",
+            label: "Initial / Temporary Password",
+            type: "password",
+            placeholder: "Leave blank to auto-generate",
+            helperText: "Minimum 8 characters. If omitted, a cryptographically secure random password will be created.",
+          })}
+
+          <div id="provision-user-form-error" style="display: none; color: var(--status-danger-fg); font-size: 13px;"></div>
+
+          <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+            <button 
+              type="button" 
+              class="vd-btn vd-btn-secondary" 
+              onclick="window.vdClients && window.vdClients.closeModal('vd-provision-user-modal')"
+            >
+              Cancel
+            </button>
+            <button 
+              type="submit" 
+              class="vd-btn vd-btn-primary" 
+              id="vd-btn-submit-provision-user"
+            >
+              Provision Account
+            </button>
+          </div>
+        </div>
+      </form>
+    `,
+    maxWidth: "540px",
+  });
+}
+
+/**
+ * Render Content inside Client Details View (Zero Fake Data Guarantee)
+ * Enhanced for Day 10 with Client Portal Logins management section.
+ */
+export function renderClientDetailsViewContent(
+  client: ClientCompanyRecord,
+  portalUsers?: ClientPortalUserRecord[],
+): string {
   return `
     <div style="display: flex; flex-direction: column; gap: 20px;">
       
@@ -777,6 +958,9 @@ export function renderClientDetailsViewContent(client: ClientCompanyRecord): str
           </div>
         </div>
       </div>
+
+      <!-- Day 10: Client Portal Logins Management Section -->
+      ${renderClientPortalLoginsSection(client, portalUsers)}
 
       <!-- Future Modules Association (Strictly Zero Fake Data Policy) -->
       <div style="border-top: 1px solid var(--border-default); padding-top: 16px;">

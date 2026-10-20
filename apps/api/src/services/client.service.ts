@@ -1,5 +1,14 @@
 import { eq, and, or, like, desc, sql, ne } from "drizzle-orm";
-import { D1Client, clientCompanies } from "@vd/database";
+import {
+  D1Client,
+  clientCompanies,
+  users,
+  roles,
+  userSessions,
+  passwordResetTokens,
+  sites,
+  deployments,
+} from "@vd/database";
 import {
   AuthContext,
   ClientCompanyRecord,
@@ -7,14 +16,28 @@ import {
   ClientCompanyCreateSchema,
   ClientCompanyUpdateSchema,
   ClientListQuerySchema,
+  ClientUserCreateSchema,
+  ClientUserStatusUpdateSchema,
+  PasswordResetCompleteSchema,
+  ClientPortalUserRecord,
+  ClientDashboardResponse,
+  ClientDashboardMetrics,
+  PasswordResetInitiationResponse,
   SystemRole,
 } from "@vd/shared";
 import {
   NotFoundError,
   ConflictError,
   ForbiddenError,
+  UnauthorizedError,
+  Env,
 } from "../types";
+import { hashPassword, generateSessionToken, hashToken } from "../utils/crypto";
 import { AuditService } from "./audit.service";
+import {
+  MockResetDeliveryProvider,
+  ProductionEmailProvider,
+} from "./reset-provider.service";
 
 export interface RequestMetadata {
   requestId: string;
@@ -476,6 +499,583 @@ export class ClientService {
       paymentTermsDays: updatedValues.paymentTermsDays ?? existing.paymentTermsDays,
       createdAt: existing.createdAt,
       updatedAt: nowIso,
+    };
+  }
+
+  /**
+   * Day 10: Provision a portal login user for a specified client company.
+   * Confined strictly to OPS managers with CLIENTS_MANAGE permission.
+   */
+  static async createClientUser(
+    db: D1Client,
+    clientId: string,
+    rawBody: unknown,
+    authContext: AuthContext,
+    meta: RequestMetadata,
+  ): Promise<ClientPortalUserRecord> {
+    if (authContext.role !== SystemRole.OPS) {
+      throw new ForbiddenError(
+        "Access denied: Only OPS managers can provision client portal accounts",
+      );
+    }
+
+    // 1. Verify client company exists
+    const [client] = await db
+      .select({ id: clientCompanies.id, companyName: clientCompanies.companyName })
+      .from(clientCompanies)
+      .where(eq(clientCompanies.id, clientId))
+      .limit(1);
+
+    if (!client) {
+      throw new NotFoundError(`Client company with ID '${clientId}' not found`);
+    }
+
+    // 2. Validate input schema
+    const validated = ClientUserCreateSchema.parse(rawBody);
+
+    // 3. Check duplicate email in users
+    const [existingUser] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, validated.email))
+      .limit(1);
+
+    if (existingUser) {
+      throw new ConflictError(`A user with email '${validated.email}' already exists`);
+    }
+
+    // 4. Fetch or ensure CLIENT role ID
+    let [clientRole] = await db
+      .select({ id: roles.id })
+      .from(roles)
+      .where(eq(roles.name, "CLIENT"))
+      .limit(1);
+
+    if (!clientRole) {
+      const newRoleId = crypto.randomUUID();
+      await db.insert(roles).values({
+        id: newRoleId,
+        name: "CLIENT",
+        description: "Corporate Client User",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
+      clientRole = { id: newRoleId };
+    }
+
+    // 5. Generate secure password if not provided
+    const plainPassword =
+      validated.temporaryPassword ||
+      crypto.randomUUID().replace(/-/g, "").substring(0, 16) + "Aa1!";
+    const passwordHash = await hashPassword(plainPassword);
+
+    const userId = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
+
+    await db.insert(users).values({
+      id: userId,
+      roleId: clientRole.id,
+      clientCompanyId: clientId,
+      email: validated.email,
+      phone: validated.phone || null,
+      passwordHash,
+      status: "ACTIVE",
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    });
+
+    // 6. Audit log (password and secrets strictly excluded)
+    await AuditService.record(db, {
+      actorUserId: authContext.userId,
+      actorRole: authContext.role,
+      clientCompanyId: clientId,
+      entityType: "CLIENT_USER",
+      entityId: userId,
+      action: "CREATE",
+      requestId: meta.requestId,
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      status: "SUCCESS",
+      afterState: {
+        id: userId,
+        email: validated.email,
+        phone: validated.phone || null,
+        status: "ACTIVE",
+        clientCompanyId: clientId,
+        role: "CLIENT",
+      },
+    });
+
+    return {
+      id: userId,
+      email: validated.email,
+      phone: validated.phone || null,
+      status: "ACTIVE",
+      roleName: "CLIENT",
+      clientCompanyId: clientId,
+      lastLoginAt: null,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+  }
+
+  /**
+   * Day 10: List portal users for a specific client company.
+   * Scoped to OPS administration or the client company's own authenticated users.
+   */
+  static async listClientUsers(
+    db: D1Client,
+    clientId: string,
+    authContext: AuthContext,
+  ): Promise<ClientPortalUserRecord[]> {
+    if (authContext.role === SystemRole.CLIENT) {
+      if (
+        !authContext.clientCompanyId ||
+        authContext.clientCompanyId.toLowerCase() !== clientId.toLowerCase()
+      ) {
+        throw new ForbiddenError(
+          "Tenant boundary violation: Cannot access another client company's portal users",
+        );
+      }
+    } else if (authContext.role !== SystemRole.OPS) {
+      throw new ForbiddenError(
+        `Access denied: Role '${authContext.role}' cannot list client portal users`,
+      );
+    }
+
+    const [client] = await db
+      .select({ id: clientCompanies.id })
+      .from(clientCompanies)
+      .where(eq(clientCompanies.id, clientId))
+      .limit(1);
+
+    if (!client) {
+      throw new NotFoundError(`Client company with ID '${clientId}' not found`);
+    }
+
+    const rows = await db
+      .select({
+        id: users.id,
+        email: users.email,
+        phone: users.phone,
+        status: users.status,
+        roleName: roles.name,
+        clientCompanyId: users.clientCompanyId,
+        lastLoginAt: users.lastLoginAt,
+        createdAt: users.createdAt,
+        updatedAt: users.updatedAt,
+      })
+      .from(users)
+      .leftJoin(roles, eq(users.roleId, roles.id))
+      .where(eq(users.clientCompanyId, clientId))
+      .orderBy(desc(users.createdAt));
+
+    return rows.map((r) => ({
+      id: r.id,
+      email: r.email || "",
+      phone: r.phone,
+      status: r.status as any,
+      roleName: r.roleName || "CLIENT",
+      clientCompanyId: r.clientCompanyId || clientId,
+      lastLoginAt: r.lastLoginAt,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
+    }));
+  }
+
+  /**
+   * Day 10: Update a client portal user's status (ACTIVE, INACTIVE, SUSPENDED).
+   * Confined strictly to OPS managers. Revokes active sessions on deactivation.
+   */
+  static async updateClientUserStatus(
+    db: D1Client,
+    clientId: string,
+    userId: string,
+    rawBody: unknown,
+    authContext: AuthContext,
+    meta: RequestMetadata,
+  ): Promise<ClientPortalUserRecord> {
+    if (authContext.role !== SystemRole.OPS) {
+      throw new ForbiddenError(
+        "Access denied: Only OPS managers can update client user status",
+      );
+    }
+
+    const validated = ClientUserStatusUpdateSchema.parse(rawBody);
+
+    const [existing] = await db
+      .select({
+        id: users.id,
+        email: users.email,
+        phone: users.phone,
+        status: users.status,
+        roleName: roles.name,
+        clientCompanyId: users.clientCompanyId,
+        lastLoginAt: users.lastLoginAt,
+        createdAt: users.createdAt,
+        updatedAt: users.updatedAt,
+      })
+      .from(users)
+      .leftJoin(roles, eq(users.roleId, roles.id))
+      .where(and(eq(users.id, userId), eq(users.clientCompanyId, clientId)))
+      .limit(1);
+
+    if (!existing) {
+      throw new NotFoundError(
+        `Client portal user with ID '${userId}' not found for client '${clientId}'`,
+      );
+    }
+
+    const nowIso = new Date().toISOString();
+
+    await db
+      .update(users)
+      .set({
+        status: validated.status,
+        updatedAt: nowIso,
+      })
+      .where(eq(users.id, userId));
+
+    // If disabling/suspending user, immediately revoke all active sessions
+    if (validated.status !== "ACTIVE") {
+      await db
+        .update(userSessions)
+        .set({ revokedAt: nowIso })
+        .where(eq(userSessions.userId, userId));
+    }
+
+    // Audit log
+    await AuditService.record(db, {
+      actorUserId: authContext.userId,
+      actorRole: authContext.role,
+      clientCompanyId: clientId,
+      entityType: "CLIENT_USER",
+      entityId: userId,
+      action: "STATUS_CHANGE",
+      requestId: meta.requestId,
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      status: "SUCCESS",
+      beforeState: { status: existing.status },
+      afterState: { status: validated.status },
+    });
+
+    return {
+      id: existing.id,
+      email: existing.email || "",
+      phone: existing.phone,
+      status: validated.status as any,
+      roleName: existing.roleName || "CLIENT",
+      clientCompanyId: existing.clientCompanyId || clientId,
+      lastLoginAt: existing.lastLoginAt,
+      createdAt: existing.createdAt,
+      updatedAt: nowIso,
+    };
+  }
+
+  /**
+   * Day 10: Initiate a single-use cryptographically secure password reset.
+   * Confined strictly to OPS managers. Revokes active sessions immediately.
+   */
+  static async initiatePasswordReset(
+    db: D1Client,
+    clientId: string,
+    userId: string,
+    authContext: AuthContext,
+    meta: RequestMetadata,
+    env?: Env,
+  ): Promise<PasswordResetInitiationResponse> {
+    if (authContext.role !== SystemRole.OPS) {
+      throw new ForbiddenError(
+        "Access denied: Only OPS managers can initiate client user password resets",
+      );
+    }
+
+    const [existing] = await db
+      .select({
+        id: users.id,
+        email: users.email,
+        status: users.status,
+      })
+      .from(users)
+      .where(and(eq(users.id, userId), eq(users.clientCompanyId, clientId)))
+      .limit(1);
+
+    if (!existing) {
+      throw new NotFoundError(
+        `Client portal user with ID '${userId}' not found for client '${clientId}'`,
+      );
+    }
+
+    // 1. Generate 32 bytes cryptographically secure random token (base64url)
+    const rawToken = generateSessionToken();
+    const tokenHash = await hashToken(rawToken);
+    const tokenId = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
+    const expiresAt = new Date(Date.now() + 3600 * 1000).toISOString(); // 1 hour TTL
+
+    await db.insert(passwordResetTokens).values({
+      id: tokenId,
+      userId,
+      tokenHash,
+      expiresAt,
+      ipAddress: meta.ipAddress || null,
+      userAgent: meta.userAgent || null,
+      requestId: meta.requestId,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    });
+
+    // 2. Immediately revoke all existing active sessions for this user
+    await db
+      .update(userSessions)
+      .set({ revokedAt: nowIso })
+      .where(eq(userSessions.userId, userId));
+
+    // 3. Dispatch token via configured delivery provider
+    const isProd =
+      env && (env.APP_ENV === "production" || env.ENVIRONMENT === "production");
+    let deliveryStatus: "DELIVERED" | "PENDING_INTEGRATION" = "PENDING_INTEGRATION";
+
+    if (isProd) {
+      const emailProvider = new ProductionEmailProvider(env!);
+      const result = await emailProvider.sendResetToken({
+        userId,
+        email: existing.email || "",
+        token: rawToken,
+        requestId: meta.requestId,
+      });
+      deliveryStatus = result.deliveryStatus;
+    } else {
+      const mockProvider = new MockResetDeliveryProvider(env);
+      await mockProvider.sendResetToken({
+        userId,
+        email: existing.email || "",
+        token: rawToken,
+        requestId: meta.requestId,
+      });
+      deliveryStatus = "DELIVERED";
+    }
+
+    // 4. Audit log (Never log raw token or token hash!)
+    await AuditService.record(db, {
+      actorUserId: authContext.userId,
+      actorRole: authContext.role,
+      clientCompanyId: clientId,
+      entityType: "CLIENT_USER_PASSWORD_RESET",
+      entityId: userId,
+      action: "CORRECTION",
+      requestId: meta.requestId,
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      status: "SUCCESS",
+      afterState: {
+        resetTokenId: tokenId,
+        expiresAt,
+        sessionsRevoked: true,
+        deliveryStatus,
+      },
+    });
+
+    return {
+      message: "Password reset initiated successfully. Active sessions revoked.",
+      resetTokenId: tokenId,
+      deliveryStatus,
+      deliveryChannel: "EMAIL",
+    };
+  }
+
+  /**
+   * Day 10: Complete password reset using single-use cryptographically secure token.
+   */
+  static async completePasswordReset(
+    db: D1Client,
+    rawBody: unknown,
+    meta: RequestMetadata,
+  ): Promise<{ success: boolean; message: string }> {
+    const validated = PasswordResetCompleteSchema.parse(rawBody);
+    const tokenHash = await hashToken(validated.token);
+
+    const [tokenRecord] = await db
+      .select()
+      .from(passwordResetTokens)
+      .where(eq(passwordResetTokens.tokenHash, tokenHash))
+      .limit(1);
+
+    if (!tokenRecord) {
+      throw new UnauthorizedError("Invalid or expired password reset token");
+    }
+
+    if (tokenRecord.usedAt) {
+      throw new UnauthorizedError("Password reset token has already been used");
+    }
+
+    if (new Date(tokenRecord.expiresAt).getTime() <= Date.now()) {
+      throw new UnauthorizedError("Password reset token has expired");
+    }
+
+    const [userRecord] = await db
+      .select({
+        id: users.id,
+        status: users.status,
+        clientCompanyId: users.clientCompanyId,
+      })
+      .from(users)
+      .where(eq(users.id, tokenRecord.userId))
+      .limit(1);
+
+    if (!userRecord) {
+      throw new UnauthorizedError("Associated user account not found");
+    }
+
+    const newPasswordHash = await hashPassword(validated.newPassword);
+    const nowIso = new Date().toISOString();
+
+    // Update user password hash
+    await db
+      .update(users)
+      .set({
+        passwordHash: newPasswordHash,
+        updatedAt: nowIso,
+      })
+      .where(eq(users.id, userRecord.id));
+
+    // Mark token as used
+    await db
+      .update(passwordResetTokens)
+      .set({
+        usedAt: nowIso,
+        updatedAt: nowIso,
+      })
+      .where(eq(passwordResetTokens.id, tokenRecord.id));
+
+    // Revoke all existing sessions for this user
+    await db
+      .update(userSessions)
+      .set({ revokedAt: nowIso })
+      .where(eq(userSessions.userId, userRecord.id));
+
+    // Audit log
+    await AuditService.record(db, {
+      actorUserId: userRecord.id,
+      actorRole: "CLIENT",
+      clientCompanyId: userRecord.clientCompanyId,
+      entityType: "PASSWORD_RESET",
+      entityId: userRecord.id,
+      action: "UPDATE",
+      requestId: meta.requestId,
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      status: "SUCCESS",
+      afterState: {
+        passwordResetTokenId: tokenRecord.id,
+        completedAt: nowIso,
+      },
+    });
+
+    return {
+      success: true,
+      message:
+        "Password has been successfully updated. You may now log in with your new credentials.",
+    };
+  }
+
+  /**
+   * Day 10: Retrieve Client Corporate Portal scoped dashboard and live metrics.
+   * Strictly derived from the server-authoritative clientCompanyId in auth context.
+   */
+  static async getClientDashboard(
+    db: D1Client,
+    authContext: AuthContext,
+  ): Promise<ClientDashboardResponse> {
+    if (authContext.role === SystemRole.CLIENT) {
+      if (!authContext.clientCompanyId) {
+        throw new ForbiddenError(
+          "Access denied: Account is not bound to a corporate client company",
+        );
+      }
+    } else if (authContext.role !== SystemRole.OPS) {
+      throw new ForbiddenError(
+        `Access denied: Role '${authContext.role}' cannot access client corporate dashboard`,
+      );
+    }
+
+    const targetClientId = authContext.clientCompanyId;
+    if (!targetClientId) {
+      throw new ForbiddenError("Missing client company identifier in authorized context");
+    }
+
+    // 1. Fetch client company profile
+    const [client] = await db
+      .select()
+      .from(clientCompanies)
+      .where(eq(clientCompanies.id, targetClientId))
+      .limit(1);
+
+    if (!client) {
+      throw new NotFoundError(`Client company record '${targetClientId}' not found`);
+    }
+
+    // 2. Count active sites belonging strictly to this client
+    const activeSites = await db
+      .select({ id: sites.id })
+      .from(sites)
+      .where(and(eq(sites.clientCompanyId, client.id), eq(sites.status, "ACTIVE")));
+
+    const activeSiteCount = activeSites.length;
+
+    // 3. Count currently deployed workers belonging strictly to this client
+    const activeDeployments = await db
+      .select({ employeeId: deployments.employeeId })
+      .from(deployments)
+      .where(
+        and(
+          eq(deployments.clientCompanyId, client.id),
+          eq(deployments.status, "ACTIVE"),
+        ),
+      );
+
+    const uniqueEmployees = new Set(activeDeployments.map((d) => d.employeeId));
+    const deployedWorkerCount = uniqueEmployees.size;
+
+    const companyRecord: ClientCompanyRecord = {
+      id: client.id,
+      companyName: client.companyName,
+      tradeName: client.tradeName,
+      pan: client.pan,
+      gstin: client.gstin,
+      primaryContactName: client.primaryContactName,
+      primaryContactEmail: client.primaryContactEmail,
+      primaryContactPhone: client.primaryContactPhone,
+      billingAddress: client.billingAddress,
+      status: client.status as any,
+      contractStartDate: client.contractStartDate,
+      contractEndDate: client.contractEndDate,
+      contractReference: client.contractReference,
+      contractStatus: client.contractStatus as any,
+      contractTerms: client.contractTerms,
+      billingRatePaise: client.billingRatePaise,
+      billingUnit: client.billingUnit as any,
+      paymentTermsDays: client.paymentTermsDays,
+      createdAt: client.createdAt,
+      updatedAt: client.updatedAt,
+    };
+
+    const metrics: ClientDashboardMetrics = {
+      contractStatus: client.contractStatus as any,
+      contractStartDate: client.contractStartDate,
+      contractEndDate: client.contractEndDate,
+      contractReference: client.contractReference,
+      billingRatePaise: client.billingRatePaise,
+      billingUnit: client.billingUnit as any,
+      paymentTermsDays: client.paymentTermsDays,
+      activeSiteCount,
+      deployedWorkerCount,
+    };
+
+    return {
+      company: companyRecord,
+      metrics,
     };
   }
 }

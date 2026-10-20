@@ -92,9 +92,38 @@ export const otpRequests = sqliteTable(
   ],
 );
 
+export const passwordResetTokens = sqliteTable(
+  "password_reset_tokens",
+  {
+    id: text("id").primaryKey(), // UUID v4
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(), // Cryptographic SHA-256 hash of single-use reset token
+    expiresAt: text("expires_at").notNull(), // ISO-8601 UTC timestamp (1 hour TTL)
+    usedAt: text("used_at"), // Nullable ISO-8601 UTC timestamp when redeemed
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    requestId: text("request_id"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP)`),
+    updatedAt: text("updated_at")
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP)`),
+  },
+  (table) => [
+    uniqueIndex("idx_password_reset_tokens_hash").on(table.tokenHash),
+    index("idx_password_reset_tokens_user_id").on(table.userId),
+    index("idx_password_reset_tokens_expires_at").on(table.expiresAt),
+  ],
+);
+
 export type UserSession = typeof userSessions.$inferSelect;
 export type NewUserSession = typeof userSessions.$inferInsert;
 export type LoginAttempt = typeof loginAttempts.$inferSelect;
 export type NewLoginAttempt = typeof loginAttempts.$inferInsert;
 export type OtpRequest = typeof otpRequests.$inferSelect;
 export type NewOtpRequest = typeof otpRequests.$inferInsert;
+export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
+export type NewPasswordResetToken = typeof passwordResetTokens.$inferInsert;

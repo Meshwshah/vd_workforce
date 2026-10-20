@@ -145,3 +145,41 @@ export interface ClientListResult {
   limit: number;
   totalPages: number;
 }
+
+// Day 10 Client Portal Domain Types
+export interface ClientPortalUserRecord {
+  id: string;
+  email: string;
+  phone: string | null;
+  status: UserStatus;
+  roleName: string;
+  clientCompanyId: string;
+  lastLoginAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ClientDashboardMetrics {
+  contractStatus: ContractStatus;
+  contractStartDate: string | null;
+  contractEndDate: string | null;
+  contractReference: string | null;
+  billingRatePaise: number;
+  billingUnit: BillingUnit;
+  paymentTermsDays: number;
+  activeSiteCount: number;
+  deployedWorkerCount: number;
+}
+
+export interface ClientDashboardResponse {
+  company: ClientCompanyRecord;
+  metrics: ClientDashboardMetrics;
+}
+
+export interface PasswordResetInitiationResponse {
+  message: string;
+  resetTokenId: string;
+  deliveryStatus: "DELIVERED" | "PENDING_INTEGRATION";
+  deliveryChannel: string;
+}
+

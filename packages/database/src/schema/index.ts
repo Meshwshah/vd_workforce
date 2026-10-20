@@ -23,7 +23,7 @@ import { announcements } from "./announcements";
 import { trainings, employeeTrainings } from "./trainings";
 import { institutes, campusDrives, campusRegistrations } from "./institutes";
 import { auditLogs } from "./audit";
-import { userSessions, otpRequests } from "./auth";
+import { userSessions, otpRequests, passwordResetTokens } from "./auth";
 
 // Export all table schemas
 export * from "./roles";
@@ -70,6 +70,7 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   }),
   sessions: many(userSessions),
   otpRequests: many(otpRequests),
+  passwordResetTokens: many(passwordResetTokens),
   auditLogs: many(auditLogs),
 }));
 
@@ -416,4 +417,15 @@ export const otpRequestsRelations = relations(otpRequests, ({ one }) => ({
     references: [users.id],
   }),
 }));
+
+export const passwordResetTokensRelations = relations(
+  passwordResetTokens,
+  ({ one }) => ({
+    user: one(users, {
+      fields: [passwordResetTokens.userId],
+      references: [users.id],
+    }),
+  }),
+);
+
 

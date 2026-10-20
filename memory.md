@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Maintainer:** Lead Software Architect & Core Engineering Team  
 **Status:** Living Architectural Memory & Decisions Repository  
-**Last Updated:** 07 October 2026 (Day 9 Complete)  
+**Last Updated:** 21 October 2026 (Day 10 Complete)  
 
 ---
 
@@ -174,6 +174,24 @@
   5. Granular multi-event audit trail records `CLIENT_CREATED`, `CLIENT_UPDATED`, `CLIENT_STATUS_CHANGED`, `CLIENT_CONTRACT_UPDATED`, and `CLIENT_BILLING_RATE_UPDATED` with sanitized before/after state diffs.
   6. Client Details view enforces Zero Fake Data policy, rendering explicit empty state cards for downstream sites, deployments, and invoices.
 - **Consequences:** Ensures clean multi-tenant isolation, 100% financial calculation precision, and robust auditability.
+
+### ADR 018: Client Portal Account Provisioning, Single-Use Password Reset, and Scoped Dashboard
+- **Date:** 21 October 2026 (Day 10)
+- **Status:** **Accepted & Enforced**
+- **Context:** Implementing Day 10 Client Portal Login Management and dedicated Client Portal Shell.
+- **Decisions:**
+  1. **Irrevocable Client Role & Tenant Binding:** Ops managers can provision client portal accounts (`POST /api/v1/clients/:id/users`) strictly bound to `role: 'CLIENT'` and the target `clientCompanyId`. Client users can never choose arbitrary roles or cross-tenant memberships.
+  2. **Immediate Session Revocation on Account Deactivation:** Disabling a client user (`PATCH .../status` to `INACTIVE` or `SUSPENDED`) immediately revokes all active sessions for that user (`user_sessions.revoked_at = CURRENT_TIMESTAMP`). Revoked tokens fail immediately with `401 Unauthorized`.
+  3. **Hashed Single-Use Expiring Password Reset:**
+     - Reset initiation (`POST .../reset-password`) generates a 32-byte cryptographically random token, storing only its SHA-256 hash in `password_reset_tokens` with a 1-hour expiration window.
+     - Reset initiation immediately terminates all existing sessions for that user.
+     - Reset completion (`POST /api/v1/auth/reset-password`) validates the token hash, enforces single-use (`used_at IS NULL`) and non-expiration, updates the PBKDF2 password hash, and marks the token used. Reused or expired tokens are rejected with `401 Unauthorized`.
+     - Raw reset tokens are never returned in production API envelopes or stored in database logs.
+  4. **Server-Authoritative Scoped Client Dashboard:**
+     - The Client Portal at `/client/*` displays dedicated corporate branding and role-scoped navigation.
+     - The Dashboard API (`GET /api/v1/client/dashboard`) derives the client company identity strictly from the verified session context (`authContext.clientCompanyId`).
+     - Real-data KPI cards (Contract Status, Agreed Billing Rate in integer paise, Active Sites count, Deployed Workers count) are queried directly from D1 (`client_companies`, `sites`, `deployments`) with zero fake mock arrays.
+- **Consequences:** Hardens tenant boundary enforcement, protects against credential stuffing and stale session hijacking, and enforces clean corporate separation.
 
 ---
 

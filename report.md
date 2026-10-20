@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Maintainer:** Lead Software Architect & Development Team  
 **Status:** Permanent Development Journal  
-**Current Sequence Date:** 06 October 2026 (Day 8 Complete)  
+**Current Sequence Date:** 21 October 2026 (Day 10 Complete)  
 
 ---
 
@@ -283,34 +283,66 @@ Across the first 8 days of the approved 60-day development plan, Foundation & Se
 
 ---
 
-## 3. Cumulative Metrics & System Health (As of Day 9)
+### Day 10: Client Portal Login Management & Client Portal Shell
+- **Date:** 21 October 2026
+- **Scope:** Client portal user account provisioning, listing, status transitions, single-use cryptographically secure password reset flow, dedicated branded Client Portal shell under `/client/*`, server-authoritative scoped dashboard API (`GET /api/v1/client/dashboard`), real-data KPI cards, and Zero Fake Data verification.
+- **Key Deliverables:**
+  - **Database Migration (`0007_eminent_captain_britain.sql`):** Added `password_reset_tokens` table with SHA-256 token hash, 1-hour expiration, and single-use redemption tracking. Total tables: 31.
+  - **Shared Types & Schemas:** Added `ClientUserCreateSchema`, `ClientUserStatusUpdateSchema`, `PasswordResetCompleteSchema`, `ClientPortalUserRecord`, `ClientDashboardResponse`, `ClientDashboardMetrics`.
+  - **Backend API Endpoints (`apps/api`):**
+    - `POST /api/v1/clients/:id/users`: OPS provisions portal login account with `CLIENT` role and `clientCompanyId` binding.
+    - `GET /api/v1/clients/:id/users`: Lists portal users with sensitive fields redacted. Multi-tenant IDOR protected.
+    - `PATCH /api/v1/clients/:id/users/:userId/status`: Modifies account status (`ACTIVE`, `INACTIVE`, `SUSPENDED`). Deactivation immediately revokes active sessions.
+    - `POST /api/v1/clients/:id/users/:userId/reset-password`: Generates single-use 32-byte token, hashes with SHA-256, revokes sessions, dispatches via provider abstraction.
+    - `POST /api/v1/auth/reset-password`: Redeems token, updates PBKDF2 hash, marks token used, revokes sessions.
+    - `GET /api/v1/client/dashboard`: Scoped dashboard returning company profile and real-time database KPI counts (active physical sites from `sites`, currently deployed workers from `deployments`) strictly scoped to server-verified `authContext.clientCompanyId`.
+  - **Web Components (`apps/web`):**
+    - `renderClientPortalLoginsSection`: Roster of provisioned client users, status badges, Toggle Status, and Reset Password action buttons.
+    - `renderProvisionClientUserModal`: Form with email, phone, and temporary password fields.
+    - `renderClientPortalShell`: Dedicated corporate layout at `/client/*` with company identity, active contract badge, and corporate sidebar.
+    - `renderClientDashboardView`: 4 real-data stat cards with honest Zero Fake Data empty states.
+  - **Automated Test Suite:**
+    - Added `tests/day10_client_portal.test.ts` (29 comprehensive automated tests).
+- **Verification:**
+  - 247 Vitest tests passing across 11 suites (29 new tests added).
+  - 29 Flutter tests passing across 5 suites.
+  - Total 276 / 276 automated tests passing monorepo-wide.
+  - 0 TypeScript compiler errors across all packages (`pnpm typecheck`).
+  - 0 Flutter analyzer issues (`flutter analyze`).
+  - Disaster recovery drill passing in 20ms with 100% data integrity across 31 tables (`pnpm run db:drill`).
+  - `@vd/web` build passing with 0 errors.
+
+---
+
+## 3. Cumulative Metrics & System Health (As of Day 10)
 
 | Metric | Current Count | Status |
 | :--- | :--- | :--- |
-| **Database Tables** | 30 Tables | Verified & Fully Relational (Extended `client_companies`) |
-| **D1 SQL Migrations** | 7 Migrations (`0000` to `0006`) | Immutable & Applied Cleanly |
-| **Automated Backend Tests** | 218 Tests | 100% Passing (Vitest) |
+| **Database Tables** | 31 Tables | Verified & Fully Relational (Added `password_reset_tokens`) |
+| **D1 SQL Migrations** | 8 Migrations (`0000` to `0007`) | Immutable & Applied Cleanly |
+| **Automated Backend Tests** | 247 Tests | 100% Passing (Vitest) |
 | **Automated Mobile Tests** | 29 Tests | 100% Passing (Flutter test) |
-| **Total Automated Tests** | 247 Tests | 100% Passing across all stacks |
+| **Total Automated Tests** | 276 Tests | 100% Passing across all stacks |
 | **TypeScript Typecheck** | 0 Errors | Strict across all packages |
 | **Flutter Analyzer** | 0 Issues | Strict analyze clean |
-| **Disaster Recovery Drill**| 100% Passing (19ms) | Schema & rows restored with SHA-256 match |
-| **Web Build Status** | Passing (0 Errors) | Compiles to dist |
+| **Disaster Recovery Drill**| 100% Passing (20ms) | Schema & rows restored with SHA-256 match across 31 tables |
+| **Web Build Status** | Passing (0 Errors) | Compiles with 0 errors |
 | **System Roles** | 14 Roles | Operations, Client, Institute, Field |
 | **Granular Permissions** | 53 Permissions | Strongly Typed String Literals |
 | **Living Documents** | 7 Root Documents | Fully Synchronized |
 
 ---
 
-## 4. Next Milestone: Day 10 Readiness
+## 4. Next Milestone: Day 11 Readiness
 
-The repository is primed to execute **Phase 3 (Day 10): Candidate Sourcing & Intake Pipeline APIs**:
-1. Foundation, Relational Core, Worker API, RBAC, Web Shell, Documents, Mobile App, OTP Auth, Reusable Web UI Components, and Client Management are 100% complete and validated.
-2. Next Day 10 objectives:
+The repository is primed to execute **Phase 3 (Day 11): Candidate Sourcing & Intake Pipeline APIs**:
+1. Days 1–10 are 100% complete, tested, and validated.
+2. Next Day 11 objectives:
    - Candidate intake and registration endpoints (`POST /api/v1/candidates`).
    - Sourcing channel tracking (Walk-in, Referral, Mobilization drive, Campus drive).
    - Candidate deduplication by phone and Aadhaar hash.
    - Sourcing pipeline status progression (`SOURCED` → `SCREENING` → `INTERVIEW_SCHEDULED`).
+
 
 
 
