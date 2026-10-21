@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Approved Baseline:** 60-Day Official Development Timeline  
 **Start Date:** 03 October 2026  
-**Current Date:** 21 October 2026 (Days 13 & 14 Complete)  
+**Current Date:** 21 October 2026 (Days 15 & 16 Complete)  
 **Status:** Active Living Tracker (Synchronized with Codebase)  
 
 ---
@@ -22,7 +22,7 @@
 | **Phase 3: Recruitment** | Day 12 | Candidate Directory UI, Search, Filtering & Sensitive-Data Security | **100% Complete** (Day 12 Done) |
 | **Phase 3: Recruitment** | Day 13 | Candidate Screening, Trade Competency Scoring & Interview Evaluation | **100% Complete** (Day 13 Done) |
 | **Phase 3: Onboarding** | Day 14 | Candidate Onboarding, Joining Kit & Employee Master Creation | **100% Complete** (Day 14 Done) |
-| **Phase 4** | Days 15–22 | Deployments, Sites, Geofencing, Biometrics & Shift Management | Planned (Next: Day 15) |
+| **Phase 4** | Days 15–22 | Deployments, Sites, Geofencing, Biometrics & Shift Management | **In Progress (Days 15 & 16 Complete)** |
 | **Phase 5** | Days 23–32 | Time & Attendance Engine, Daily Punches, Overtime & Leave | Planned |
 | **Phase 6** | Days 33–44 | Salary Structures, Statutory Compliance, EPF/ESIC & Payroll | Planned |
 | **Phase 7** | Days 45–54 | Client Portal, Attendance Verification, Invoicing & Billing | Planned |
@@ -364,6 +364,61 @@
   - [x] Disaster recovery drill: 100% data integrity in 19ms (`pnpm run db:drill`).
   - [x] Production web build: successful (`pnpm --filter @vd/web run build`).
 
+### Day 15: Worksites Management, Geofencing & Deployment Engine Foundation (21 Oct 2026) — `[x] Completed`
+- [x] Worksite & Deployment Schema Completion (Migration `0011_worksite_deployment_expansion.sql`):
+  - [x] Verified and registered migrations `0009` and `0010` in `_journal.json`.
+  - [x] Expanded `sites` with `description` and `deployments` with `notes`.
+  - [x] Registered forward-only migration `0011` in journal.
+  - [x] Maintained 100% disaster recovery backup/restore across 34 tables (`pnpm run db:drill`).
+- [x] Shared Types & Geospatial Validation (`@vd/shared`):
+  - [x] Defined `SiteRecord`, `SiteListResult`, `DeploymentRecord`, `DeploymentListResult`.
+  - [x] Created `SiteCreateSchema`, `SiteUpdateSchema`, `SiteStatusUpdateSchema`, `SiteQuerySchema`.
+  - [x] Enforced coordinate bounds (latitude [-90, 90], longitude [-180, 180]) and positive radius [20m, 5000m].
+  - [x] Created `DeploymentCreateSchema` with integer paise billing rate and date consistency checks.
+- [x] Backend Edge Services & API Routes (`apps/api`):
+  - [x] Implemented `SiteService` (`apps/api/src/services/site.service.ts`) with client validation, unique code checks, and audit logging.
+  - [x] Implemented worksite route handlers (`apps/api/src/routes/sites.ts`): `GET /api/v1/sites`, `POST /api/v1/sites`, `GET /api/v1/sites/:id`, `PATCH /api/v1/sites/:id`, `PATCH /api/v1/sites/:id/status`, and client sub-resource `GET /api/v1/clients/:id/sites`.
+  - [x] Implemented `DeploymentService` initial creation with strict cross-client validation (employee eligibility, site-to-client ownership, shift applicability).
+  - [x] Preserved Lifelong Employee Master Invariant: PRAGMA table_info verifies zero `client_company_id` in `employees`.
+- [x] Web UI Components (`apps/web/src/components/sites.ts`):
+  - [x] `renderSiteManagementView` with 4 KPI cards, search/filter toolbar, data table, and empty/loading states.
+  - [x] `renderAddSiteModal` with coordinates, radius, and punch policy configuration.
+  - [x] Integrated navigation links and local preview server.
+- [x] Automated Test Suite & Verification:
+  - [x] Created 25 automated tests in `tests/day15_worksites_deployments.test.ts`. All 25 passed.
+
+### Day 16: Work Shifts Master, Deployment Lifecycle & Employee Master Dossier (21 Oct 2026) — `[x] Completed`
+- [x] Work Shifts Master Engine (`@vd/shared`, `apps/api/src/services/shift.service.ts`, `apps/api/src/routes/shifts.ts`):
+  - [x] Defined `ShiftRecord`, `ShiftListResult`, `ShiftCreateSchema`, `ShiftUpdateSchema`, `ShiftStatusUpdateSchema`, `ShiftQuerySchema`.
+  - [x] Implemented `calculateShiftWorkingDurationMinutes`: supports standard daytime and overnight shifts crossing midnight (+1440m gross), deducts break time, enforces minimum 30 minutes net working duration.
+  - [x] Implemented shift route handlers: `GET /api/v1/shifts`, `POST /api/v1/shifts`, `GET /api/v1/shifts/:id`, `PATCH /api/v1/shifts/:id`, `PATCH /api/v1/shifts/:id/status`, and `GET /api/v1/clients/:id/shifts`.
+  - [x] Enforced multi-tenant isolation: client users can only inspect and manage their own client's shifts.
+  - [x] Recorded immutable audit logs on shift creation (`SHIFT_CREATED`) and updates (`SHIFT_UPDATED`, `SHIFT_STATUS_UPDATED`).
+- [x] Deployment Lifecycle Operations (`apps/api/src/services/deployment.service.ts`, `apps/api/src/routes/deployments.ts`):
+  - [x] Implemented `PATCH /api/v1/deployments/:id` for modifying assignment parameters on ACTIVE deployments; rejected modifications to terminal deployments (`COMPLETED`, `TERMINATED`, `TRANSFERRED`).
+  - [x] Implemented `POST /api/v1/deployments/:id/end`: ends active assignment, records completion date and reason, sets status to `COMPLETED` or `TERMINATED`, and writes `DEPLOYMENT_ENDED` audit log.
+  - [x] Implemented `POST /api/v1/deployments/:id/transfer`: non-destructively closes existing deployment as `TRANSFERRED` on the effective date and creates a new `ACTIVE` deployment at the target client/site/shift, preserving full worker history.
+  - [x] Implemented `GET /api/v1/deployments` with multi-tenant filtering (client, site, shift, employee, status) and pagination.
+  - [x] Implemented `GET /api/v1/employees/:id/deployments`: retrieves complete chronological multi-client career history timeline.
+- [x] Employee Master Directory & Dossier View (`apps/api/src/services/employee.service.ts`, `apps/api/src/routes/employees.ts`):
+  - [x] Lifelong Employee Master Invariant verified via PRAGMA table_info: `employees` table never contains `client_company_id`.
+  - [x] Implemented `GET /api/v1/employees` with search and trade/status filtering for authorized OPS staff.
+  - [x] Implemented `GET /api/v1/employees/:id`: retrieves complete employee profile with current deployment resolution and masked PII (Aadhaar `XXXX-XXXX-1234`, PAN `XXXXX1234F`, bank account `XXXXXX7890`).
+- [x] Web UI Components (`apps/web`):
+  - [x] `renderShiftManagementView` & `renderCreateShiftModal` (`apps/web/src/components/shifts.ts`).
+  - [x] `renderDeploymentManagementView` & `renderAssignDeploymentModal` (`apps/web/src/components/deployments.ts`).
+  - [x] `renderEmployeeMasterView` & `renderEmployeeDossierModal` (`apps/web/src/components/employees.ts`).
+  - [x] Updated preview runner in `apps/web/scripts/preview.ts` with dedicated Worksites, Shifts, Deployments, and Employees preview routes.
+- [x] Automated Test Suite & Combined Verification:
+  - [x] Created 31 automated tests in `tests/day16_shifts_deployment_lifecycle.test.ts`. All 31 passed.
+  - [x] Vitest test suite: 391 / 391 tests passing across 17 suites (0 failures).
+  - [x] Flutter mobile test suite: 29 / 29 tests passing.
+  - [x] Monorepo total: 420 / 420 passing tests.
+  - [x] TypeScript typecheck: 0 errors across 4 workspace packages (`pnpm typecheck`).
+  - [x] Web production build: 0 errors (`pnpm --filter @vd/web run build`).
+  - [x] Flutter analyzer: 0 issues (`flutter analyze`).
+  - [x] Database disaster recovery drill: 100% data integrity in 36ms across 34 tables (`pnpm run db:drill`).
+
 ### Day 13: Candidate Screening, Trade-Specific Scoring and Interview Evaluation (21 Oct 2026) — `[x] Completed`
 - [x] Screening & Evaluation Data Model (Migration `0009_sparkling_assessment_interviews.sql`):
   - [x] Created `candidate_assessments` table with technical knowledge, practical skill, safety awareness, and reliability scores.
@@ -413,6 +468,61 @@
   - [x] Flutter analyzer: 0 issues (`flutter analyze`).
   - [x] Disaster recovery drill: 100% data integrity in 18ms across 34 tables (`pnpm run db:drill`).
   - [x] Production web build: successful (`pnpm --filter @vd/web run build`).
+
+### Day 15: Worksites Management, Geofencing & Deployment Engine Foundation (21 Oct 2026) — `[x] Completed`
+- [x] Worksite & Deployment Schema Completion (Migration `0011_worksite_deployment_expansion.sql`):
+  - [x] Verified and registered migrations `0009` and `0010` in `_journal.json`.
+  - [x] Expanded `sites` with `description` and `deployments` with `notes`.
+  - [x] Registered forward-only migration `0011` in journal.
+  - [x] Maintained 100% disaster recovery backup/restore across 34 tables (`pnpm run db:drill`).
+- [x] Shared Types & Geospatial Validation (`@vd/shared`):
+  - [x] Defined `SiteRecord`, `SiteListResult`, `DeploymentRecord`, `DeploymentListResult`.
+  - [x] Created `SiteCreateSchema`, `SiteUpdateSchema`, `SiteStatusUpdateSchema`, `SiteQuerySchema`.
+  - [x] Enforced coordinate bounds (latitude [-90, 90], longitude [-180, 180]) and positive radius [20m, 5000m].
+  - [x] Created `DeploymentCreateSchema` with integer paise billing rate and date consistency checks.
+- [x] Backend Edge Services & API Routes (`apps/api`):
+  - [x] Implemented `SiteService` (`apps/api/src/services/site.service.ts`) with client validation, unique code checks, and audit logging.
+  - [x] Implemented worksite route handlers (`apps/api/src/routes/sites.ts`): `GET /api/v1/sites`, `POST /api/v1/sites`, `GET /api/v1/sites/:id`, `PATCH /api/v1/sites/:id`, `PATCH /api/v1/sites/:id/status`, and client sub-resource `GET /api/v1/clients/:id/sites`.
+  - [x] Implemented `DeploymentService` initial creation with strict cross-client validation (employee eligibility, site-to-client ownership, shift applicability).
+  - [x] Preserved Lifelong Employee Master Invariant: PRAGMA table_info verifies zero `client_company_id` in `employees`.
+- [x] Web UI Components (`apps/web/src/components/sites.ts`):
+  - [x] `renderSiteManagementView` with 4 KPI cards, search/filter toolbar, data table, and empty/loading states.
+  - [x] `renderAddSiteModal` with coordinates, radius, and punch policy configuration.
+  - [x] Integrated navigation links and local preview server.
+- [x] Automated Test Suite & Verification:
+  - [x] Created 25 automated tests in `tests/day15_worksites_deployments.test.ts`. All 25 passed.
+
+### Day 16: Work Shifts Master, Deployment Lifecycle & Employee Master Dossier (21 Oct 2026) — `[x] Completed`
+- [x] Work Shifts Master Engine (`@vd/shared`, `apps/api/src/services/shift.service.ts`, `apps/api/src/routes/shifts.ts`):
+  - [x] Defined `ShiftRecord`, `ShiftListResult`, `ShiftCreateSchema`, `ShiftUpdateSchema`, `ShiftStatusUpdateSchema`, `ShiftQuerySchema`.
+  - [x] Implemented `calculateShiftWorkingDurationMinutes`: supports standard daytime and overnight shifts crossing midnight (+1440m gross), deducts break time, enforces minimum 30 minutes net working duration.
+  - [x] Implemented shift route handlers: `GET /api/v1/shifts`, `POST /api/v1/shifts`, `GET /api/v1/shifts/:id`, `PATCH /api/v1/shifts/:id`, `PATCH /api/v1/shifts/:id/status`, and `GET /api/v1/clients/:id/shifts`.
+  - [x] Enforced multi-tenant isolation: client users can only inspect and manage their own client's shifts.
+  - [x] Recorded immutable audit logs on shift creation (`SHIFT_CREATED`) and updates (`SHIFT_UPDATED`, `SHIFT_STATUS_UPDATED`).
+- [x] Deployment Lifecycle Operations (`apps/api/src/services/deployment.service.ts`, `apps/api/src/routes/deployments.ts`):
+  - [x] Implemented `PATCH /api/v1/deployments/:id` for modifying assignment parameters on ACTIVE deployments; rejected modifications to terminal deployments (`COMPLETED`, `TERMINATED`, `TRANSFERRED`).
+  - [x] Implemented `POST /api/v1/deployments/:id/end`: ends active assignment, records completion date and reason, sets status to `COMPLETED` or `TERMINATED`, and writes `DEPLOYMENT_ENDED` audit log.
+  - [x] Implemented `POST /api/v1/deployments/:id/transfer`: non-destructively closes existing deployment as `TRANSFERRED` on the effective date and creates a new `ACTIVE` deployment at the target client/site/shift, preserving full worker history.
+  - [x] Implemented `GET /api/v1/deployments` with multi-tenant filtering (client, site, shift, employee, status) and pagination.
+  - [x] Implemented `GET /api/v1/employees/:id/deployments`: retrieves complete chronological multi-client career history timeline.
+- [x] Employee Master Directory & Dossier View (`apps/api/src/services/employee.service.ts`, `apps/api/src/routes/employees.ts`):
+  - [x] Lifelong Employee Master Invariant verified via PRAGMA table_info: `employees` table never contains `client_company_id`.
+  - [x] Implemented `GET /api/v1/employees` with search and trade/status filtering for authorized OPS staff.
+  - [x] Implemented `GET /api/v1/employees/:id`: retrieves complete employee profile with current deployment resolution and masked PII (Aadhaar `XXXX-XXXX-1234`, PAN `XXXXX1234F`, bank account `XXXXXX7890`).
+- [x] Web UI Components (`apps/web`):
+  - [x] `renderShiftManagementView` & `renderCreateShiftModal` (`apps/web/src/components/shifts.ts`).
+  - [x] `renderDeploymentManagementView` & `renderAssignDeploymentModal` (`apps/web/src/components/deployments.ts`).
+  - [x] `renderEmployeeMasterView` & `renderEmployeeDossierModal` (`apps/web/src/components/employees.ts`).
+  - [x] Updated preview runner in `apps/web/scripts/preview.ts` with dedicated Worksites, Shifts, Deployments, and Employees preview routes.
+- [x] Automated Test Suite & Combined Verification:
+  - [x] Created 31 automated tests in `tests/day16_shifts_deployment_lifecycle.test.ts`. All 31 passed.
+  - [x] Vitest test suite: 391 / 391 tests passing across 17 suites (0 failures).
+  - [x] Flutter mobile test suite: 29 / 29 tests passing.
+  - [x] Monorepo total: 420 / 420 passing tests.
+  - [x] TypeScript typecheck: 0 errors across 4 workspace packages (`pnpm typecheck`).
+  - [x] Web production build: 0 errors (`pnpm --filter @vd/web run build`).
+  - [x] Flutter analyzer: 0 issues (`flutter analyze`).
+  - [x] Database disaster recovery drill: 100% data integrity in 36ms across 34 tables (`pnpm run db:drill`).
 
 ---
 

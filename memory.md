@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Maintainer:** Lead Software Architect & Core Engineering Team  
 **Status:** Living Architectural Memory & Decisions Repository  
-**Last Updated:** 21 October 2026 (Day 14 Complete)  
+**Last Updated:** 21 October 2026 (Day 15 & Day 16 Complete)  
 
 ---
 
@@ -257,6 +257,39 @@
   4. **Sequential Employee Code Generation:** Formal conversion generates a unique, human-readable employee code (`VDWF-{YEAR}-{SEQUENCE}`) and marks the candidate `HIRED` and onboarding `COMPLETED`.
   5. **Duplicate Prevention:** Unique constraint `idx_employees_candidate_id_unique` and state check prevent repeated employee creation (HTTP 409 Conflict).
 - **Consequences:** Ensures full statutory compliance under Indian labor law while maintaining absolute architectural integrity of the Employee Master.
+
+### ADR 023: Worksite Geofencing & Cross-Client Validation Engine
+- **Date:** 21 October 2026 (Day 15)
+- **Status:** **Accepted & Enforced**
+- **Context:** Modeling physical client job sites with geofence radii and punch verification policies.
+- **Decisions:**
+  1. **Joint Coordinate Pair Requirement:** Latitude and Longitude must always be provided jointly and verified within standard spherical bounds (Lat [-90, 90], Lng [-180, 180]).
+  2. **Bounded Geofence Radius:** Supported radius must be a positive integer within documented policy limits (20m to 5,000m).
+  3. **Multi-Tenant Ownership Verification:** Worksites belong immutably to an owning `client_company_id`. Client users cannot query or mutate worksites belonging to other clients.
+  4. **Strict Cross-Client Deployment Guard:** Deploying an employee requires validating that the target site belongs strictly to the target client company, rejecting mismatches with HTTP 400 Bad Request.
+- **Consequences:** Prevents invalid physical deployments and preserves strict client isolation at the edge.
+
+### ADR 024: Work Shifts Timing & Deterministic Working Duration Engine
+- **Date:** 21 October 2026 (Day 16)
+- **Status:** **Accepted & Enforced**
+- **Context:** Defining operational shifts with daytime and overnight spans past midnight, breaks, and grace periods.
+- **Decisions:**
+  1. **Dual Scope Model:** Shifts can be client-wide (`site_id = null`) or site-specific (`site_id != null`), resolving previously open product question #2.
+  2. **Automatic Overnight Shift Detection:** When `endTime < startTime`, the calculation engine recognizes the midnight crossover, adding 1440 minutes (24 hours) to determine true gross duration.
+  3. **Net Working Duration Derivation:** Net working minutes equal gross duration minus break duration. Break duration cannot equal or exceed gross duration, and net duration must be at least 30 minutes.
+  4. **Non-Destructive History:** Updates to shift parameters create audit logs without altering historical records.
+- **Consequences:** Provides exact, mathematical shift duration consistency across all downstream attendance and overtime calculations.
+
+### ADR 025: Deployment Lifecycle Operations & Non-Destructive Worker Transfer
+- **Date:** 21 October 2026 (Day 16)
+- **Status:** **Accepted & Enforced**
+- **Context:** Managing active worker deployment assignments, contract completions, and transfers to new sites/shifts/clients.
+- **Decisions:**
+  1. **Non-Destructive Transfer Engine:** Transferring an employee (`POST /api/v1/deployments/:id/transfer`) updates the previous deployment to `TRANSFERRED` with `end_date = effectiveDate` and creates a new `ACTIVE` deployment with `start_date = effectiveDate`.
+  2. **Terminal State Immutability:** Deployments in `COMPLETED`, `TERMINATED`, or `TRANSFERRED` status cannot be modified via `PATCH` or transferred.
+  3. **Multi-Client History Aggregation:** `GET /api/v1/employees/:id/deployments` returns the complete chronological multi-client career history of a worker across all clients and sites.
+  4. **Integer Paise Integrity:** All billing rates are persisted as integer paise (`billingRatePaise`), eliminating float rounding errors.
+- **Consequences:** Preserves lifelong worker history without duplicating Employee Master records or losing past billing/site assignment trails.
 
 ---
 

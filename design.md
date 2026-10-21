@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Scope:** Design System Tokens, UI Components, UX Flows & Portal Guidelines  
 **Status:** Active Design System Specification  
-**Last Updated:** 07 October 2026 (Day 9 Complete)  
+**Last Updated:** 21 October 2026 (Day 15 & Day 16 Complete)  
 
 ---
 
@@ -277,6 +277,44 @@ const STATUS_VARIANTS = {
   - Corporate & Tax Identifiers card.
   - Contract Terms & Commercial Rate Card card.
   - Downstream Operational Modules panel with explicit empty state cards for Physical Sites (Phase 4 / Day 15), Workforce Deployments (Phase 4 / Day 15), and Invoices & Billing (Phase 5 / Day 35).
+
+### 4.10 Worksites Management & Geofencing UI Patterns (Day 15)
+- **Directory & KPI Grid (`renderSiteManagementView`):**
+  - 4 Stat Cards: Total Worksites, Active Worksites, GPS Geofenced Sites, Inactive Sites.
+  - Search field (site name, code, address) and filter dropdowns (status, punch policy).
+  - Responsive data table rendering Site Identity, Owning Client, Geographic Coordinates, Geofence Radius (`100m`), Punch Policy badge (`GPS`, `QR`, `FACE`, `BIOMETRIC`), and Operational Status.
+  - Empty state with direct "Add First Worksite" action.
+- **Add Worksite Modal (`renderAddSiteModal`):**
+  - Client selection dropdown, Site Name, Site Code, Address.
+  - Latitude, Longitude, and Radius (meters) fields with helper text.
+  - Punch Policy radio selector and Operational Status toggle.
+
+### 4.11 Work Shifts Master UI Patterns (Day 16)
+- **Shifts Directory & KPI Grid (`renderShiftManagementView`):**
+  - 4 Stat Cards: Configured Shifts, Active Shifts, Overnight Shifts (with 🌙 indicator), Client Default Shifts.
+  - Shifts Data Table rendering Shift Name & Code, Owning Client, Worksite Scope (Client-Wide vs Site-Specific), Timings (`09:00 → 18:00`), Duration (Working vs Gross Hours), Break Duration, Grace Time, and Status badge.
+  - Visual overnight indicator badge (`🌙 Overnight`) for shifts crossing midnight.
+- **Create Shift Modal (`renderCreateShiftModal`):**
+  - Client dropdown and Worksite scope dropdown.
+  - Shift Name, Code, Start Time (`time` input), End Time (`time` input), Break Duration (minutes), Grace Period (minutes).
+  - Client-side helper text explaining automatic overnight identification when end time is earlier than start time.
+
+### 4.12 Workforce Deployments & Employee Master Dossier UI Patterns (Day 15 & Day 16)
+- **Deployments Control Room (`renderDeploymentManagementView`):**
+  - 4 Stat Cards: Total Deployments, Active Workers, Completed / Ended Assignments, Transferred Workers.
+  - Deployment Data Table rendering Worker Name & Code, Client & Worksite, Deployed Trade, Billing Rate formatted in rupees (e.g. `₹50,000.00 / monthly`), Tenure Dates, Status badge (`ACTIVE`, `TRANSFERRED`, `COMPLETED`, `TERMINATED`), and inline actions (`Transfer`, `End`, `Timeline`).
+- **Assign Worker Modal (`renderAssignDeploymentModal`):**
+  - Employee Master Worker selection with code and trade display.
+  - Cascading Client and Worksite dropdowns.
+  - Billable Rate in Rupees with integer paise persistence helper, Billing Cycle select, Start/End dates, and Assignment Notes.
+- **Employee Master Directory (`renderEmployeeMasterView`):**
+  - Lifelong employee roster completely free of client company columns.
+  - Displays Employee Code, Full Name, Contact (+91 mobile), Trade & Qualification, Experience, Current Client Assignment pill (if actively deployed), and Employment Status badge.
+  - Action buttons: `👤 Dossier` and `📜 Timeline`.
+- **Employee Dossier Modal (`renderEmployeeDossierModal`):**
+  - Employee header with initials avatar, full name, code, trade, and employment status.
+  - Statutory & Personal Identifiers with strict PII masking: Masked Phone, Masked Email, Masked Aadhaar (`XXXX-XXXX-1234 🔒`), Masked PAN (`XXXXX1234F`), Masked Bank Account (`XXXXXX7890`), UAN, and ESIC.
+  - Complete Employment & Deployment Timeline: chronological multi-client history showing transitions between clients, sites, trades, and billing rates with status badges.
 
 ---
 

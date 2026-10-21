@@ -5,7 +5,7 @@
 **Approved Sources:** *VD Workforce Project Overview Report* & *VD Workforce Project Timeline*  
 **Architecture:** Cloudflare-First / Cloudflare-Only  
 **Status:** Active Living Document (Synchronized with Codebase)  
-**Last Updated:** 21 October 2026 (Day 14 Complete)  
+**Last Updated:** 21 October 2026 (Day 15 & Day 16 Complete)  
 
 ---
 
@@ -264,6 +264,37 @@ Reporting & Forensic Audit Trail
   - Updates candidate status to `HIRED` and onboarding status to `COMPLETED`.
   - Duplicate conversion prevention: repeated calls fail safely with HTTP 409 Conflict.
   - Immutable audit trail recording `EMPLOYEE_CREATED` with zero sensitive data leakage.
+
+### Day 15 Deliverables: Worksites Management, Geofencing & Deployment Engine Foundation
+- **Worksite Data Model & Geospatial Verification**:
+  - `sites` table: `id` (UUIDv4), `client_company_id`, `site_name`, `site_code`, `description`, `address`, `latitude`, `longitude`, `geofence_radius_meters`, `punch_policy` (`GPS`, `QR`, `FACE`, `BIOMETRIC`), `status` (`ACTIVE`, `INACTIVE`), `created_at`, `updated_at`.
+  - Server-side coordinate bounds validation: Latitude [-90.0, 90.0], Longitude [-180.0, 180.0], Geofence radius positive integer [20m, 5000m].
+  - Multi-tenant client ownership enforcement: Client user restricted strictly to own company worksites; OPS user has global management.
+- **Initial Deployment Engine Foundation (`POST /api/v1/deployments`)**:
+  - Non-negotiable cross-client integrity checks:
+    1. Employee exists, is verified in Employee Master, and holds `ACTIVE` or `PROBATION` employment status.
+    2. Target client company exists and is active.
+    3. Selected worksite strictly belongs to target client company (`SITE_CLIENT_MISMATCH` rejection).
+    4. Selected shift (if provided) strictly belongs to target client and matches site applicability rules.
+    5. Billing rate configured strictly as positive integer paise with specified billing cycle (`MONTHLY`, `DAILY`, `HOURLY`).
+  - Immutable audit trail on creation (`DEPLOYMENT_CREATED`).
+
+### Day 16 Deliverables: Work Shifts Master, Deployment Lifecycle & Employee Master Dossier
+- **Work Shifts Master Engine (`/api/v1/shifts`, `/api/v1/clients/:id/shifts`)**:
+  - Client-wide and site-specific shifts (`client_company_id`, optional `site_id`).
+  - Shift timing parameters: `start_time` (HH:MM), `end_time` (HH:MM), `grace_time_minutes` (0–120m), `break_duration_minutes` (0–240m), `status` (`ACTIVE`, `INACTIVE`).
+  - Dynamic duration calculation: automatic detection of overnight shifts crossing midnight (e.g. 22:00 to 06:00 = 8h gross minus break = net working duration).
+  - Validation guards: break duration cannot equal or exceed gross shift duration; net working duration minimum 30 minutes.
+  - Multi-tenant boundary isolation: client users can only inspect and manage their own company shifts.
+- **Deployment Lifecycle Operations (`/api/v1/deployments/:id`)**:
+  - Updating assignment parameters (`PATCH /api/v1/deployments/:id`): permits updating shift, billing rate, trade, end date, and operational notes on active deployments. Modifying terminal deployments (`COMPLETED`, `TERMINATED`, `CANCELLED`) is strictly rejected.
+  - Ending deployment (`POST /api/v1/deployments/:id/end`): cleanly terminates active assignment, sets `end_date`, updates status to `COMPLETED` or `TERMINATED`, appends reason, and writes `DEPLOYMENT_ENDED` audit log.
+  - Transferring deployment (`POST /api/v1/deployments/:id/transfer`): atomic transition closing the current deployment as `TRANSFERRED` on the effective date and creating a new `ACTIVE` deployment record at the target client, site, and shift. Completely preserves continuous employment history.
+- **Employee Master Directory & Statutory Dossier (`/api/v1/employees`, `/api/v1/employees/:id`)**:
+  - Lifelong Employee Master Invariant: zero client reference in `employees`.
+  - Directory search and filtering by trade, qualification, and employment status.
+  - Detailed dossier with current deployment resolution and full multi-client career history timeline (`GET /api/v1/employees/:id/deployments`).
+  - Strict PII protection: Aadhaar masked (`XXXX-XXXX-1234`), PAN masked (`XXXXX1234F`), bank account masked (`XXXXXX7890`), phone and email masked. Fully responsive Web UI components.
 
 ---
 

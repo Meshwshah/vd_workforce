@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Authority:** Project Lead Architect & Engineering Standards  
 **Status:** Mandatory Engineering Policy  
-**Last Updated:** 21 October 2026 (Day 14 Complete)  
+**Last Updated:** 21 October 2026 (Day 15 & Day 16 Complete)  
 
 ---
 
@@ -32,7 +32,7 @@ The platform is built strictly on the Cloudflare serverless edge ecosystem.
 
 ### Rule 2.1: Migration Immutability & Append-Only History
 1. Migrations already applied to source control are **immutable**.
-   - Migrations `0000_loving_unus.sql`, `0001_damp_synch.sql`, `0002_flawless_senator_kelly.sql`, `0003_mature_ulik.sql`, `0004_overjoyed_white_tiger.sql`, `0005_oval_wind_dancer.sql`, and `0006_tiny_plazm.sql` must **never** be edited, deleted, re-ordered, or replaced.
+   - Migrations `0000_loving_unus.sql` through `0011_worksite_deployment_expansion.sql` must **never** be edited, deleted, re-ordered, or replaced.
 2. Any new database schema changes must be produced as new, forward-only migration scripts (`0007_...sql`).
 3. Destructive schema alterations (e.g., `DROP TABLE`, `DROP COLUMN`, altering primary keys) are prohibited in single-step migrations. Any breaking changes must follow an expand-and-contract multi-phase strategy.
 
@@ -251,6 +251,57 @@ The platform is built strictly on the Cloudflare serverless edge ecosystem.
 ### Rule 9.5: Zero Fake Data in Downstream Operational Views
 - In the Client Details view and drawers, downstream operational modules (physical deployment sites, deployed workers, monthly invoices) that are scheduled for later development days must render explicit empty state indicators stating the upcoming phase/day.
 - Hardcoded mock counts, simulated worker rosters, or fabricated invoice totals are strictly forbidden.
+
+---
+
+## 10. Worksites, Geofencing & Geospatial Invariants (Day 15)
+
+### Rule 10.1: Coordinate Pair Invariant & Bounds Validation
+- Latitude and Longitude must always be supplied as a joint pair. Specifying one without the other is strictly invalid (`VALIDATION_ERROR`).
+- Coordinates must be finite numbers conforming to standard geographic spherical limits:
+  - Latitude: $-90.0 \le \text{lat} \le 90.0$.
+  - Longitude: $-180.0 \le \text{lng} \le 180.0$.
+- Geofence radius must be a positive integer between 20 meters and 5,000 meters.
+- Geofencing establishes a spatial attendance boundary policy; it does not claim cryptographic GPS spoofing defense by itself.
+
+### Rule 10.2: Worksite Client Ownership & Tenant Isolation
+- A worksite belongs immutably to its owning `client_company_id`. A user cannot change the owning client simply by submitting a modified client ID.
+- Client Portal accounts can only access worksites belonging to their own company (`clientCompanyId`). Cross-client queries must fail immediately with HTTP 403 Forbidden.
+
+---
+
+## 11. Work Shifts & Operational Schedule Invariants (Day 16)
+
+### Rule 11.1: Overnight Shift & Working Duration Invariants
+- Shift start and end times must strictly follow 24-hour `HH:MM` format.
+- If `endTime < startTime`, the shift is automatically identified and marked as an overnight shift spanning midnight.
+- Break duration cannot equal or exceed total gross shift duration (`breakDurationMinutes < grossDurationMinutes`).
+- Net working duration must be at least 30 minutes.
+
+### Rule 11.2: Scope Applicability & Historical Integrity
+- Client-wide default shifts have `siteId = null`.
+- Site-specific shifts have `siteId != null` and must strictly belong to the same `clientCompanyId`.
+- Updating shift parameters or marking a shift inactive does not alter or corrupt historical attendance or past deployment records.
+
+---
+
+## 12. Workforce Deployment Lifecycle & Worker Transfer Invariants (Day 15 & Day 16)
+
+### Rule 12.1: Lifelong Employee Master Invariant
+- The `employees` table represents the worker's permanent employment identity and must **NEVER contain `client_company_id`**.
+- Client assignments are strictly temporal and modeled exclusively via `deployments`.
+
+### Rule 12.2: Cross-Client Integrity Verification
+Before creating or transferring any deployment, the engine must verify:
+1. The employee exists and holds `ACTIVE` or `PROBATION` status in Employee Master.
+2. The client company exists and is in `ACTIVE` status.
+3. The selected worksite belongs strictly to that exact client company.
+4. The selected shift belongs to that client company and is applicable to that worksite.
+
+### Rule 12.3: Non-Destructive Transfer & Terminal Immutability
+- Active deployments can be transferred (`POST /api/v1/deployments/:id/transfer`), which transitions the current record to `TRANSFERRED` and atomically spawns a new `ACTIVE` deployment record.
+- Deployments in terminal states (`COMPLETED`, `TERMINATED`, `TRANSFERRED`) cannot be modified or re-activated.
+
 
 
 

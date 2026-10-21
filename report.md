@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Maintainer:** Lead Software Architect & Development Team  
 **Status:** Permanent Development Journal  
-**Current Sequence Date:** 21 October 2026 (Days 13 & 14 Complete)  
+**Current Sequence Date:** 21 October 2026 (Days 15 & 16 Complete)  
 
 ---
 
@@ -445,18 +445,89 @@ Across the first 8 days of the approved 60-day development plan, Foundation & Se
 
 ---
 
-## 3. Cumulative Metrics & System Health (As of Day 14)
+### Day 15: Worksites Management, Geofencing & Deployment Engine Foundation
+- **Date:** 21 October 2026
+- **Scope:** Client worksites schema completion, forward-only migration 0011, server-side geospatial validation, worksite management APIs & tenant isolation, worksite UI view/modals, initial deployment creation with strict cross-client protection, and lifelong Employee Master invariant preservation.
+- **Key Deliverables:**
+  - **Database Migration (`0011_worksite_deployment_expansion.sql`):**
+    - Expanded `sites` with `description` text column for operational site instructions.
+    - Expanded `deployments` with `notes` text column for field assignment instructions.
+    - Synchronized `_journal.json` registering migrations `0009`, `0010`, and `0011`.
+    - DR drill verified: 100% data integrity in 36ms across 34 tables.
+  - **Shared Types & Validation (`@vd/shared`):**
+    - Added `SiteRecord`, `SiteListResult`, `DeploymentRecord`, `DeploymentListResult`.
+    - Created `SiteCreateSchema`, `SiteUpdateSchema`, `SiteStatusUpdateSchema`, `SiteQuerySchema`.
+    - Enforced coordinate bounds (latitude [-90, 90], longitude [-180, 180]) and geofence radius [20m, 5000m].
+    - Created `DeploymentCreateSchema` enforcing integer paise billing rate and temporal consistency (`endDate >= startDate`).
+  - **Backend API Endpoints (`apps/api`):**
+    - `POST /api/v1/sites`: Creates worksite with validated coordinates, radius, and punch policy under owning client.
+    - `GET /api/v1/sites`: Lists worksites for authorized OPS staff with client, status, and punch policy filters.
+    - `GET /api/v1/sites/:id`: Retrieves worksite details with client tenant boundary enforcement.
+    - `PATCH /api/v1/sites/:id`: Updates worksite coordinates, radius, and operational details.
+    - `PATCH /api/v1/sites/:id/status`: Toggles worksite operational status (`ACTIVE` / `INACTIVE`).
+    - `GET /api/v1/clients/:id/sites`: Client-scoped sub-resource ensuring client users can only access their own company's sites.
+    - `POST /api/v1/deployments`: Validates employee eligibility (`ACTIVE`/`PROBATION`), client status, worksite-to-client ownership (`SITE_CLIENT_MISMATCH`), and creates initial active deployment.
+  - **NON-NEGOTIABLE LIFELONG EMPLOYEE MASTER INVARIANT:**
+    - Verified via SQL `PRAGMA table_info(employees)` and Drizzle schema that `employees` table **NEVER contains `client_company_id`**.
+  - **Web UI Components (`apps/web/src/components/sites.ts`):**
+    - `renderSiteManagementView`: Responsive worksite directory with 4 KPI cards, filter toolbar, coordinates table, punch policy badges, and empty/loading states.
+    - `renderAddSiteModal`: Add worksite modal with coordinates, radius, and punch policy inputs.
+  - **Automated Test Suite:** Created `tests/day15_worksites_deployments.test.ts` (25 tests covering coordinate validation, client isolation, cross-client assignment rejection, and UI states).
+- **Verification:**
+  - 25 / 25 Day 15 Vitest tests passing.
+  - 0 TypeScript compiler errors.
+
+---
+
+### Day 16: Work Shifts Master, Deployment Lifecycle & Employee Master Dossier
+- **Date:** 21 October 2026
+- **Scope:** Work Shifts Master engine (client-wide & site-specific shifts, start/end time, overnight computation crossing midnight, break duration, working duration), Deployment Lifecycle Operations (updating assignment, ending deployment, transferring deployment to new site/shift/client, deployment history timeline), and Employee Master Directory & Dossier view with PII protection.
+- **Key Deliverables:**
+  - **Work Shifts Master Engine (`@vd/shared`, `apps/api/src/services/shift.service.ts`, `apps/api/src/routes/shifts.ts`):
+    - Added `ShiftRecord`, `ShiftListResult`, `ShiftCreateSchema`, `ShiftUpdateSchema`, `ShiftStatusUpdateSchema`, `ShiftQuerySchema`.
+    - Implemented `calculateShiftWorkingDurationMinutes`: deterministic calculation of gross duration handling overnight shifts past midnight (+1440m gross), break deductions, and minimum 30m net duration.
+    - Implemented shift CRUD routes (`/api/v1/shifts`, `/api/v1/clients/:id/shifts`) with strict multi-tenant client boundary checks.
+    - Audit logging for shift creation (`SHIFT_CREATED`), updates (`SHIFT_UPDATED`), and status changes.
+  - **Deployment Lifecycle Operations (`apps/api/src/services/deployment.service.ts`, `apps/api/src/routes/deployments.ts`):
+    - `PATCH /api/v1/deployments/:id`: Updates permitted operational fields (notes, trade, billing rate, end date) on active deployments; strictly rejects modifications to terminal deployments (`COMPLETED`, `TERMINATED`, `TRANSFERRED`).
+    - `POST /api/v1/deployments/:id/end`: Closes active assignment, records end date and reason, transitions status to `COMPLETED` or `TERMINATED`, and records `DEPLOYMENT_ENDED` audit trail.
+    - `POST /api/v1/deployments/:id/transfer`: Non-destructively closes the current deployment as `TRANSFERRED` on the effective date and creates a new `ACTIVE` deployment at the target client, site, and shift. Preserves complete continuous employment history without duplicating the employee record.
+    - `GET /api/v1/deployments`: Lists deployments with multi-tenant filtering (client, site, shift, employee, status) and pagination.
+    - `GET /api/v1/employees/:id/deployments`: Retrieves complete chronological multi-client career history timeline for an employee.
+  - **Employee Master Directory & Dossier View (`apps/api/src/services/employee.service.ts`, `apps/api/src/routes/employees.ts`):
+    - Confirmed Lifelong Employee Master Invariant: zero client reference in `employees`.
+    - `GET /api/v1/employees`: Searchable and filterable employee master directory.
+    - `GET /api/v1/employees/:id`: Detailed worker profile with current deployment resolution and statutory PII masking (Aadhaar `XXXX-XXXX-1234`, PAN `XXXXX1234F`, bank account `XXXXXX7890`).
+  - **Web UI Components (`apps/web`):**
+    - `renderShiftManagementView` & `renderCreateShiftModal` (`apps/web/src/components/shifts.ts`).
+    - `renderDeploymentManagementView` & `renderAssignDeploymentModal` (`apps/web/src/components/deployments.ts`).
+    - `renderEmployeeMasterView` & `renderEmployeeDossierModal` (`apps/web/src/components/employees.ts`).
+    - Local preview server integration (`apps/web/scripts/preview.ts`).
+  - **Automated Test Suite:** Created `tests/day16_shifts_deployment_lifecycle.test.ts` (31 tests covering shift timings, overnight calculation, deployment lifecycle, transfers, timeline history, and UI modals).
+- **Verification:**
+  - 31 / 31 Day 16 Vitest tests passing.
+  - 391 / 391 total Vitest tests passing across all 17 suites (0 failures).
+  - 29 / 29 Flutter tests passing (100% pass rate).
+  - Monorepo total: 420 / 420 passing automated tests.
+  - 0 TypeScript compiler errors across all workspace packages (`pnpm typecheck`).
+  - 0 Flutter analyzer issues (`flutter analyze`).
+  - Web production build passing with 0 errors (`pnpm --filter @vd/web run build`).
+  - Database disaster recovery drill passing in 36ms across 34 tables (`pnpm run db:drill`).
+
+---
+
+## 3. Cumulative Metrics & System Health (As of Day 16)
 
 | Metric | Current Count | Status |
 | :--- | :--- | :--- |
 | **Database Tables** | 34 Tables | Verified & Fully Relational |
-| **D1 SQL Migrations** | 11 Migrations (`0000` to `0010`) | Immutable & Applied Cleanly |
-| **Automated Backend Tests** | 335 Tests | 100% Passing (Vitest) |
+| **D1 SQL Migrations** | 12 Migrations (`0000` to `0011`) | Immutable & Applied Cleanly |
+| **Automated Backend Tests** | 391 Tests | 100% Passing (Vitest) |
 | **Automated Mobile Tests** | 29 Tests | 100% Passing (Flutter test) |
-| **Total Automated Tests** | 364 Tests | 100% Passing across all stacks |
+| **Total Automated Tests** | 420 Tests | 100% Passing across all stacks |
 | **TypeScript Typecheck** | 0 Errors | Strict across all packages |
 | **Flutter Analyzer** | 0 Issues | Strict analyze clean |
-| **Disaster Recovery Drill**| 100% Passing (18ms) | Schema & rows restored with SHA-256 match across 34 tables |
+| **Disaster Recovery Drill**| 100% Passing (36ms) | Schema & rows restored with SHA-256 match across 34 tables |
 | **Web Build Status** | Passing (0 Errors) | Compiles with 0 errors |
 | **System Roles** | 14 Roles | Operations, Client, Institute, Field |
 | **Granular Permissions** | 53 Permissions | Strongly Typed String Literals |
@@ -464,15 +535,14 @@ Across the first 8 days of the approved 60-day development plan, Foundation & Se
 
 ---
 
-## 4. Next Milestone: Day 15 Readiness
+## 4. Next Milestone: Day 17 Readiness
 
-Phase 3 (Recruitment, Sourcing & Onboarding) is now **100% Complete**.
-The repository is primed to begin **Phase 4: Deployments, Sites, Geofencing, Biometrics & Shift Management**:
-1. Days 1–14 are 100% complete, tested, validated, and pushed.
-2. Next Day 15 objectives:
-   - Client physical worksites data model and worksite management APIs (`/ops/sites`, `/clients/:id/sites`).
-   - Worksite geofencing coordinates (latitude, longitude, geofence radius in meters).
-   - Deployment engine foundation associating employees with client worksites without violating the Employee Master rule.
+Phase 4 (Deployments, Sites, Geofencing, Biometrics & Shift Management) is actively progressing:
+- **Day 15 (Worksites Management, Geofencing & Deployment Engine Foundation):** 100% Complete & Tested.
+- **Day 16 (Work Shifts Master, Deployment Lifecycle & Employee Master Dossier):** 100% Complete & Tested.
+- **Next Day 17 Objective:** Overtime (OT) Calculation Engine & Eligibility Rules (Phase 4).
+- **Execution Boundary:** The execution boundary for this prompt stops strictly after Day 16 verification, documentation, and safe synchronization. Day 17 is NOT started.
+
 
 
 

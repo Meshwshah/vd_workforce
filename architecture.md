@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Architecture:** Cloudflare-First / Cloudflare-Only Serverless Architecture  
 **Status:** Active Living Blueprint (Synchronized with Codebase)  
-**Last Updated:** 21 October 2026 (Day 14 Complete)  
+**Last Updated:** 21 October 2026 (Day 15 & Day 16 Complete)  
 
 ---
 
@@ -795,6 +795,95 @@ Onboarding review and approval requires 100% completion of the following 6 gates
 - An employee is employed by VD Workforce, not the client. Client assignments belong strictly to the `deployments` table.
 - Conversion creates a unique sequential Employee Code formatted as `VDWF-{YEAR}-{0001}` and sets candidate status to `HIRED` and onboarding to `COMPLETED`.
 - Duplicate conversion attempts are rejected with `HTTP 409 Conflict`.
+
+---
+
+## 18. Worksites Management & Geospatial Geofencing Architecture (Day 15)
+
+Worksites define physical, operational client deployment locations with server-validated GPS coordinates and geofence radii.
+
+```mermaid
+flowchart TD
+    Client["Client Company\n(client_companies)"] -->|1:N| Site["Job Worksites\n(sites)"]
+    Site -->|latitude, longitude| Geofence["Server Geofencing Engine\n- Bounds: Lat [-90,90], Lng [-180,180]\n- Radius: [20m, 5000m]\n- Policy: GPS / QR / FACE / BIOMETRIC"]
+    Site -->|1:N| Deployment["Employee Deployments\n(deployments)"]
+    Site -.->|Optional 1:N| Shift["Site-Specific Shifts\n(shifts.site_id)"]
+```
+
+### 18.1 Worksites Schema Definition (`sites`)
+- `id` (text primary key UUID v4)
+- `client_company_id` (foreign key -> `client_companies.id` with `onDelete: restrict`)
+- `site_name` (text, not null)
+- `site_code` (text, optional unique per client)
+- `description` (text, operational notes, added in migration 0011)
+- `address` (text)
+- `latitude` (real, checked [-90, 90])
+- `longitude` (real, checked [-180, 180])
+- `geofence_radius_meters` (integer, default 100m, range 20m–5000m)
+- `punch_policy` (`GPS`, `QR`, `FACE`, `BIOMETRIC`)
+- `status` (`ACTIVE`, `INACTIVE`)
+- `created_at`, `updated_at` (timestamps)
+
+### 18.2 Server-Side Geospatial & Multi-Tenant Rules
+- Validates latitude and longitude jointly: both must be supplied or both omitted.
+- Coordinates must be finite numbers within standard spherical bounds.
+- Multi-tenant client isolation: client portal users can list and inspect only their own company's worksites. Cross-client query attempts fail closed with `403 Forbidden`.
+
+---
+
+## 19. Work Shifts Master Architecture (Day 16)
+
+Work shifts govern the operational schedule for deployed workforce, supporting both client-wide default timings and site-specific customizations.
+
+```mermaid
+flowchart LR
+    ShiftModel["Shift Master\n(shifts)"] --> ClientScope["Client-Wide Scope\n(site_id IS NULL)"]
+    ShiftModel --> SiteScope["Site-Specific Scope\n(site_id IS NOT NULL)"]
+    ShiftModel --> DurationEngine["Shift Duration Engine\ncalculateShiftWorkingDurationMinutes()"]
+    DurationEngine --> Daytime["Daytime Shift\n(endTime > startTime)"]
+    DurationEngine --> Overnight["Overnight Shift\n(endTime < startTime, +1440m gross)"]
+```
+
+### 19.1 Overnight Shift & Working Duration Computation
+The shared calculation utility `calculateShiftWorkingDurationMinutes` deterministically computes net working hours:
+$$\text{Gross Minutes} = \begin{cases} \text{End} - \text{Start} & \text{if End} \ge \text{Start} \\ (\text{End} + 1440) - \text{Start} & \text{if End} < \text{Start (Overnight)} \end{cases}$$
+$$\text{Net Working Minutes} = \text{Gross Minutes} - \text{Break Minutes}$$
+- Rejects shifts where `breakDurationMinutes >= grossDurationMinutes`.
+- Rejects shifts where net working duration is less than 30 minutes.
+
+---
+
+## 20. Workforce Deployments Engine & Lifecycle Operations (Day 15 & Day 16)
+
+The deployment engine models worker assignments to client worksites and shifts, guaranteeing data integrity across transfers, terminations, and completions without mutating the Lifelong Employee Master.
+
+```mermaid
+stateDiagram-v2
+    [*] --> ACTIVE: POST /api/v1/deployments\n(Cross-client validation)
+    
+    ACTIVE --> ACTIVE: PATCH /api/v1/deployments/:id\n(Notes, trade, billing rate)
+    
+    ACTIVE --> TRANSFERRED: POST /api/v1/deployments/:id/transfer\n(Closes previous assignment)
+    TRANSFERRED --> [*]: Historic record preserved
+    
+    ACTIVE --> COMPLETED: POST /api/v1/deployments/:id/end\n(Contract fulfillment)
+    ACTIVE --> TERMINATED: POST /api/v1/deployments/:id/end\n(Premature termination)
+    
+    COMPLETED --> [*]: Terminal state (immutable)
+    TERMINATED --> [*]: Terminal state (immutable)
+```
+
+### 20.1 Atomic Transfer Engine
+When a worker is transferred (`POST /api/v1/deployments/:id/transfer`):
+1. The active deployment is updated to `status = 'TRANSFERRED'` with `end_date = effectiveDate` and transition audit notes.
+2. A new active deployment is created with `status = 'ACTIVE'`, `start_date = effectiveDate`, linked to the target client company, worksite, and optional shift.
+3. Both deployment records are linked via audit logs and returned in the API response.
+4. The Employee Master identity remains completely unchanged and lifelong.
+
+### 20.2 Financial Integrity Guarantee
+- Every deployment records `billing_rate_paise` strictly as an integer in paise (e.g. ₹50,000/mo = `5000000`).
+- No floating-point rounding errors can ever occur in billing or payroll computations.
+
 
 
 
