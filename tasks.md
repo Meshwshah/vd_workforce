@@ -22,8 +22,9 @@
 | **Phase 3: Recruitment** | Day 12 | Candidate Directory UI, Search, Filtering & Sensitive-Data Security | **100% Complete** (Day 12 Done) |
 | **Phase 3: Recruitment** | Day 13 | Candidate Screening, Trade Competency Scoring & Interview Evaluation | **100% Complete** (Day 13 Done) |
 | **Phase 3: Onboarding** | Day 14 | Candidate Onboarding, Joining Kit & Employee Master Creation | **100% Complete** (Day 14 Done) |
-| **Phase 4** | Days 15–22 | Deployments, Sites, Geofencing, Biometrics & Shift Management | **In Progress (Days 15 & 16 Complete)** |
-| **Phase 5** | Days 23–32 | Time & Attendance Engine, Daily Punches, Overtime & Leave | Planned |
+| **Phase 4** | Days 15–25 | Deployments, Sites, Geofencing, Biometrics & Shift Management | **100% Complete** (Days 15–25 Done) |
+| **Phase 5** | Days 26–32 | Client Portal Attendance/OT, Leaves, Vacancies, Payroll Config & Payable Days | **100% Complete** (Days 26–32 Done) |
+| **Priority Milestone** | Post-Day 32 | Attendance Supervisor System & Central Server Calculation Authority | **100% Complete** (Verified & Tested) |
 | **Phase 6** | Days 33–44 | Salary Structures, Statutory Compliance, EPF/ESIC & Payroll | Planned |
 | **Phase 7** | Days 45–54 | Client Portal, Attendance Verification, Invoicing & Billing | Planned |
 | **Phase 8** | Days 55–60 | E2E Integration, Load Testing, Disaster Recovery & Go-Live | Planned |
@@ -716,7 +717,26 @@
 - **Day 24:** Late / Absence Automation & Audited Corrections (COMPLETED).
 - **Day 25:** Punch-Based Overtime Integration & Dual Approval Queue (COMPLETED).
 
-### Phase 4: Statutory Compliance & Payroll Engine (Days 21–30)
+### Phase 5: Client Portal Integration, Leaves, Vacancies & Payroll Configuration (Days 26–32)
+- **Day 26:** Client Portal Attendance View & Scoped Daily Live Attendance Dashboard (COMPLETED).
+- **Day 27:** Client Portal Overtime Approvals & End-to-End Multi-Tenant Verification (COMPLETED).
+- **Day 28:** Leave Application Backend, Leave Quotas & Employee App Leave Submission (COMPLETED).
+- **Day 29:** Operations Leave Approval Queue & Automatic Integration with Attendance Registers (COMPLETED).
+- **Day 30:** Client Portal Vacancy Requests & Operations Recruitment Match Pipeline (COMPLETED).
+- **Day 31:** Editable Payroll Configuration Policy & Salary Structure History in Employee Master (COMPLETED).
+- **Day 32:** Payroll Payable-Days Engine & Gross Salary with Approved Overtime Pay (COMPLETED).
+
+### Priority Post-Day 32 Milestone: Attendance Supervisor System (Completed & Verified)
+- [x] Database migration `0017_attendance_supervisor_assignments.sql` creating `attendance_supervisor_assignments` table.
+- [x] Schema extension for `attendance_records`: `entry_source`, `recorded_by_user_id`, `total_break_minutes`, `break_intervals`.
+- [x] Shared types and permissions (`PunchMethod = 'SUPERVISOR'`, 4 supervisor permissions, Zod schemas).
+- [x] Operations Supervisor Assignment service and API endpoints (`assignSupervisor`, `listAssignments`, `revokeAssignment`).
+- [x] Multi-tenant and cross-client verification ensuring supervisor scope strictly matches assigned worksite and dates.
+- [x] Central Server Authority: Ingestion engine computes gross/net minutes, flags lateness, and automatically calculates overtime via existing Day 17 `OvertimeService`.
+- [x] Mobile-responsive field attendance roster UI (`renderSupervisorAttendanceView`) and Operations dashboard (`renderSupervisorAssignmentsView`).
+- [x] 25 automated tests in `tests/attendance_supervisor_system.test.ts` passing 100%.
+
+### Phase 6: Statutory Compliance & Payroll Engine (Days 33–44)
 - **Day 21:** Employee Salary Structure Master (Basic, HRA, DA, Allowances in paise).
 - **Day 22:** Statutory EPF Calculation Engine (Employee 12%, Employer contributions).
 - **Day 23:** Statutory ESIC Calculation Engine (Gross wage limits, employee 0.75%, employer 3.25%).

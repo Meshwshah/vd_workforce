@@ -52,6 +52,12 @@ export const attendanceRecords = sqliteTable(
     leaveRequestId: text("leave_request_id").references(() => leaveRequests.id, {
       onDelete: "set null",
     }),
+    entrySource: text("entry_source").notNull().default("SELF"), // 'SELF', 'SUPERVISOR', 'BIOMETRIC', 'OPS_CORRECTION'
+    recordedByUserId: text("recorded_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    totalBreakMinutes: integer("total_break_minutes").notNull().default(0),
+    breakIntervals: text("break_intervals"), // JSON array of break intervals
     createdAt: text("created_at")
       .notNull()
       .default(sql`(CURRENT_TIMESTAMP)`),
@@ -72,6 +78,7 @@ export const attendanceRecords = sqliteTable(
     ),
     index("idx_attendance_records_shift").on(table.shiftId),
     index("idx_attendance_records_status").on(table.status),
+    index("idx_attendance_records_entry_source").on(table.entrySource),
   ],
 );
 

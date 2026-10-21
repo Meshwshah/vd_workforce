@@ -49,7 +49,7 @@ export type DeploymentStatus =
 export type AttendanceStatus =
   "PRESENT" | "ABSENT" | "HALF_DAY" | "ON_LEAVE" | "WEEKLY_OFF" | "HOLIDAY";
 export type PunchType = "IN" | "OUT";
-export type PunchMethod = "GPS" | "QR" | "FACE" | "BIOMETRIC";
+export type PunchMethod = "GPS" | "QR" | "FACE" | "BIOMETRIC" | "SUPERVISOR";
 export type OvertimeStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type LeaveType = "CASUAL" | "SICK" | "EARNED" | "UNPAID";
 export type LeaveStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
@@ -585,6 +585,11 @@ export interface AttendanceRecord {
   correctedByName?: string | null;
   isPaid?: boolean;
   leaveRequestId?: string | null;
+  entrySource?: "SELF" | "SUPERVISOR" | "BIOMETRIC" | "OPS_CORRECTION";
+  recordedByUserId?: string | null;
+  recordedByUserName?: string | null;
+  totalBreakMinutes?: number;
+  breakIntervals?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -833,3 +838,119 @@ export interface EmployeeEarningsCalculation {
   };
 }
 
+
+
+// ==============================================================================
+// ATTENDANCE SUPERVISOR SYSTEM TYPES
+// ==============================================================================
+
+export type SupervisorAssignmentStatus = "ACTIVE" | "REVOKED" | "EXPIRED";
+
+export interface AttendanceSupervisorAssignmentRecord {
+  id: string;
+  supervisorUserId: string;
+  supervisorName?: string;
+  supervisorEmail?: string | null;
+  supervisorPhone?: string | null;
+  clientCompanyId: string;
+  clientCompanyName?: string;
+  siteId: string;
+  siteName?: string;
+  shiftId: string | null;
+  shiftName?: string | null;
+  startDate: string; // 'YYYY-MM-DD'
+  endDate: string | null; // 'YYYY-MM-DD'
+  status: SupervisorAssignmentStatus;
+  notes: string | null;
+  assignedByUserId: string;
+  assignedByName?: string;
+  revokedAt: string | null;
+  revocationReason: string | null;
+  revokedByUserId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SupervisorAssignmentInput {
+  supervisorUserId: string;
+  clientCompanyId: string;
+  siteId: string;
+  shiftId?: string | null;
+  startDate: string; // 'YYYY-MM-DD'
+  endDate?: string | null; // 'YYYY-MM-DD'
+  notes?: string | null;
+}
+
+export interface SupervisorAssignmentRevokeInput {
+  reason: string;
+}
+
+export interface SupervisorAssignmentQueryInput {
+  clientCompanyId?: string;
+  siteId?: string;
+  supervisorUserId?: string;
+  status?: SupervisorAssignmentStatus;
+  page?: number;
+  limit?: number;
+}
+
+export interface SupervisorBreakInterval {
+  startTime: string; // ISO-8601 UTC
+  endTime: string; // ISO-8601 UTC
+  reason?: string;
+}
+
+export interface SupervisorAttendanceWorkerSubmission {
+  employeeId: string;
+  inTime: string; // ISO-8601 UTC
+  outTime: string; // ISO-8601 UTC
+  status?: AttendanceStatus;
+  breaks?: SupervisorBreakInterval[];
+  correctionReason?: string;
+}
+
+export interface SupervisorAttendanceSubmitInput {
+  siteId: string;
+  shiftId?: string;
+  attendanceDate: string; // 'YYYY-MM-DD'
+  idempotencyKey?: string;
+  records: SupervisorAttendanceWorkerSubmission[];
+}
+
+export interface SupervisorRosterWorker {
+  employeeId: string;
+  employeeCode: string;
+  fullName: string;
+  trade: string;
+  deploymentId: string;
+  shiftId: string | null;
+  shiftName?: string | null;
+  existingRecord: {
+    id: string;
+    status: AttendanceStatus;
+    firstInTime: string | null;
+    lastOutTime: string | null;
+    totalWorkMinutes: number;
+    totalBreakMinutes: number;
+    isLate: boolean;
+    entrySource: string;
+    isCorrected: boolean;
+  } | null;
+}
+
+export interface SupervisorRosterResult {
+  site: {
+    id: string;
+    name: string;
+    clientCompanyId: string;
+    clientCompanyName: string;
+  };
+  shift: {
+    id: string;
+    name: string;
+    startTime: string;
+    endTime: string;
+  } | null;
+  attendanceDate: string;
+  workers: SupervisorRosterWorker[];
+}

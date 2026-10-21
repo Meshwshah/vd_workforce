@@ -192,12 +192,48 @@ The local preview server is running as an active daemon task at **http://localho
 
 ---
 
-## 8. Network, Console & Automated Test Results
+## 8. Milestone F — Attendance Supervisor System (Priority Milestone Post-Day 32)
 
-- **Network Requests:** All assets (`/styles/theme.css`, Google Fonts) return `HTTP 200 OK`.
-- **404 / 500 Failures:** 0 failed requests across all tested pages and modal routes.
+### Features Verified:
+1. **Operations Supervisor Assignment Control (`/ops/supervisors`):**
+   - Assignment table displaying assigned supervisor name, corporate client, worksite scope, shift binding (or All Shifts), active date windows, and operational status (`ACTIVE`, `REVOKED`, `EXPIRED`).
+   - Summary stat cards displaying Total Assignments, Active Field Supervisors, Assigned Worksites, and Revoked Assignments.
+   - Cross-client and worksite validation strictly preventing invalid assignment combinations.
+2. **Supervisor Field Attendance Portal (`/supervisor/attendance`):**
+   - Mobile-first responsive interface optimized for 375×812 phone viewports on field sites as well as 1440×900 desktop screens.
+   - Header with site details, client name, attendance date, shift parameters, server connectivity indicator (`SERVER CONNECTED`), and live roster coverage ratio.
+   - Quick Batch Fill controls (`Day 08:00 - 17:00`, `Night 22:00 - 06:00`, `All Present`).
+   - Worker cards showing worker code, trade, attendance status pills (`PRESENT`, `HALF DAY`, `ABSENT`), entry source tagging (`SUPERVISOR`), editable IN/OUT time pickers, and break interval breakdown (deducting break minutes server-side).
+   - Mandatory reason text field for any attendance corrections on previously recorded workers.
+   - Sticky submit bar with worker count and central server submission trigger.
+3. **Strict Central Server Authority Invariant:**
+   - Supervisor device submits raw timestamps and break intervals.
+   - Central server calculates `totalWorkMinutes`, `totalBreakMinutes`, checks shift grace times for lateness, applies 30m overtime thresholds, and records audit logs.
+   - Calculated overtime automatically flows directly into the central overtime approval queue in `PENDING` status.
+
+### Visual Captures:
+
+#### Operations Supervisor Assignments (Desktop 1440×900)
+![Operations Supervisor Assignments Desktop](./supervisor-assignments-desktop.png)
+
+#### Operations Supervisor Assignments (Mobile Viewport 375×812)
+![Operations Supervisor Assignments Mobile](./supervisor-assignments-mobile.png)
+
+#### Supervisor Site Roster Attendance View (Desktop 1440×900)
+![Supervisor Site Roster Attendance View Desktop](./supervisor-attendance-roster-desktop.png)
+
+#### Supervisor Site Roster Attendance View (Mobile Viewport 375×812)
+![Supervisor Site Roster Attendance View Mobile](./supervisor-attendance-roster-mobile.png)
+
+---
+
+## 9. Network, Console & Automated Test Results
+
+- **Network Requests:** All assets (`/styles/theme.css`, Google Fonts, API endpoints) return `HTTP 200 OK`.
+- **404 / 500 Failures:** 0 failed requests across all tested pages and supervisor routes.
 - **Console Errors:** 0 unhandled script exceptions in browser execution.
-- **Responsive Adaptability:** Tested across 1440px desktop and 375px mobile viewport with zero horizontal overflow.
-- **Vitest Automated Suites:** 467 / 467 tests passing across all 26 test files (100% pass rate).
-- **Flutter Test Suite:** 32 / 32 tests passing across all mobile widget/unit tests (`flutter analyze` report: 0 issues).
+- **Responsive Adaptability:** Tested down to 375px mobile viewport with zero horizontal overflow across supervisor assignment and roster views.
+- **Automated Vitest Tests:** 547 / 547 tests passing across all 34 test files (100% pass rate).
+- **Automated Flutter Tests:** 35 / 35 tests passing across all mobile widget/unit tests (`flutter analyze` report: 0 issues).
+- **TypeScript Typecheck:** 0 errors across all monorepo workspaces (`packages/shared`, `packages/database`, `apps/api`, `apps/web`).
 

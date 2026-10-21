@@ -99,6 +99,34 @@
       "when": 1792850000000,
       "tag": "0013_attendance_and_biometrics",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1792900000000,
+      "tag": "0014_leave_balances_and_paid_flags",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1792950000000,
+      "tag": "0015_vacancy_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1793000000000,
+      "tag": "0016_payroll_configurations",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1793050000000,
+      "tag": "0017_attendance_supervisor_assignments",
+      "breakpoints": true
     }
   ]
 }

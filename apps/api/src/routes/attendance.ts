@@ -298,7 +298,7 @@ export async function handleListAttendance(
 
   const url = new URL(request.url);
   const queryParams: Record<string, any> = {
-    date: url.searchParams.get("date") || undefined,
+    date: url.searchParams.get("attendanceDate") || url.searchParams.get("date") || undefined,
     startDate: url.searchParams.get("startDate") || undefined,
     endDate: url.searchParams.get("endDate") || undefined,
     clientCompanyId: url.searchParams.get("clientCompanyId") || undefined,
@@ -492,8 +492,16 @@ export async function handleGetClientAttendance(
     shiftId: url.searchParams.get("shiftId") || undefined,
     status: url.searchParams.get("status") || undefined,
     isLate: url.searchParams.get("isLate") || undefined,
-    startDate: url.searchParams.get("startDate") || url.searchParams.get("date") || undefined,
-    endDate: url.searchParams.get("endDate") || url.searchParams.get("date") || undefined,
+    startDate:
+      url.searchParams.get("attendanceDate") ||
+      url.searchParams.get("startDate") ||
+      url.searchParams.get("date") ||
+      undefined,
+    endDate:
+      url.searchParams.get("attendanceDate") ||
+      url.searchParams.get("endDate") ||
+      url.searchParams.get("date") ||
+      undefined,
     page: url.searchParams.get("page") || 1,
     limit: url.searchParams.get("limit") || 20,
   };

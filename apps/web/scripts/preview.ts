@@ -19,6 +19,8 @@ import {
   VacancyRequestRecord,
   PayrollConfigurationRecord,
   SalaryStructureRecord,
+  AttendanceSupervisorAssignmentRecord,
+  SupervisorRosterResult,
 } from "@vd/shared";
 import {
   WebAppContext,
@@ -83,6 +85,8 @@ import {
   renderEmployeeSalaryStructureView,
   renderAssignSalaryStructureModal,
   renderPayrollRunPreviewView,
+  renderSupervisorAssignmentsView,
+  renderSupervisorAttendanceView,
 } from "../src/index";
 
 const PORT = parseInt(process.env.PORT || "3000", 10);
@@ -103,6 +107,8 @@ function renderPreviewBanner(currentPath: string): string {
     { label: "🌴 Leave Queue", path: "/ops/leaves" },
     { label: "📥 Vacancy Inbox", path: "/ops/vacancies" },
     { label: "💰 Payroll Config", path: "/ops/payroll" },
+    { label: "👷 Supervisors", path: "/ops/supervisors" },
+    { label: "📱 Supervisor Roster", path: "/supervisor/attendance" },
     { label: "🎯 Recruitment", path: "/ops/recruitment" },
     { label: "📇 Employees", path: "/ops/employees" },
     { label: "📁 Documents", path: "/ops/documents" },
@@ -1665,6 +1671,213 @@ function buildOpsPayroll(urlParams?: URLSearchParams): string {
   );
 }
 
+const sampleSupervisorAssignments: AttendanceSupervisorAssignmentRecord[] = [
+  {
+    id: "asg-001",
+    supervisorUserId: "usr-sup-001",
+    supervisorName: "Anil Deshmukh",
+    supervisorEmail: "anil.deshmukh@vdworkforce.com",
+    supervisorPhone: "9822001122",
+    clientCompanyId: "client-comp-01",
+    clientCompanyName: "Tata Precision Ltd",
+    siteId: "site-001",
+    siteName: "Tata Motors Pune - Assembly Plant 1",
+    shiftId: "shift-001",
+    shiftName: "General Shift (08:00 - 17:00)",
+    startDate: "2026-10-01",
+    endDate: null,
+    status: "ACTIVE",
+    notes: "Lead site supervisor for Assembly Line 1",
+    assignedByUserId: "usr-ops-admin",
+    assignedByName: "Operations Manager",
+    revokedAt: null,
+    revocationReason: null,
+    revokedByUserId: null,
+    createdAt: "2026-10-01T08:00:00.000Z",
+    updatedAt: "2026-10-01T08:00:00.000Z",
+  },
+  {
+    id: "asg-002",
+    supervisorUserId: "usr-sup-002",
+    supervisorName: "Pooja Sharma",
+    supervisorEmail: "pooja.sharma@vdworkforce.com",
+    supervisorPhone: "9822334455",
+    clientCompanyId: "client-comp-02",
+    clientCompanyName: "Larsen & Toubro Ltd",
+    siteId: "site-002",
+    siteName: "Hazira Heavy Engineering Complex",
+    shiftId: null,
+    shiftName: "All Shifts (Rotational)",
+    startDate: "2026-10-10",
+    endDate: "2026-11-30",
+    status: "ACTIVE",
+    notes: "Quality and attendance supervisor across fabrication yards",
+    assignedByUserId: "usr-ops-admin",
+    assignedByName: "Operations Manager",
+    revokedAt: null,
+    revocationReason: null,
+    revokedByUserId: null,
+    createdAt: "2026-10-10T09:00:00.000Z",
+    updatedAt: "2026-10-10T09:00:00.000Z",
+  },
+  {
+    id: "asg-003",
+    supervisorUserId: "usr-sup-003",
+    supervisorName: "Rajesh Kumar",
+    supervisorEmail: "rajesh.kumar@vdworkforce.com",
+    supervisorPhone: "9822556677",
+    clientCompanyId: "client-comp-01",
+    clientCompanyName: "Tata Precision Ltd",
+    siteId: "site-001",
+    siteName: "Tata Motors Pune - Assembly Plant 1",
+    shiftId: "shift-002",
+    shiftName: "Night Shift (20:00 - 05:00)",
+    startDate: "2026-09-01",
+    endDate: "2026-10-15",
+    status: "REVOKED",
+    notes: "Site supervisor night operations",
+    assignedByUserId: "usr-ops-admin",
+    assignedByName: "Operations Manager",
+    revokedAt: "2026-10-15T18:00:00.000Z",
+    revocationReason: "Project phase completed, reassigned to central roster",
+    revokedByUserId: "usr-ops-admin",
+    createdAt: "2026-09-01T08:00:00.000Z",
+    updatedAt: "2026-10-15T18:00:00.000Z",
+  },
+];
+
+const sampleSupervisorRoster: SupervisorRosterResult = {
+  site: {
+    id: "site-001",
+    name: "Tata Motors Pune - Assembly Plant 1",
+    clientCompanyId: "client-comp-01",
+    clientCompanyName: "Tata Precision Ltd",
+  },
+  shift: {
+    id: "shift-001",
+    name: "Day General Shift (08:00 - 17:00)",
+    startTime: "08:00",
+    endTime: "17:00",
+  },
+  attendanceDate: "2026-10-21",
+  workers: [
+    {
+      employeeId: "emp-101",
+      employeeCode: "VDWF-2026-0042",
+      fullName: "Anand Verma",
+      trade: "CNC Machine Operator",
+      deploymentId: "dep-001",
+      shiftId: "shift-001",
+      shiftName: "Day General Shift",
+      existingRecord: {
+        id: "att-rec-101",
+        status: "PRESENT",
+        firstInTime: "2026-10-21T08:02:00.000Z",
+        lastOutTime: "2026-10-21T17:05:00.000Z",
+        totalWorkMinutes: 483,
+        totalBreakMinutes: 60,
+        isLate: false,
+        entrySource: "SUPERVISOR",
+        isCorrected: false,
+      },
+    },
+    {
+      employeeId: "emp-102",
+      employeeCode: "VDWF-2026-0043",
+      fullName: "Pooja Sharma",
+      trade: "Quality Inspector",
+      deploymentId: "dep-002",
+      shiftId: "shift-001",
+      shiftName: "Day General Shift",
+      existingRecord: {
+        id: "att-rec-102",
+        status: "PRESENT",
+        firstInTime: "2026-10-21T07:55:00.000Z",
+        lastOutTime: "2026-10-21T19:30:00.000Z",
+        totalWorkMinutes: 635,
+        totalBreakMinutes: 60,
+        isLate: false,
+        entrySource: "SUPERVISOR",
+        isCorrected: false,
+      },
+    },
+    {
+      employeeId: "emp-103",
+      employeeCode: "VDWF-2026-0044",
+      fullName: "Ramesh Patel",
+      trade: "Industrial Electrician",
+      deploymentId: "dep-003",
+      shiftId: "shift-001",
+      shiftName: "Day General Shift",
+      existingRecord: null,
+    },
+    {
+      employeeId: "emp-104",
+      employeeCode: "VDWF-2026-0045",
+      fullName: "Sunita Rao",
+      trade: "Fitter Grade 1",
+      deploymentId: "dep-004",
+      shiftId: "shift-001",
+      shiftName: "Day General Shift",
+      existingRecord: {
+        id: "att-rec-104",
+        status: "ABSENT",
+        firstInTime: null,
+        lastOutTime: null,
+        totalWorkMinutes: 0,
+        totalBreakMinutes: 0,
+        isLate: false,
+        entrySource: "SUPERVISOR",
+        isCorrected: false,
+      },
+    },
+  ],
+};
+
+function buildOpsSupervisors(): string {
+  const content = renderSupervisorAssignmentsView({
+    assignments: sampleSupervisorAssignments,
+    clientCompanies: [
+      { id: "client-comp-01", name: "Tata Precision Ltd" },
+      { id: "client-comp-02", name: "Larsen & Toubro Ltd" },
+    ],
+    sites: [
+      { id: "site-001", name: "Tata Motors Pune - Assembly Plant 1" },
+      { id: "site-002", name: "Hazira Heavy Engineering Complex" },
+    ],
+    eligibleUsers: [
+      { id: "usr-sup-001", name: "Anil Deshmukh", email: "anil.deshmukh@vdworkforce.com" },
+      { id: "usr-sup-002", name: "Pooja Sharma", email: "pooja.sharma@vdworkforce.com" },
+      { id: "usr-sup-003", name: "Rajesh Kumar", email: "rajesh.kumar@vdworkforce.com" },
+    ],
+  });
+
+  return renderAppShell(
+    { ...mockOpsContext, activePath: "/ops/supervisors" },
+    "Supervisor Assignments",
+    ["Home", "Operations", "Supervisor Assignments"],
+    content,
+  );
+}
+
+function buildSupervisorAttendance(): string {
+  const content = renderSupervisorAttendanceView({
+    roster: sampleSupervisorRoster,
+    assignedSites: [
+      { id: "site-001", name: "Tata Motors Pune - Assembly Plant 1" },
+    ],
+    assignedShifts: [
+      { id: "shift-001", name: "Day General Shift (08:00 - 17:00)" },
+    ],
+    selectedSiteId: "site-001",
+    selectedShiftId: "shift-001",
+    selectedDate: "2026-10-21",
+    successMessage: "Roster synchronized with central server. 2 records updated.",
+  });
+
+  return content;
+}
+
 function buildOpsRecruitment(): string {
   const mockCandidates: CandidateRecord[] = [
     {
@@ -2392,6 +2605,22 @@ const server = http.createServer((req: http.IncomingMessage, res: http.ServerRes
         "Payroll Engine",
         "/ops/payroll",
         buildOpsPayroll(url.searchParams),
+      );
+      break;
+
+    case "/ops/supervisors":
+      pageHtml = wrapHtmlDocument(
+        "Attendance Supervisors",
+        "/ops/supervisors",
+        buildOpsSupervisors(),
+      );
+      break;
+
+    case "/supervisor/attendance":
+      pageHtml = wrapHtmlDocument(
+        "Site Attendance Roster",
+        "/supervisor/attendance",
+        buildSupervisorAttendance(),
       );
       break;
 

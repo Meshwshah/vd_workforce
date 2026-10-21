@@ -39,6 +39,12 @@ export const Permissions = {
   INSTITUTES_MANAGE: "institutes.manage",
   AUDIT_READ: "audit.read",
 
+  // --- SUPERVISOR Permissions ---
+  SUPERVISOR_ASSIGNMENTS_MANAGE: "supervisor.assignments.manage",
+  SUPERVISOR_ASSIGNMENTS_READ: "supervisor.assignments.read",
+  SUPERVISOR_ATTENDANCE_RECORD: "supervisor.attendance.record",
+  SUPERVISOR_ROSTER_READ: "supervisor.roster.read",
+
   // --- CLIENT Permissions ---
   OWN_WORKERS_READ: "own_workers.read",
   OWN_ATTENDANCE_READ: "own_attendance.read",
@@ -110,6 +116,10 @@ export const RolePermissions: Record<SystemRoleType, readonly Permission[]> = {
     Permissions.INSTITUTES_READ,
     Permissions.INSTITUTES_MANAGE,
     Permissions.AUDIT_READ,
+    Permissions.SUPERVISOR_ASSIGNMENTS_MANAGE,
+    Permissions.SUPERVISOR_ASSIGNMENTS_READ,
+    Permissions.SUPERVISOR_ATTENDANCE_RECORD,
+    Permissions.SUPERVISOR_ROSTER_READ,
   ],
 
   [SystemRole.CLIENT]: [
@@ -144,6 +154,8 @@ export const RolePermissions: Record<SystemRoleType, readonly Permission[]> = {
     Permissions.SELF_COMPLIANCE_READ,
     Permissions.SELF_ANNOUNCEMENTS_READ,
     Permissions.SELF_TRAINING_READ,
+    Permissions.SUPERVISOR_ATTENDANCE_RECORD,
+    Permissions.SUPERVISOR_ROSTER_READ,
   ],
 };
 

@@ -316,6 +316,18 @@ const STATUS_VARIANTS = {
   - Statutory & Personal Identifiers with strict PII masking: Masked Phone, Masked Email, Masked Aadhaar (`XXXX-XXXX-1234 🔒`), Masked PAN (`XXXXX1234F`), Masked Bank Account (`XXXXXX7890`), UAN, and ESIC.
   - Complete Employment & Deployment Timeline: chronological multi-client history showing transitions between clients, sites, trades, and billing rates with status badges.
 
+### 4.13 Attendance Supervisor System UI Patterns (Priority Milestone Post-Day 32)
+- **Operations Supervisor Assignments Dashboard (`renderSupervisorAssignmentsView`):**
+  - 4 Stat Cards: Total Assignments, Active Supervisors, Assigned Worksites, Revoked Assignments.
+  - Assignments Data Table rendering Supervisor Name & Email, Corporate Client, Worksite Scope, Shift Scope, Assignment Date Range, Operational Status (`ACTIVE`, `REVOKED`, `EXPIRED`), and Revoke action button.
+  - Assign Supervisor Modal trigger with cascading client/site/shift dropdowns and supervisor user selection.
+- **Supervisor Mobile & Desktop Attendance Roster (`renderSupervisorAttendanceView`):**
+  - Responsive container adapting smoothly from 375×812 mobile viewports on-site to 1440×900 desktop screens.
+  - Sticky mobile-friendly header with Worksite Name, Client Identity, Date, Shift Name, Live Connectivity indicator (`SERVER CONNECTED`), and Roster Coverage counter.
+  - Quick Batch Fill Controls: Day Preset (08:00 - 17:00), Night Preset (22:00 - 06:00), All Present batch toggle.
+  - Worker Attendance Cards rendering Worker Name, Code, Trade, Status Pills (`PRESENT`, `HALF DAY`, `ABSENT`), Entry Source tagging (`SUPERVISOR`), IN/OUT datetime inputs, break interval deduction preview, and correction reason field (conditionally rendered for modifications).
+  - Sticky bottom action bar with total worker count and "Submit to Central Server" button.
+
 ---
 
 ## 5. Accessibility & Performance Standards

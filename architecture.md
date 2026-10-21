@@ -932,6 +932,53 @@ flowchart TD
 - **Atomic Idempotency:** The `attendance_record_id` column in `overtime_requests` has a unique constraint. Recalculating overtime for the same attendance entry performs an in-place update and generates an `OVERTIME_RECALCULATED` audit log.
 - **Tenant IDOR Protection:** Client portal users can strictly only view and approve overtime claims within their assigned `client_company_id`. Attempts to approve records belonging to other tenants fail with HTTP 403 Forbidden.
 
+---
+
+## 22. Attendance Supervisor System Architecture (Post-Day 32 Priority Milestone)
+
+The Attendance Supervisor subsystem enables Operations-assigned site supervisors to record daily attendance for deployed workers while preserving the central VD Workforce platform as the single authority for all duration, overtime, and financial calculations.
+
+```mermaid
+flowchart TD
+    OpsAdmin["Operations Manager\nPermission: SUPERVISOR_ASSIGNMENTS_MANAGE"] -->|Assign Supervisor| AssignTable["attendance_supervisor_assignments\n(supervisorUserId, clientCompanyId, siteId, shiftId, status)"]
+    
+    subgraph SupervisorField["Field Supervisor Web / Mobile App"]
+        SupUser["Supervisor User\nPermission: SUPERVISOR_ATTENDANCE_RECORD"]
+        RosterView["Site Roster View\n(GET /api/v1/supervisors/roster)"]
+        BatchFill["Raw Time & Break Submissions\n(inTime, outTime, breakIntervals)"]
+    end
+    
+    AssignTable -->|Scope Verification| SupUser
+    SupUser --> RosterView
+    RosterView --> BatchFill
+    
+    subgraph CentralAuthority["VD Workforce Central Server (Authoritative Engine)"]
+        Ingestion["SupervisorService.submitAttendance()\nPOST /api/v1/supervisors/attendance"]
+        ValidateScope["verifySupervisorScope()\nEnforce site/client/dates"]
+        CalculateMinutes["Central Duration Calculation\ngrossMinutes = out - in\nnetMinutes = grossMinutes - breakMinutes\nFlag Lateness against Shift Grace"]
+        StoreAttendance["attendance_records\nentrySource = 'SUPERVISOR'\nrecordedByUserId\ntotalBreakMinutes\nbreakIntervals"]
+        StorePunches["attendance_punches\npunchMethod = 'SUPERVISOR'"]
+        OvertimeHandoff["OvertimeService.calculateOvertime()\n(Existing Day 17 OT Engine)"]
+        AuditTrail["AuditService.log()\n(Mandatory reason for corrections)"]
+    end
+    
+    BatchFill --> Ingestion
+    Ingestion --> ValidateScope
+    ValidateScope --> CalculateMinutes
+    CalculateMinutes --> StoreAttendance
+    StoreAttendance --> StorePunches
+    StoreAttendance --> OvertimeHandoff
+    StoreAttendance --> AuditTrail
+    
+    OvertimeHandoff -->|Generate OT Claim (PENDING)| OTQueue["Central Overtime Queue\n(Client & Ops Dual Approval)"]
+```
+
+### 22.1 Invariants & Security Controls
+1. **Central Authority Principle:** Supervisor devices transmit raw timestamps and break interval boundaries. All math (working minutes, break duration, lateness flags, overtime thresholds, and payable amounts) is executed exclusively on the Cloudflare backend.
+2. **Strict Scope Verification:** Supervisors cannot view rosters or submit attendance outside their active `(client_company_id, site_id, shift_id)` assignment window. Cross-client attempts return HTTP 403 Forbidden.
+3. **No Duplicate Engines:** Attendance records created by supervisors feed into the identical Day 17 `OvertimeService` pipeline, ensuring identical 30-minute threshold and 15-minute chunk floor rules apply uniformly.
+4. **Mandatory Correction Auditing:** Modifying existing records requires a descriptive justification string ($\ge 5$ characters) written to `audit_logs` with actor attribution.
+
 
 
 

@@ -19,6 +19,7 @@ import {
 } from "./attendance";
 import { overtimeRequests } from "./overtime";
 import { leaveRequests, employeeLeaveBalances } from "./leaves";
+import { attendanceSupervisorAssignments } from "./supervisors";
 import { vacancyRequests } from "./vacancies";
 import {
   salaryStructures,
@@ -52,6 +53,7 @@ export * from "./attendance";
 export * from "./overtime";
 export * from "./leaves";
 export * from "./vacancies";
+export * from "./supervisors";
 export * from "./payroll";
 export * from "./compliance";
 export * from "./invoices";
@@ -634,3 +636,29 @@ export const passwordResetTokensRelations = relations(
 );
 
 
+
+export const attendanceSupervisorAssignmentsRelations = relations(
+  attendanceSupervisorAssignments,
+  ({ one }) => ({
+    supervisorUser: one(users, {
+      fields: [attendanceSupervisorAssignments.supervisorUserId],
+      references: [users.id],
+    }),
+    clientCompany: one(clientCompanies, {
+      fields: [attendanceSupervisorAssignments.clientCompanyId],
+      references: [clientCompanies.id],
+    }),
+    site: one(sites, {
+      fields: [attendanceSupervisorAssignments.siteId],
+      references: [sites.id],
+    }),
+    shift: one(shifts, {
+      fields: [attendanceSupervisorAssignments.shiftId],
+      references: [shifts.id],
+    }),
+    assignedByUser: one(users, {
+      fields: [attendanceSupervisorAssignments.assignedByUserId],
+      references: [users.id],
+    }),
+  }),
+);

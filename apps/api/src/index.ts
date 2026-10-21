@@ -129,6 +129,14 @@ import {
   handleAssignSalaryStructure,
   handleCalculateEarnings,
 } from "./routes/payroll";
+import {
+  handleGetEligibleSupervisors,
+  handleAssignSupervisor,
+  handleListSupervisorAssignments,
+  handleRevokeSupervisorAssignment,
+  handleGetSupervisorRoster,
+  handleSubmitSupervisorAttendance,
+} from "./routes/supervisors";
 
 export * from "./types";
 export * from "./config";
@@ -154,6 +162,7 @@ export * from "./services/leave.service";
 export * from "./services/vacancy.service";
 export * from "./services/payroll.service";
 export * from "./services/payroll-engine.service";
+export * from "./services/supervisor.service";
 export * from "./services/employee.service";
 export * from "./routes/health";
 export * from "./routes/auth";
@@ -163,6 +172,7 @@ export * from "./routes/employee-auth";
 export * from "./routes/clients";
 export * from "./routes/candidates";
 export * from "./routes/sites";
+export * from "./routes/supervisors";
 export * from "./routes/shifts";
 export * from "./routes/deployments";
 export * from "./routes/employees";
@@ -1423,6 +1433,57 @@ export default {
         if (method === "POST" || method === "PUT") {
           return await handleAssignSalaryStructure(request, env, db, requestId, employeeId, allowedOrigins);
         }
+      }
+
+      // Attendance Supervisor System Milestone Routes
+      if (
+        (path === "/api/v1/ops/supervisors/eligible" || path === "/api/ops/supervisors/eligible") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleGetEligibleSupervisors(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/ops/supervisors/assign" || path === "/api/ops/supervisors/assign" || path === "/api/v1/ops/supervisors" || path === "/api/ops/supervisors") &&
+        method === "POST"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleAssignSupervisor(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/ops/supervisors/assignments" || path === "/api/ops/supervisors/assignments" || path === "/api/v1/ops/supervisors" || path === "/api/ops/supervisors") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleListSupervisorAssignments(request, env, db, requestId, allowedOrigins);
+      }
+
+      const revokeSupervisorMatch = path.match(/^\/api(?:\/v1)?\/ops\/supervisors\/assignments\/([^/]+)\/revoke$/);
+      if (revokeSupervisorMatch && method === "POST") {
+        if (!db) throw new Error("Database service unavailable");
+        const assignmentId = revokeSupervisorMatch[1]!;
+        return await handleRevokeSupervisorAssignment(request, env, db, requestId, assignmentId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/supervisor/roster" || path === "/api/supervisor/roster") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleGetSupervisorRoster(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/supervisor/attendance/submit" ||
+          path === "/api/supervisor/attendance/submit" ||
+          path === "/api/v1/supervisor/attendance" ||
+          path === "/api/supervisor/attendance") &&
+        method === "POST"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleSubmitSupervisorAttendance(request, env, db, requestId, allowedOrigins);
       }
 
       // 8. API Root Info

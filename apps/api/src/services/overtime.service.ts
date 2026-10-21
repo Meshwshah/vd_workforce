@@ -23,6 +23,8 @@ import {
   OvertimeBatchApprovalSchema,
   SystemRole,
   OvertimeStatus,
+  Permissions,
+  hasPermission,
 } from "@vd/shared";
 import {
   NotFoundError,
@@ -168,10 +170,14 @@ export class OvertimeService {
     overtimeRequest: OvertimeRecord | null;
     breakdown: OvertimeCalculationBreakdown;
   }> {
-    // Only Operations staff can trigger overtime calculation
-    if (authContext.role !== SystemRole.OPS) {
+    // Operations staff or authorized attendance supervisor can trigger overtime calculation
+    if (
+      authContext.role !== SystemRole.OPS &&
+      !hasPermission(authContext.role, Permissions.SUPERVISOR_ATTENDANCE_RECORD) &&
+      !hasPermission(authContext.role, Permissions.ATTENDANCE_MANAGE)
+    ) {
       throw new ForbiddenError(
-        "Only operations staff have authorization to calculate and record overtime",
+        "Only authorized operations or supervisor staff have authorization to calculate and record overtime",
       );
     }
 

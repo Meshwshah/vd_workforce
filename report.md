@@ -726,15 +726,36 @@ Across the first 8 days of the approved 60-day development plan, Foundation & Se
 
 ---
 
-## 3. Cumulative Metrics & System Health (As of Day 32)
+### Priority Milestone: Attendance Supervisor System (Post-Day 32, Pre-Day 33)
+- **Date:** 21 October 2026
+- **Scope:** Attendance Supervisor Assignment by Operations, Mobile-responsive on-site roster view, server-authoritative time/break calculation engine, automatic overtime queue handoff, and central validation.
+- **Key Deliverables:**
+  - **Database Migration (`0017_attendance_supervisor_assignments.sql`):** Created `attendance_supervisor_assignments` table with compound index `(supervisor_user_id, status)` and index `(client_company_id, site_id)`. Altered `attendance_records` to add `entry_source`, `recorded_by_user_id`, `total_break_minutes`, and `break_intervals` JSON with index `idx_attendance_records_entry_source`.
+  - **Shared Types & RBAC (`@vd/shared`):** Added `PunchMethod = "SUPERVISOR"`, added supervisor permissions (`SUPERVISOR_ASSIGNMENTS_MANAGE`, `SUPERVISOR_ASSIGNMENTS_READ`, `SUPERVISOR_ATTENDANCE_RECORD`, `SUPERVISOR_ROSTER_READ`), and defined Zod schemas for supervisor assignments and attendance submissions.
+  - **Supervisor Service (`SupervisorService`):**
+    - `assignSupervisor`: Validates supervisor user, client company, worksite match, shift scope, date consistency, and prevents conflicting active assignments.
+    - `listAssignments`: Multi-tenant paginated listing with client/site/status filters.
+    - `revokeAssignment`: Revocation with mandatory audit explanation.
+    - `verifySupervisorScope`: Granular verification ensuring supervisor only accesses authorized site/shift/dates.
+    - `getRoster`: Returns deployed workers and existing attendance records for the target site and date.
+    - `submitAttendance`: Validates worker deployment at site, validates timestamps and break intervals, calculates gross and net minutes server-side, detects overnight shifts, creates audit trail on corrections, generates `attendancePunches` with `punchMethod = "SUPERVISOR"`, and automatically queues overtime in `PENDING` status via `OvertimeService`.
+    - `getEligibleUsers`: Lists candidate users for assignment.
+  - **Overtime Engine Permissions:** Updated `OvertimeService.calculateAndRecordOvertime` to allow authorized supervisors to trigger backend overtime calculation during attendance ingestion.
+  - **Web UI Components (`apps/web/src/components/supervisors.ts`):** `renderSupervisorAssignmentsView` (Operations assignments management dashboard) and `renderSupervisorAttendanceView` (Mobile-responsive 375×812 & 1440×900 field attendance roster view).
+  - **Automated Test Suite:** Created `tests/attendance_supervisor_system.test.ts` (25 tests). 100% passing.
+  - **Visual Walkthrough & Headless Captures:** Captured desktop and mobile viewports for supervisor assignments and field roster view.
+
+---
+
+## 3. Cumulative Metrics & System Health (As of Attendance Supervisor Milestone)
 
 | Metric | Current Count | Status |
 | :--- | :--- | :--- |
-| **Database Tables** | 41 Tables | Verified & Fully Relational |
-| **D1 SQL Migrations** | 17 Migrations (`0000` to `0016`) | Immutable & Applied Cleanly |
-| **Automated Backend Tests** | 522 Tests | 100% Passing (Vitest across 33 suites) |
+| **Database Tables** | 42 Tables | Verified & Fully Relational |
+| **D1 SQL Migrations** | 18 Migrations (`0000` to `0017`) | Immutable & Applied Cleanly |
+| **Automated Backend Tests** | 547 Tests | 100% Passing (Vitest across 34 suites) |
 | **Automated Mobile Tests** | 35 Tests | 100% Passing (Flutter test across 7 suites) |
-| **Total Automated Tests** | 557 Tests | 100% Passing across all stacks |
+| **Total Automated Tests** | 582 Tests | 100% Passing across all stacks |
 | **TypeScript Typecheck** | 0 Errors | Strict across all 4 packages (`pnpm typecheck`) |
 | **Flutter Analyzer** | 0 Issues | Strict analyze clean (`flutter analyze`) |
 | **Disaster Recovery Drill**| 100% Passing | Schema & rows restored with SHA-256 match |
@@ -748,7 +769,7 @@ Across the first 8 days of the approved 60-day development plan, Foundation & Se
 
 ## 4. Next Milestone: Day 33 Readiness
 
-Days 26 through 32 have reached 100% completion and verification:
+Days 26 through 32 and the priority Attendance Supervisor System milestone have reached 100% completion and verification:
 - **Day 26:** Client Portal Attendance View & Dashboard (COMPLETED).
 - **Day 27:** Client Portal Overtime Approval & Attendance E2E (COMPLETED).
 - **Day 28:** Leave Backend & Employee App Leave (COMPLETED).
@@ -756,8 +777,9 @@ Days 26 through 32 have reached 100% completion and verification:
 - **Day 30:** Client Vacancy Requests & Operations Inbox Linked with Recruitment (COMPLETED).
 - **Day 31:** Editable Payroll Configuration & Salary Structure (COMPLETED).
 - **Day 32:** Payroll Payable-Days Engine & Gross Salary with Approved OT (COMPLETED).
+- **Post-Day 32 Priority Milestone:** Attendance Supervisor System with Central Calculation Authority (COMPLETED).
 
-**Execution Boundary:** The batch stops strictly at Day 32. Day 33 (Statutory PF/ESIC Calculation Engine) is NOT started.
+**Execution Boundary:** The batch stops strictly at the Attendance Supervisor System milestone. Day 33 (Statutory PF/ESIC Calculation Engine) is NOT started.
 
 
 
