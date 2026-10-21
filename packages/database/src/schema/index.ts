@@ -281,6 +281,18 @@ export const overtimeRequestsRelations = relations(
       fields: [overtimeRequests.attendanceRecordId],
       references: [attendanceRecords.id],
     }),
+    clientCompany: one(clientCompanies, {
+      fields: [overtimeRequests.clientCompanyId],
+      references: [clientCompanies.id],
+    }),
+    site: one(sites, {
+      fields: [overtimeRequests.siteId],
+      references: [sites.id],
+    }),
+    shift: one(shifts, {
+      fields: [overtimeRequests.shiftId],
+      references: [shifts.id],
+    }),
     approvedByUser: one(users, {
       fields: [overtimeRequests.approvedByUserId],
       references: [users.id],

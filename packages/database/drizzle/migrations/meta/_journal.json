@@ -85,6 +85,13 @@
       "when": 1792750000000,
       "tag": "0011_worksite_deployment_expansion",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1792800000000,
+      "tag": "0012_overtime_engine_expansion",
+      "breakpoints": true
     }
   ]
 }

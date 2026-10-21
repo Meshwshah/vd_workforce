@@ -477,7 +477,69 @@ export interface EmployeeHistoryResponse {
   deployments: EmployeeDeploymentTimelineItem[];
 }
 
+// Day 17 & 18 Overtime Calculation & Approval Types
+export interface OvertimeRecord {
+  id: string;
+  employeeId: string;
+  employeeCode?: string;
+  employeeName?: string;
+  employeeTrade?: string;
+  deploymentId: string | null;
+  attendanceRecordId: string | null;
+  clientCompanyId: string | null;
+  clientCompanyName?: string;
+  siteId: string | null;
+  siteName?: string;
+  shiftId: string | null;
+  shiftName?: string;
+  overtimeDate: string; // 'YYYY-MM-DD'
+  otMinutes: number;
+  otHours: number;
+  hourlyRatePaise: number;
+  rateMultiplier: number;
+  estimatedPayPaise: number;
+  status: OvertimeStatus;
+  approvedByUserId: string | null;
+  approvedByName?: string | null;
+  approvedAt: string | null;
+  rejectionReason: string | null;
+  notes: string | null;
+  approvalChannel: "CLIENT" | "OPS" | null;
+  createdAt: string;
+  updatedAt: string;
+}
 
+export interface OvertimeListResult {
+  overtimeRequests: OvertimeRecord[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
 
+export interface OvertimeCalculationBreakdown {
+  actualWorkMinutes: number;
+  scheduledMinutes: number;
+  breakDurationMinutes: number;
+  netScheduledMinutes: number;
+  rawExcessMinutes: number;
+  thresholdMinutes: number;
+  eligibleOtMinutes: number;
+  otHours: number;
+  hourlyRatePaise: number;
+  rateMultiplier: number;
+  estimatedPayPaise: number;
+  isEligible: boolean;
+  ruleApplied: string;
+  reason?: string;
+}
 
+export interface OvertimeSummaryMetrics {
+  totalRequests: number;
+  pendingCount: number;
+  approvedCount: number;
+  rejectedCount: number;
+  totalOtHours: number;
+  totalEstimatedPayPaise: number;
+}
 
