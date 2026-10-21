@@ -61,6 +61,7 @@ export type OvertimeApprovalInput = z.infer<typeof OvertimeApprovalSchema>;
 export const OvertimeRejectionSchema = z.object({
   rejectionReason: z
     .string({ required_error: "Rejection reason is mandatory" })
+    .trim()
     .min(3, "Rejection reason must be at least 3 characters")
     .max(500, "Rejection reason must not exceed 500 characters"),
 });

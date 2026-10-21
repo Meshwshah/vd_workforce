@@ -381,8 +381,9 @@ export async function handleAutoMarkAbsences(
   const authContext = await getAuthContext(request, db, requestId);
   requirePermission(authContext, Permissions.ATTENDANCE_MANAGE);
 
+  const url = new URL(request.url);
   const rawBody = ((await request.json().catch(() => ({}))) as any);
-  const date = rawBody?.date || undefined;
+  const date = rawBody?.date || url.searchParams.get("date") || undefined;
   const service = createAttendanceService(db);
 
   try {
@@ -455,5 +456,65 @@ export async function handleCalculateAttendanceOvertime(
     return jsonSuccess(result, requestId, 200, undefined, origin, allowedOrigins);
   } catch (err: any) {
     return sendError("OT_CALCULATION_FAILED", err.message, requestId, 400, origin, allowedOrigins);
+  }
+}
+
+/**
+ * GET /api/v1/client/attendance
+ * Retrieves live attendance records strictly for the authenticated client's deployed workers.
+ */
+export async function handleGetClientAttendance(
+  request: Request,
+  _env: Env,
+  db: D1Client,
+  requestId: string,
+  allowedOrigins: string[] = ["*"],
+): Promise<Response> {
+  const origin = request.headers.get("Origin");
+  const authContext = await getAuthContext(request, db, requestId);
+  requirePermission(authContext, Permissions.OWN_ATTENDANCE_READ);
+
+  if (!authContext.clientCompanyId) {
+    return sendError(
+      "FORBIDDEN",
+      "Access denied: Account is not bound to a corporate client company",
+      requestId,
+      403,
+      origin,
+      allowedOrigins,
+    );
+  }
+
+  const url = new URL(request.url);
+  const queryParams: any = {
+    clientCompanyId: authContext.clientCompanyId, // Strict server-side tenant scoping
+    siteId: url.searchParams.get("siteId") || undefined,
+    shiftId: url.searchParams.get("shiftId") || undefined,
+    status: url.searchParams.get("status") || undefined,
+    isLate: url.searchParams.get("isLate") || undefined,
+    startDate: url.searchParams.get("startDate") || url.searchParams.get("date") || undefined,
+    endDate: url.searchParams.get("endDate") || url.searchParams.get("date") || undefined,
+    page: url.searchParams.get("page") || 1,
+    limit: url.searchParams.get("limit") || 20,
+  };
+
+  const parseResult = AttendanceQuerySchema.safeParse(queryParams);
+  if (!parseResult.success) {
+    return sendError(
+      "VALIDATION_ERROR",
+      parseResult.error.errors[0]?.message || "Invalid query parameters",
+      requestId,
+      422,
+      origin,
+      allowedOrigins,
+    );
+  }
+
+  const service = createAttendanceService(db);
+  try {
+    const result = await service.listAttendanceRecords(authContext, parseResult.data);
+    return jsonSuccess(result, requestId, 200, undefined, origin, allowedOrigins);
+  } catch (err: any) {
+    return sendError("CLIENT_ATTENDANCE_QUERY_FAILED", err.message, requestId, 400, origin, allowedOrigins);
   }
 }

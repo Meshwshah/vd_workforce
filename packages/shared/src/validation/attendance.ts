@@ -42,6 +42,7 @@ export const AttendanceQuerySchema = z.object({
   endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "End date must be in YYYY-MM-DD format").optional(),
   clientCompanyId: z.string().uuid().optional(),
   siteId: z.string().uuid().optional(),
+  shiftId: z.string().uuid().optional(),
   employeeId: z.string().uuid().optional(),
   status: z.enum(["ALL", "PRESENT", "ABSENT", "HALF_DAY", "ON_LEAVE", "WEEKLY_OFF", "HOLIDAY"]).optional(),
   isLate: z.enum(["true", "false"]).optional(),

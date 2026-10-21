@@ -13,6 +13,7 @@ import { sites } from "./sites";
 import { shifts } from "./shifts";
 import { clientCompanies } from "./clients";
 import { users } from "./users";
+import { leaveRequests } from "./leaves";
 
 export const attendanceRecords = sqliteTable(
   "attendance_records",
@@ -45,6 +46,10 @@ export const attendanceRecords = sqliteTable(
     isCorrected: integer("is_corrected", { mode: "boolean" }).default(false),
     correctionReason: text("correction_reason"),
     correctedByUserId: text("corrected_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    isPaid: integer("is_paid", { mode: "boolean" }).notNull().default(true),
+    leaveRequestId: text("leave_request_id").references(() => leaveRequests.id, {
       onDelete: "set null",
     }),
     createdAt: text("created_at")

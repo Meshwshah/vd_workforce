@@ -8,6 +8,8 @@ import {
   passwordResetTokens,
   sites,
   deployments,
+  attendanceRecords,
+  overtimeRequests,
 } from "@vd/database";
 import {
   AuthContext,
@@ -1038,6 +1040,66 @@ export class ClientService {
     const uniqueEmployees = new Set(activeDeployments.map((d) => d.employeeId));
     const deployedWorkerCount = uniqueEmployees.size;
 
+    // Day 26: Live attendance snapshot for today for this client
+    const today = new Date().toISOString().split("T")[0]!;
+    const todayAttendance = await db
+      .select({
+        status: attendanceRecords.status,
+        isLate: attendanceRecords.isLate,
+      })
+      .from(attendanceRecords)
+      .where(
+        and(
+          eq(attendanceRecords.clientCompanyId, client.id),
+          eq(attendanceRecords.attendanceDate, today),
+        ),
+      );
+
+    let todayPresentCount = 0;
+    let todayAbsentCount = 0;
+    let todayLateCount = 0;
+
+    for (const att of todayAttendance) {
+      if (att.status === "PRESENT") todayPresentCount++;
+      if (att.status === "ABSENT") todayAbsentCount++;
+      if (att.isLate) todayLateCount++;
+    }
+
+    // Overtime summary for this client
+    const clientOt = await db
+      .select({
+        status: overtimeRequests.status,
+        otMinutes: overtimeRequests.otMinutes,
+        estimatedPayPaise: overtimeRequests.estimatedPayPaise,
+      })
+      .from(overtimeRequests)
+      .where(eq(overtimeRequests.clientCompanyId, client.id));
+
+    let pendingClaimsCount = 0;
+    let pendingMinutes = 0;
+    let approvedClaimsCount = 0;
+    let approvedMinutes = 0;
+    let approvedPayPaise = 0;
+
+    for (const ot of clientOt) {
+      if (ot.status === "PENDING") {
+        pendingClaimsCount++;
+        pendingMinutes += ot.otMinutes;
+      } else if (ot.status === "APPROVED") {
+        approvedClaimsCount++;
+        approvedMinutes += ot.otMinutes;
+        approvedPayPaise += ot.estimatedPayPaise;
+      }
+    }
+
+    const overtimeSummary = {
+      pendingClaimsCount,
+      pendingHours: Math.round((pendingMinutes / 60) * 10) / 10,
+      approvedClaimsCount,
+      approvedHours: Math.round((approvedMinutes / 60) * 10) / 10,
+      approvedPayPaise,
+    };
+
     const companyRecord: ClientCompanyRecord = {
       id: client.id,
       companyName: client.companyName,
@@ -1071,6 +1133,10 @@ export class ClientService {
       paymentTermsDays: client.paymentTermsDays,
       activeSiteCount,
       deployedWorkerCount,
+      todayPresentCount,
+      todayAbsentCount,
+      todayLateCount,
+      overtimeSummary,
     };
 
     return {

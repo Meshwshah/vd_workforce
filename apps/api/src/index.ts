@@ -105,7 +105,30 @@ import {
   handleAutoMarkAbsences,
   handleCorrectAttendance,
   handleCalculateAttendanceOvertime,
+  handleGetClientAttendance,
 } from "./routes/attendance";
+import {
+  handleApplyLeave,
+  handleGetEmployeeLeaveBalances,
+  handleListEmployeeLeaves,
+  handleCancelLeave,
+  handleListOpsLeaves,
+  handleDecideOpsLeave,
+} from "./routes/leaves";
+import {
+  handleCreateVacancy,
+  handleListClientVacancies,
+  handleListOpsVacancies,
+  handleGetVacancyById,
+  handleUpdateVacancyStatus,
+} from "./routes/vacancies";
+import {
+  handleGetPayrollConfig,
+  handleUpdatePayrollConfig,
+  handleGetEmployeeSalaryStructure,
+  handleAssignSalaryStructure,
+  handleCalculateEarnings,
+} from "./routes/payroll";
 
 export * from "./types";
 export * from "./config";
@@ -127,6 +150,10 @@ export * from "./services/candidate.service";
 export * from "./services/site.service";
 export * from "./services/shift.service";
 export * from "./services/deployment.service";
+export * from "./services/leave.service";
+export * from "./services/vacancy.service";
+export * from "./services/payroll.service";
+export * from "./services/payroll-engine.service";
 export * from "./services/employee.service";
 export * from "./routes/health";
 export * from "./routes/auth";
@@ -353,6 +380,23 @@ export default {
           throw new Error("Database service unavailable");
         }
         return await handleGetClientDashboard(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      // Day 26: Client Portal Live Attendance Listing
+      if (
+        (path === "/api/v1/client/attendance" || path === "/api/client/attendance") &&
+        method === "GET"
+      ) {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        return await handleGetClientAttendance(
           request,
           env,
           db,
@@ -1241,6 +1285,144 @@ export default {
       ) {
         if (!db) throw new Error("Database service unavailable");
         return await handleListAttendance(request, env, db, requestId, allowedOrigins);
+      }
+
+      // Day 28 & 29: Leave Management Routes
+      if (
+        (path === "/api/v1/leaves/apply" ||
+          path === "/api/leaves/apply" ||
+          path === "/api/v1/employee/leaves/apply") &&
+        method === "POST"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleApplyLeave(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/employee/leave-balances" ||
+          path === "/api/employee/leave-balances") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleGetEmployeeLeaveBalances(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/employee/leaves" || path === "/api/employee/leaves") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleListEmployeeLeaves(request, env, db, requestId, allowedOrigins);
+      }
+
+      const cancelLeaveMatch = path.match(/^\/api(?:\/v1)?\/employee\/leaves\/([^/]+)\/cancel$/);
+      if (cancelLeaveMatch && method === "POST") {
+        if (!db) throw new Error("Database service unavailable");
+        const leaveId = cancelLeaveMatch[1]!;
+        return await handleCancelLeave(request, env, db, requestId, leaveId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/ops/leaves" || path === "/api/ops/leaves") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleListOpsLeaves(request, env, db, requestId, allowedOrigins);
+      }
+
+      const decideLeaveMatch = path.match(/^\/api(?:\/v1)?\/ops\/leaves\/([^/]+)\/decide$/);
+      if (decideLeaveMatch && method === "POST") {
+        if (!db) throw new Error("Database service unavailable");
+        const leaveId = decideLeaveMatch[1]!;
+        return await handleDecideOpsLeave(request, env, db, requestId, leaveId, allowedOrigins);
+      }
+
+      // Day 30: Client Portal Vacancy Requests & Operations Vacancy Inbox
+      if (
+        (path === "/api/v1/client/vacancies" || path === "/api/client/vacancies") &&
+        method === "POST"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleCreateVacancy(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/client/vacancies" || path === "/api/client/vacancies") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleListClientVacancies(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/ops/vacancies" || path === "/api/ops/vacancies") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleListOpsVacancies(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/ops/vacancies" || path === "/api/ops/vacancies") &&
+        method === "POST"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleCreateVacancy(request, env, db, requestId, allowedOrigins);
+      }
+
+      const vacancyStatusMatch = path.match(/^\/api(?:\/v1)?\/ops\/vacancies\/([^/]+)\/status$/);
+      if (vacancyStatusMatch && (method === "PATCH" || method === "POST")) {
+        if (!db) throw new Error("Database service unavailable");
+        const vacancyId = vacancyStatusMatch[1]!;
+        return await handleUpdateVacancyStatus(request, env, db, requestId, vacancyId, allowedOrigins);
+      }
+
+      const getVacancyMatch = path.match(/^\/api(?:\/v1)?\/(?:ops|client|vacancies)\/vacancies\/([^/]+)$/) ||
+                              path.match(/^\/api(?:\/v1)?\/vacancies\/([^/]+)$/);
+      if (getVacancyMatch && method === "GET") {
+        if (!db) throw new Error("Database service unavailable");
+        const vacancyId = getVacancyMatch[1]!;
+        return await handleGetVacancyById(request, env, db, requestId, vacancyId, allowedOrigins);
+      }
+
+      // Day 31: Editable Payroll Configuration & Salary Structure
+      if (
+        (path === "/api/v1/ops/payroll/config" || path === "/api/ops/payroll/config") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleGetPayrollConfig(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/ops/payroll/config" || path === "/api/ops/payroll/config") &&
+        (method === "PUT" || method === "PATCH" || method === "POST")
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleUpdatePayrollConfig(request, env, db, requestId, allowedOrigins);
+      }
+
+      // Day 32: Payroll Payable-Days Engine & Gross Salary Plus Approved Overtime
+      if (
+        (path === "/api/v1/ops/payroll/calculate-earnings" ||
+          path === "/api/ops/payroll/calculate-earnings" ||
+          path === "/api/v1/ops/payroll/preview-earnings") &&
+        (method === "POST" || method === "GET")
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleCalculateEarnings(request, env, db, requestId, allowedOrigins);
+      }
+
+      const salaryStructureMatch = path.match(/^\/api(?:\/v1)?\/employees\/([^/]+)\/salary-structure$/);
+      if (salaryStructureMatch) {
+        if (!db) throw new Error("Database service unavailable");
+        const employeeId = salaryStructureMatch[1]!;
+        if (method === "GET") {
+          return await handleGetEmployeeSalaryStructure(request, env, db, requestId, employeeId, allowedOrigins);
+        }
+        if (method === "POST" || method === "PUT") {
+          return await handleAssignSalaryStructure(request, env, db, requestId, employeeId, allowedOrigins);
+        }
       }
 
       // 8. API Root Info

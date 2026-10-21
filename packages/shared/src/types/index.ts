@@ -51,6 +51,7 @@ export type AttendanceStatus =
 export type PunchType = "IN" | "OUT";
 export type PunchMethod = "GPS" | "QR" | "FACE" | "BIOMETRIC";
 export type OvertimeStatus = "PENDING" | "APPROVED" | "REJECTED";
+export type LeaveType = "CASUAL" | "SICK" | "EARNED" | "UNPAID";
 export type LeaveStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
 export type PayrollPeriodStatus =
   "OPEN" | "PROCESSING" | "LOCKED" | "DISBURSED";
@@ -169,6 +170,16 @@ export interface ClientDashboardMetrics {
   paymentTermsDays: number;
   activeSiteCount: number;
   deployedWorkerCount: number;
+  todayPresentCount?: number;
+  todayAbsentCount?: number;
+  todayLateCount?: number;
+  overtimeSummary?: {
+    pendingClaimsCount: number;
+    pendingHours: number;
+    approvedClaimsCount: number;
+    approvedHours: number;
+    approvedPayPaise: number;
+  };
 }
 
 export interface ClientDashboardResponse {
@@ -572,6 +583,8 @@ export interface AttendanceRecord {
   correctionReason: string | null;
   correctedByUserId: string | null;
   correctedByName?: string | null;
+  isPaid?: boolean;
+  leaveRequestId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -659,5 +672,164 @@ export interface AttendanceCorrectionRecord {
   reason: string;
   correctedByUserId: string;
   createdAt: string;
+}
+
+export interface LeaveRequestRecord {
+  id: string;
+  employeeId: string;
+  employeeName?: string;
+  employeeCode?: string;
+  leaveType: LeaveType;
+  startDate: string;
+  endDate: string;
+  daysCount: number;
+  isPaid: boolean;
+  reason: string;
+  status: LeaveStatus;
+  approvedByUserId?: string | null;
+  approvedByName?: string | null;
+  approvedAt?: string | null;
+  rejectionReason?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LeaveBalanceRecord {
+  id: string;
+  employeeId: string;
+  year: number;
+  leaveType: LeaveType;
+  allocatedDays: number;
+  usedDays: number;
+  pendingDays: number;
+  availableDays: number;
+}
+
+export interface LeaveListResult {
+  leaveRequests: LeaveRequestRecord[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export type VacancyStatus = "OPEN" | "IN_REVIEW" | "IN_PROGRESS" | "FULFILLING" | "FULFILLED" | "CANCELLED";
+export type VacancyUrgency = "LOW" | "NORMAL" | "STANDARD" | "HIGH" | "CRITICAL";
+
+export interface VacancyRequestRecord {
+  id: string;
+  clientCompanyId: string;
+  clientCompanyName?: string;
+  siteId: string;
+  siteName?: string;
+  trade: string;
+  requiredCount: number;
+  fulfilledCount: number;
+  experienceYears: number | null;
+  requestedStartDate: string;
+  urgency: VacancyUrgency;
+  status: VacancyStatus;
+  notes: string | null;
+  createdByUserId: string;
+  createdByName?: string | null;
+  matchingCandidatesCount?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VacancyListResult {
+  vacancyRequests: VacancyRequestRecord[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface SalaryStructureRecord {
+  id: string;
+  employeeId: string;
+  effectiveFrom: string;
+  effectiveTo?: string | null;
+  baseSalaryPaise: number;
+  hraPaise: number;
+  conveyancePaise: number;
+  specialAllowancePaise: number;
+  grossSalaryPaise: number;
+  pfApplicable: boolean;
+  esicApplicable: boolean;
+  ptApplicable: boolean;
+  status: "ACTIVE" | "SUPERSEDED";
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PayrollConfigurationRecord {
+  id: string;
+  name: string;
+  payCycleStartDay: number;
+  payCycleEndDay: number;
+  payableDaysMode: "CALENDAR_DAYS" | "FIXED_26" | "FIXED_30";
+  workHoursPerDay: number;
+  otMultiplier: number;
+  pfEmployeePercent: number;
+  pfEmployerPercent: number;
+  pfWageCeilingPaise: number;
+  esicEmployeePercent: number;
+  esicEmployerPercent: number;
+  esicWageCeilingPaise: number;
+  ptSlabsJson?: string | null;
+  lwfSettingsJson?: string | null;
+  isDefault?: boolean;
+  updatedByUserId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PayableDaysSummary {
+  presentDays: number;
+  halfDays: number;
+  weeklyOffDays: number;
+  holidayDays: number;
+  paidLeaveDays: number;
+  unpaidLeaveDays: number;
+  absentDays: number;
+  totalPayableDays: number;
+  totalPeriodDays: number;
+}
+
+export interface EmployeeEarningsCalculation {
+  employeeId: string;
+  employeeCode?: string;
+  fullName?: string;
+  trade?: string;
+  period: {
+    periodMonth: number;
+    periodYear: number;
+    startDate: string;
+    endDate: string;
+    totalCalendarDays: number;
+  };
+  salaryStructure: {
+    baseSalaryPaise: number;
+    hraPaise: number;
+    conveyancePaise: number;
+    specialAllowancePaise: number;
+    grossSalaryPaise: number;
+  };
+  attendanceSummary: PayableDaysSummary;
+  overtime: {
+    approvedClaimsCount: number;
+    otHours: number;
+    otPayPaise: number;
+  };
+  earnings: {
+    basicEarnedPaise: number;
+    hraEarnedPaise: number;
+    conveyanceEarnedPaise: number;
+    specialAllowanceEarnedPaise: number;
+    subtotalGrossPaise: number;
+    otPayPaise: number;
+    totalGrossEarningsPaise: number;
+  };
 }
 

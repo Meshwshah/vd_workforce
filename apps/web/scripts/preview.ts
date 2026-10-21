@@ -16,6 +16,9 @@ import {
   OvertimeRecord,
   AttendanceRecord,
   AttendanceLiveSummaryMetrics,
+  VacancyRequestRecord,
+  PayrollConfigurationRecord,
+  SalaryStructureRecord,
 } from "@vd/shared";
 import {
   WebAppContext,
@@ -64,6 +67,7 @@ import {
   renderClientDetailsViewContent,
   renderClientPortalShell,
   renderClientDashboardView,
+  renderClientAttendanceView,
   renderProvisionClientUserModal,
   renderCandidateManagementView,
   renderSiteManagementView,
@@ -71,6 +75,14 @@ import {
   renderDeploymentManagementView,
   renderOvertimeManagementView,
   renderAttendanceManagementView,
+  renderOpsLeaveQueueView,
+  renderOpsVacancyInboxView,
+  renderClientVacanciesView,
+  renderCreateVacancyModal,
+  renderPayrollConfigView,
+  renderEmployeeSalaryStructureView,
+  renderAssignSalaryStructureModal,
+  renderPayrollRunPreviewView,
 } from "../src/index";
 
 const PORT = parseInt(process.env.PORT || "3000", 10);
@@ -88,6 +100,9 @@ function renderPreviewBanner(currentPath: string): string {
     { label: "📋 Deployments", path: "/ops/deployments" },
     { label: "⏱️ Overtime Hub", path: "/ops/overtime" },
     { label: "📋 Attendance & Bio", path: "/ops/attendance" },
+    { label: "🌴 Leave Queue", path: "/ops/leaves" },
+    { label: "📥 Vacancy Inbox", path: "/ops/vacancies" },
+    { label: "💰 Payroll Config", path: "/ops/payroll" },
     { label: "🎯 Recruitment", path: "/ops/recruitment" },
     { label: "📇 Employees", path: "/ops/employees" },
     { label: "📁 Documents", path: "/ops/documents" },
@@ -1282,6 +1297,374 @@ function buildOpsAttendance(openModal?: string | null): string {
   );
 }
 
+const sampleLeaveRequests: LeaveRequestRecord[] = [
+  {
+    id: "leave-rec-001",
+    employeeId: "emp-101",
+    employeeName: "Anand Verma",
+    employeeCode: "VDWF-2026-0042",
+    leaveType: "CASUAL",
+    startDate: "2026-10-26",
+    endDate: "2026-10-27",
+    daysCount: 2.0,
+    isPaid: true,
+    reason: "Family wedding ceremonies in hometown",
+    status: "PENDING",
+    approvedByUserId: null,
+    approvedByName: null,
+    approvedAt: null,
+    rejectionReason: null,
+    createdAt: "2026-10-21T09:00:00Z",
+    updatedAt: "2026-10-21T09:00:00Z",
+  },
+  {
+    id: "leave-rec-002",
+    employeeId: "emp-102",
+    employeeName: "Pooja Sharma",
+    employeeCode: "VDWF-2026-0043",
+    leaveType: "SICK",
+    startDate: "2026-10-22",
+    endDate: "2026-10-22",
+    daysCount: 1.0,
+    isPaid: true,
+    reason: "Doctor consultation and blood tests",
+    status: "APPROVED",
+    approvedByUserId: "usr-ops-mgr",
+    approvedByName: "ops@vdworkforce.com",
+    approvedAt: "2026-10-21T11:00:00Z",
+    rejectionReason: null,
+    createdAt: "2026-10-21T08:30:00Z",
+    updatedAt: "2026-10-21T11:00:00Z",
+  },
+  {
+    id: "leave-rec-003",
+    employeeId: "emp-103",
+    employeeName: "Deepak Patel",
+    employeeCode: "VDWF-2026-0044",
+    leaveType: "UNPAID",
+    startDate: "2026-10-28",
+    endDate: "2026-10-30",
+    daysCount: 3.0,
+    isPaid: false,
+    reason: "Personal urgent leave beyond statutory quota",
+    status: "PENDING",
+    approvedByUserId: null,
+    approvedByName: null,
+    approvedAt: null,
+    rejectionReason: null,
+    createdAt: "2026-10-21T12:00:00Z",
+    updatedAt: "2026-10-21T12:00:00Z",
+  },
+];
+
+function buildOpsLeaves(): string {
+  const content = renderOpsLeaveQueueView(mockOpsContext, {
+    leaveRequests: sampleLeaveRequests,
+    total: sampleLeaveRequests.length,
+    page: 1,
+    limit: 10,
+  });
+
+  return renderAppShell(
+    { ...mockOpsContext, activePath: "/ops/leaves" },
+    "Leave Approval Queue",
+    ["Home", "Workforce Operations", "Leave Queue"],
+    content,
+  );
+}
+
+const sampleVacancyRequests: VacancyRequestRecord[] = [
+  {
+    id: "vac-001",
+    clientCompanyId: "client-tata-prec-001",
+    clientCompanyName: "Tata Precision Ltd",
+    siteId: "site-tata-01",
+    siteName: "Tata Precision Sanand Plant 1",
+    trade: "FITTER",
+    requiredCount: 5,
+    fulfilledCount: 3,
+    experienceYears: 2,
+    requestedStartDate: "2026-11-01",
+    urgency: "HIGH",
+    status: "FULFILLING",
+    notes: "Requires mechanical assembly and torque tool proficiency for Line 3 expansion.",
+    matchingCandidatesCount: 4,
+    createdByUserId: "usr-client-001",
+    createdAt: "2026-10-21T08:00:00.000Z",
+    updatedAt: "2026-10-21T10:00:00.000Z",
+  },
+  {
+    id: "vac-002",
+    clientCompanyId: "client-tata-prec-001",
+    clientCompanyName: "Tata Precision Ltd",
+    siteId: "site-tata-02",
+    siteName: "Tata Precision Assembly Line B",
+    trade: "WELDER",
+    requiredCount: 8,
+    fulfilledCount: 0,
+    experienceYears: 3,
+    requestedStartDate: "2026-10-28",
+    urgency: "CRITICAL",
+    status: "OPEN",
+    notes: "TIG welding certification required for high pressure vessel fabrication.",
+    matchingCandidatesCount: 3,
+    createdByUserId: "usr-client-001",
+    createdAt: "2026-10-21T09:30:00.000Z",
+    updatedAt: "2026-10-21T09:30:00.000Z",
+  },
+  {
+    id: "vac-003",
+    clientCompanyId: "client-bajaj-auto-002",
+    clientCompanyName: "Bajaj Auto Components",
+    siteId: "site-bajaj-01",
+    siteName: "Bajaj Chakan Facility",
+    trade: "CNC_OPERATOR",
+    requiredCount: 4,
+    fulfilledCount: 4,
+    experienceYears: 2,
+    requestedStartDate: "2026-10-15",
+    urgency: "NORMAL",
+    status: "FULFILLED",
+    notes: "Fanuc and Siemens CNC turning center operators.",
+    matchingCandidatesCount: 6,
+    createdByUserId: "usr-client-002",
+    createdAt: "2026-10-15T08:00:00.000Z",
+    updatedAt: "2026-10-19T14:00:00.000Z",
+  },
+];
+
+function buildOpsVacancies(): string {
+  const content = renderOpsVacancyInboxView({
+    vacancies: sampleVacancyRequests,
+    clientCompanies: sampleClients.map((c) => ({ id: c.id, name: c.companyName })),
+    sites: sampleSites.map((s) => ({ id: s.id, name: s.siteName })),
+  });
+
+  return renderAppShell(
+    { ...mockOpsContext, activePath: "/ops/vacancies" },
+    "Vacancy Request Inbox",
+    ["Home", "Workforce Operations", "Vacancy Inbox"],
+    content,
+  );
+}
+
+function buildClientVacancies(): string {
+  const clientVacancies = sampleVacancyRequests.filter(
+    (v) => v.clientCompanyId === "client-tata-prec-001",
+  );
+
+  const clientSites = sampleSites
+    .filter((s) => s.clientCompanyId === "client-tata-prec-001")
+    .map((s) => ({ id: s.id, name: s.siteName }));
+
+  const mainContent = renderClientVacanciesView({
+    vacancies: clientVacancies,
+    sites: clientSites,
+    clientName: "Tata Precision Ltd",
+  });
+
+  const modalHtml = renderCreateVacancyModal({
+    sites: clientSites,
+  });
+
+  const scriptHtml = `
+    <script>
+      window.openCreateVacancyModal = function() {
+        var el = document.getElementById('create-vacancy-modal');
+        if (el) el.style.display = 'flex';
+      };
+      window.closeCreateVacancyModal = function() {
+        var el = document.getElementById('create-vacancy-modal');
+        if (el) el.style.display = 'none';
+      };
+      window.handleCreateVacancySubmit = function(e) {
+        e.preventDefault();
+        alert('Vacancy Request submitted successfully! Ops team has been notified.');
+        window.closeCreateVacancyModal();
+      };
+    </script>
+  `;
+
+  return renderClientPortalShell(
+    { ...mockClientContext, activePath: "/client/vacancies" },
+    "Corporate Portal",
+    ["Corporate", "Staffing Requests"],
+    mainContent + modalHtml + scriptHtml,
+    sampleClients[0]!,
+  );
+}
+
+const samplePayrollConfig: PayrollConfigurationRecord = {
+  id: "default-config",
+  name: "Standard Industrial Payroll Policy",
+  payCycleStartDay: 1,
+  payCycleEndDay: 31,
+  payableDaysMode: "CALENDAR_DAYS",
+  workHoursPerDay: 8.0,
+  otMultiplier: 2.0,
+  pfEmployeePercent: 12.0,
+  pfEmployerPercent: 12.0,
+  pfWageCeilingPaise: 1500000,
+  esicEmployeePercent: 0.75,
+  esicEmployerPercent: 3.25,
+  esicWageCeilingPaise: 2100000,
+  ptSlabsJson: "[]",
+  lwfSettingsJson: "{}",
+  isDefault: true,
+  createdAt: "2026-10-01T00:00:00.000Z",
+  updatedAt: "2026-10-21T00:00:00.000Z",
+};
+
+function buildOpsPayroll(urlParams?: URLSearchParams): string {
+  const activeTab = urlParams?.get("tab") || "config";
+
+  const tabsHtml = `
+    <div style="display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 1px solid var(--border-default); padding-bottom: 8px;">
+      <a href="/ops/payroll?tab=config" class="vd-btn ${activeTab === 'config' ? 'vd-btn-primary' : 'vd-btn-secondary'}" style="padding: 7px 16px; font-size: 13px;">
+        ⚙️ Policy Configuration
+      </a>
+      <a href="/ops/payroll?tab=run" class="vd-btn ${activeTab === 'run' ? 'vd-btn-primary' : 'vd-btn-secondary'}" style="padding: 7px 16px; font-size: 13px;">
+        📊 October 2026 Earnings Run (Day 32 Engine)
+      </a>
+    </div>
+  `;
+
+  if (activeTab === "run") {
+    const sampleCalculations = [
+      {
+        employeeId: "emp-001",
+        employeeCode: "VDWF-2026-0001",
+        fullName: "Anand Verma",
+        trade: "CNC Operator",
+        period: {
+          periodMonth: 10,
+          periodYear: 2026,
+          startDate: "2026-10-01",
+          endDate: "2026-10-31",
+          totalCalendarDays: 31,
+        },
+        salaryStructure: {
+          baseSalaryPaise: 2000000,
+          hraPaise: 500000,
+          conveyancePaise: 200000,
+          specialAllowancePaise: 100000,
+          grossSalaryPaise: 2800000,
+        },
+        attendanceSummary: {
+          presentDays: 22,
+          halfDays: 0,
+          weeklyOffDays: 4,
+          holidayDays: 2,
+          paidLeaveDays: 2,
+          unpaidLeaveDays: 1,
+          absentDays: 0,
+          totalPayableDays: 30,
+          totalPeriodDays: 31,
+        },
+        overtime: {
+          approvedClaimsCount: 2,
+          otHours: 5.5,
+          otPayPaise: 177400,
+        },
+        earnings: {
+          basicEarnedPaise: 1935484,
+          hraEarnedPaise: 483871,
+          conveyanceEarnedPaise: 193548,
+          specialAllowanceEarnedPaise: 96774,
+          subtotalGrossPaise: 2709677,
+          otPayPaise: 177400,
+          totalGrossEarningsPaise: 2887077,
+        },
+      },
+      {
+        employeeId: "emp-002",
+        employeeCode: "VDWF-2026-0002",
+        fullName: "Pooja Sharma",
+        trade: "Quality Inspector",
+        period: {
+          periodMonth: 10,
+          periodYear: 2026,
+          startDate: "2026-10-01",
+          endDate: "2026-10-31",
+          totalCalendarDays: 31,
+        },
+        salaryStructure: {
+          baseSalaryPaise: 2200000,
+          hraPaise: 600000,
+          conveyancePaise: 200000,
+          specialAllowancePaise: 150000,
+          grossSalaryPaise: 3150000,
+        },
+        attendanceSummary: {
+          presentDays: 25,
+          halfDays: 0,
+          weeklyOffDays: 4,
+          holidayDays: 2,
+          paidLeaveDays: 0,
+          unpaidLeaveDays: 0,
+          absentDays: 0,
+          totalPayableDays: 31,
+          totalPeriodDays: 31,
+        },
+        overtime: {
+          approvedClaimsCount: 1,
+          otHours: 2.0,
+          otPayPaise: 70968,
+        },
+        earnings: {
+          basicEarnedPaise: 2200000,
+          hraEarnedPaise: 600000,
+          conveyanceEarnedPaise: 200000,
+          specialAllowanceEarnedPaise: 150000,
+          subtotalGrossPaise: 3150000,
+          otPayPaise: 70968,
+          totalGrossEarningsPaise: 3220968,
+        },
+      },
+    ];
+
+    const runContent = renderPayrollRunPreviewView({
+      period: {
+        periodMonth: 10,
+        periodYear: 2026,
+        startDate: "2026-10-01",
+        endDate: "2026-10-31",
+        totalCalendarDays: 31,
+      },
+      calculations: sampleCalculations,
+      totalGrossEarningsPaise: 2887077 + 3220968,
+      totalApprovedOtPayPaise: 177400 + 70968,
+    });
+
+    return renderAppShell(
+      { ...mockOpsContext, activePath: "/ops/payroll" },
+      "Payroll Engine",
+      ["Home", "Payroll Engine", "Earnings Calculation Run"],
+      tabsHtml + runContent,
+    );
+  }
+
+  const content = renderPayrollConfigView({
+    config: samplePayrollConfig,
+  });
+
+  const scriptHtml = `
+    <script>
+      window.handleSavePayrollConfig = function(e) {
+        e.preventDefault();
+        alert('Payroll Configuration updated successfully! Changes saved with audit log.');
+      };
+    </script>
+  `;
+
+  return renderAppShell(
+    { ...mockOpsContext, activePath: "/ops/payroll" },
+    "Payroll Configuration",
+    ["Home", "Payroll Engine", "Configuration"],
+    tabsHtml + content + scriptHtml,
+  );
+}
+
 function buildOpsRecruitment(): string {
   const mockCandidates: CandidateRecord[] = [
     {
@@ -1787,8 +2170,18 @@ function buildClientPortal(): string {
       billingRatePaise: sampleClients[0]!.billingRatePaise,
       billingUnit: sampleClients[0]!.billingUnit,
       paymentTermsDays: sampleClients[0]!.paymentTermsDays,
-      activeSiteCount: 0,
-      deployedWorkerCount: 0,
+      activeSiteCount: 3,
+      deployedWorkerCount: 42,
+      todayPresentCount: 38,
+      todayAbsentCount: 3,
+      todayLateCount: 1,
+      overtimeSummary: {
+        pendingClaimsCount: 4,
+        pendingHours: 8.5,
+        approvedClaimsCount: 12,
+        approvedHours: 26.0,
+        approvedPayPaise: 585000,
+      },
     },
   };
 
@@ -1801,6 +2194,65 @@ function buildClientPortal(): string {
     "Corporate Portal",
     ["Corporate", "Dashboard"],
     dashboardContent,
+    sampleClients[0]!,
+  );
+}
+
+function buildClientAttendance(urlParams?: URLSearchParams): string {
+  const clientAttendanceRecords = sampleAttendanceRecords.map((r) => ({
+    ...r,
+    clientCompanyId: "client-001",
+    clientCompanyName: "Tata Precision Ltd",
+  }));
+
+  const content = renderClientAttendanceView(mockClientContext, {
+    attendanceRecords: clientAttendanceRecords,
+    total: clientAttendanceRecords.length,
+    page: 1,
+    limit: 10,
+    todayMetrics: {
+      totalDeployed: 42,
+      presentCount: 38,
+      absentCount: 3,
+      lateCount: 1,
+      onLeaveCount: 1,
+    },
+    sitesList: sampleSites.map((s) => ({ id: s.id, name: s.siteName, siteCode: s.siteCode })),
+    shiftsList: [
+      { id: "shift-1", name: "General Shift (09:00 - 18:00)", shiftCode: "GEN-01" },
+      { id: "shift-2", name: "Morning Shift (06:00 - 14:30)", shiftCode: "MRN-01" },
+    ],
+  });
+
+  return renderClientPortalShell(
+    { ...mockClientContext, activePath: "/client/attendance" },
+    "Corporate Portal",
+    ["Corporate", "Live Attendance"],
+    content,
+    sampleClients[0]!,
+  );
+}
+
+function buildClientOvertime(): string {
+  const clientOvertimeRecords = sampleOvertimeRequests.filter(
+    (r) => r.clientCompanyId === "client-tata-prec-001",
+  );
+
+  const content = renderOvertimeManagementView(mockClientContext, {
+    overtimeRequests: clientOvertimeRecords,
+    total: clientOvertimeRecords.length,
+    page: 1,
+    limit: 10,
+    sitesList: sampleSites
+      .filter((s) => s.clientCompanyId === "client-tata-prec-001")
+      .map((s) => ({ id: s.id, name: s.siteName, clientId: s.clientCompanyId })),
+  });
+
+  return renderClientPortalShell(
+    { ...mockClientContext, activePath: "/client/overtime" },
+    "Corporate Portal",
+    ["Corporate", "Overtime Approvals"],
+    content,
     sampleClients[0]!,
   );
 }
@@ -1919,6 +2371,30 @@ const server = http.createServer((req: http.IncomingMessage, res: http.ServerRes
       );
       break;
 
+    case "/ops/leaves":
+      pageHtml = wrapHtmlDocument(
+        "Leave Approval Queue",
+        "/ops/leaves",
+        buildOpsLeaves(),
+      );
+      break;
+
+    case "/ops/vacancies":
+      pageHtml = wrapHtmlDocument(
+        "Vacancy Request Inbox",
+        "/ops/vacancies",
+        buildOpsVacancies(),
+      );
+      break;
+
+    case "/ops/payroll":
+      pageHtml = wrapHtmlDocument(
+        "Payroll Engine",
+        "/ops/payroll",
+        buildOpsPayroll(url.searchParams),
+      );
+      break;
+
     case "/ops/recruitment":
       pageHtml = wrapHtmlDocument("Recruitment & Sourcing", "/ops/recruitment", buildOpsRecruitment());
       break;
@@ -1937,6 +2413,18 @@ const server = http.createServer((req: http.IncomingMessage, res: http.ServerRes
 
     case "/client":
       pageHtml = wrapHtmlDocument("Client Corporate Portal", "/client", buildClientPortal());
+      break;
+
+    case "/client/attendance":
+      pageHtml = wrapHtmlDocument("Client Live Attendance", "/client/attendance", buildClientAttendance(url.searchParams));
+      break;
+
+    case "/client/overtime":
+      pageHtml = wrapHtmlDocument("Client Overtime Approvals", "/client/overtime", buildClientOvertime());
+      break;
+
+    case "/client/vacancies":
+      pageHtml = wrapHtmlDocument("Client Staffing Requests", "/client/vacancies", buildClientVacancies());
       break;
 
     case "/institute":

@@ -18,7 +18,8 @@ import {
   attendanceCorrectionsAudit,
 } from "./attendance";
 import { overtimeRequests } from "./overtime";
-import { leaveRequests } from "./leaves";
+import { leaveRequests, employeeLeaveBalances } from "./leaves";
+import { vacancyRequests } from "./vacancies";
 import {
   salaryStructures,
   payrollPeriods,
@@ -50,6 +51,7 @@ export * from "./deployments";
 export * from "./attendance";
 export * from "./overtime";
 export * from "./leaves";
+export * from "./vacancies";
 export * from "./payroll";
 export * from "./compliance";
 export * from "./invoices";
@@ -182,6 +184,7 @@ export const employeesRelations = relations(employees, ({ one, many }) => ({
   attendancePunches: many(attendancePunches),
   overtimeRequests: many(overtimeRequests),
   leaveRequests: many(leaveRequests),
+  leaveBalances: many(employeeLeaveBalances),
   salaryStructures: many(salaryStructures),
   payslips: many(payslips),
   employeeTrainings: many(employeeTrainings),
@@ -406,7 +409,35 @@ export const leaveRequestsRelations = relations(leaveRequests, ({ one }) => ({
     fields: [leaveRequests.approvedByUserId],
     references: [users.id],
   }),
-}));
+}));
+
+export const employeeLeaveBalancesRelations = relations(
+  employeeLeaveBalances,
+  ({ one }) => ({
+    employee: one(employees, {
+      fields: [employeeLeaveBalances.employeeId],
+      references: [employees.id],
+    }),
+  }),
+);
+
+export const vacancyRequestsRelations = relations(
+  vacancyRequests,
+  ({ one }) => ({
+    clientCompany: one(clientCompanies, {
+      fields: [vacancyRequests.clientCompanyId],
+      references: [clientCompanies.id],
+    }),
+    site: one(sites, {
+      fields: [vacancyRequests.siteId],
+      references: [sites.id],
+    }),
+    createdByUser: one(users, {
+      fields: [vacancyRequests.createdByUserId],
+      references: [users.id],
+    }),
+  }),
+);
 
 export const salaryStructuresRelations = relations(
   salaryStructures,

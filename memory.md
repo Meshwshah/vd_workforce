@@ -354,6 +354,60 @@
   4. **Punch-Based Overtime Integration:** Daily punch duration exceeding scheduled shift hours minus break allowances automatically flows to the Day 17 overtime calculation engine and Day 18 dual approval queues.
 - **Consequences:** Eliminates manual attendance tracking while ensuring full compliance auditing and payroll integrity.
 
+### ADR 032: Client Attendance Scoping & Real-Time Live Register
+- **Date:** 21 October 2026 (Day 26)
+- **Status:** **Accepted & Enforced**
+- **Context:** Providing corporate client portal representatives with real-time attendance visibility while preventing cross-client data leakage.
+- **Decisions:**
+  1. Real-time metric aggregation (`ClientService.getClientDashboard`) computes live attendance counts strictly filtered to active client deployments.
+  2. Attendance endpoints (`GET /api/v1/client/attendance`) enforce mandatory client company tenant bounding via `getAuthContext(request)`.
+  3. UI data presentation mirrors Operations desk data with zero divergence.
+- **Consequences:** Client users have full visibility into site headcounts with fail-closed security.
+
+### ADR 033: Dual Overtime Approvals & Multi-Tenant IDOR Defense
+- **Date:** 21 October 2026 (Day 27)
+- **Status:** **Accepted & Enforced**
+- **Context:** Overtime claims requiring approval from both client supervisors and central operations.
+- **Decisions:**
+  1. Client representatives can approve or reject overtime claims originating from their worksites (`POST /api/v1/overtime/:id/approve` / `reject`).
+  2. Mandatory rejection justification requires non-whitespace operational reason.
+  3. Strict server-side verification ensures callers cannot approve claims belonging to other client companies.
+- **Consequences:** Audited, dual-controlled overtime authorization before payroll inclusion.
+
+### ADR 034: Annual Leave Quotas, Balance Reservations & Absence Integration
+- **Date:** 21 October 2026 (Days 28 & 29)
+- **Status:** **Accepted & Enforced**
+- **Context:** Managing annual leave quotas, balances, overlap prevention, and attendance effects.
+- **Decisions:**
+  1. Default annual leave quotas initialized as Casual Leave (12), Sick Leave (12), Earned Leave (15). (Note: Policy details unconfigured in official documents are marked REQUIRES CONFIRMATION: Default leave quotas are CL: 12, SL: 12, EL: 15 per calendar year).
+  2. Submitting a paid leave application moves the requested quota into `pending_days`.
+  3. Approval moves days from `pending_days` to `used_days`; rejection or cancellation restores the quota.
+  4. Scheduled auto-absence marking recognizes approved leaves covering the date and sets status to `ON_LEAVE` with `is_paid` preserved, rather than penalizing workers with `ABSENT`.
+- **Consequences:** Accurate leave balances and seamless integration between leave requests, attendance registers, and payroll.
+
+### ADR 035: Worksite-Bound Client Vacancy Requests & Recruitment Match Pipeline
+- **Date:** 21 October 2026 (Day 30)
+- **Status:** **Accepted & Enforced**
+- **Context:** Enabling corporate clients to request workforce staffing directly from the portal, linked to central Operations sourcing.
+- **Decisions:**
+  1. Client vacancy requests validate that the targeted worksite belongs to the authenticated client tenant (`sites.client_company_id === clientCompanyId`).
+  2. Operations Vacancy Inbox dynamically counts available eligible candidates in the recruitment pipeline matching the requested trade (`SOURCED`, `SCREENING`, `INTERVIEW_SCHEDULED`).
+  3. Status progression (`OPEN`, `IN_REVIEW`, `FULFILLING`, `FULFILLED`, `CANCELLED`) is audit-logged with fulfilled headcount tracking.
+- **Consequences:** Eliminates disconnected email/phone staffing requests and bridges client demand directly into candidate sourcing.
+
+### ADR 036: Configurable Payroll Policy, Salary Structure Master & Pro-Rated Payable Days
+- **Date:** 21 October 2026 (Days 31 & 32)
+- **Status:** **Accepted & Enforced**
+- **Context:** Managing statutory payroll parameters without hardcoded numbers, and computing exact pro-rated earnings and approved overtime pay.
+- **Decisions:**
+  1. All statutory contribution rates (PF 12%, ESIC 0.75%/3.25%), wage ceilings, pay cycles (1-31, 26-25), and calculation modes (`CALENDAR_DAYS`, `FIXED_26`, `FIXED_30`) are editable records in `payroll_configurations`, never hardcoded in logic.
+  2. Employee Master compensation terms are stored in `salary_structures` with full revision history. Assigning a new structure automatically supersedes older active records with effective date bounds.
+  3. Lifelong Employee Master Invariant preserved: `employees` table strictly never contains `client_company_id`.
+  4. Payable days are computed strictly from attendance weightings: `PRESENT`/`LATE` (1.0), `HALF_DAY` (0.5), `WEEKLY_OFF` (1.0), `HOLIDAY` (1.0), `ON_LEAVE` paid (1.0). Unpaid leaves and absences are weighted 0.0.
+  5. Overtime pay is computed exclusively from `status = 'APPROVED'` records. Pending or rejected overtime is NEVER included.
+  6. 100% Integer Paise financial standard enforced across all base, allowances, overtime, and gross earnings calculations.
+- **Consequences:** Statutory compliance adaptability and mathematically exact payroll calculations.
+
 ---
 
 ## 2. Critical Domain Invariants & Constants

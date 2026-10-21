@@ -158,6 +158,40 @@ export const payslips = sqliteTable(
   ],
 );
 
+export const payrollConfigurations = sqliteTable(
+  "payroll_configurations",
+  {
+    id: text("id").primaryKey(), // UUID v4 or 'default'
+    name: text("name").notNull().default("Standard Operational Policy"),
+    payCycleStartDay: integer("pay_cycle_start_day").notNull().default(1),
+    payCycleEndDay: integer("pay_cycle_end_day").notNull().default(31),
+    payableDaysMode: text("payable_days_mode").notNull().default("CALENDAR_DAYS"), // 'CALENDAR_DAYS', 'FIXED_26', 'FIXED_30'
+    workHoursPerDay: real("work_hours_per_day").notNull().default(8.0),
+    otMultiplier: real("ot_multiplier").notNull().default(2.0),
+    pfEmployeePercent: real("pf_employee_percent").notNull().default(12.0),
+    pfEmployerPercent: real("pf_employer_percent").notNull().default(12.0),
+    pfWageCeilingPaise: integer("pf_wage_ceiling_paise").notNull().default(1500000), // ₹15,000
+    esicEmployeePercent: real("esic_employee_percent").notNull().default(0.75),
+    esicEmployerPercent: real("esic_employer_percent").notNull().default(3.25),
+    esicWageCeilingPaise: integer("esic_wage_ceiling_paise").notNull().default(2100000), // ₹21,000
+    ptSlabsJson: text("pt_slabs_json").default("[]"),
+    lwfSettingsJson: text("lwf_settings_json").default("{}"),
+    isDefault: integer("is_default", { mode: "boolean" }).default(true),
+    updatedByUserId: text("updated_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP)`),
+    updatedAt: text("updated_at")
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP)`),
+  },
+  (table) => [
+    index("idx_payroll_config_default").on(table.isDefault),
+  ],
+);
+
 export type SalaryStructure = typeof salaryStructures.$inferSelect;
 export type NewSalaryStructure = typeof salaryStructures.$inferInsert;
 export type PayrollPeriod = typeof payrollPeriods.$inferSelect;
@@ -166,3 +200,5 @@ export type PayrollRun = typeof payrollRuns.$inferSelect;
 export type NewPayrollRun = typeof payrollRuns.$inferInsert;
 export type Payslip = typeof payslips.$inferSelect;
 export type NewPayslip = typeof payslips.$inferInsert;
+export type PayrollConfiguration = typeof payrollConfigurations.$inferSelect;
+export type NewPayrollConfiguration = typeof payrollConfigurations.$inferInsert;

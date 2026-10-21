@@ -792,7 +792,7 @@ export const LeaveRequestCreateSchema = z.object({
 // Salary Structure schema
 export const SalaryStructureCreateSchema = z.object({
   id: z.string().uuid().optional(),
-  employeeId: z.string().uuid(),
+  employeeId: z.string().uuid().optional(),
   effectiveFrom: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
@@ -805,7 +805,7 @@ export const SalaryStructureCreateSchema = z.object({
   hraPaise: z.number().int().nonnegative().default(0),
   conveyancePaise: z.number().int().nonnegative().default(0),
   specialAllowancePaise: z.number().int().nonnegative().default(0),
-  grossSalaryPaise: z.number().int().positive(),
+  grossSalaryPaise: z.number().int().positive().optional(),
   pfApplicable: z.boolean().default(true),
   esicApplicable: z.boolean().default(true),
   ptApplicable: z.boolean().default(true),
@@ -1125,6 +1125,9 @@ export type OnboardingApprove = z.infer<typeof OnboardingApproveSchema>;
 
 export * from "./overtime";
 export * from "./attendance";
+export * from "./leaves";
+export * from "./vacancies";
+export * from "./payroll";
 
 
 

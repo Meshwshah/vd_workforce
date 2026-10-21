@@ -32,4 +32,7 @@ export * from "./components/deployments";
 export * from "./components/employees";
 export * from "./components/overtime";
 export * from "./components/attendance";
+export * from "./components/leaves";
+export * from "./components/vacancies";
+export * from "./components/payroll";
 

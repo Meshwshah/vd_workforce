@@ -25,6 +25,7 @@ import {
   deployments,
   employees,
   users,
+  leaveRequests,
 } from "@vd/database";
 import { eq, and, desc, sql } from "drizzle-orm";
 import {
@@ -1089,7 +1090,7 @@ export class AttendanceService {
   async autoMarkAbsences(
     _authContext: AuthContext,
     date?: string,
-  ): Promise<{ markedAbsent: number; totalActiveDeployments: number }> {
+  ): Promise<{ markedAbsent: number; markedOnLeave: number; totalActiveDeployments: number }> {
     const targetDate: string = date || new Date().toISOString().split("T")[0]!;
     const nowIso = new Date().toISOString();
 
@@ -1099,6 +1100,7 @@ export class AttendanceService {
       .where(eq(deployments.status, "ACTIVE"));
 
     let markedAbsent = 0;
+    let markedOnLeave = 0;
 
     for (const dep of activeDeployments) {
       // Check if attendance record exists for targetDate
@@ -1113,29 +1115,70 @@ export class AttendanceService {
         );
 
       if (!existing) {
-        await this.db.insert(attendanceRecords).values({
-          id: crypto.randomUUID(),
-          employeeId: dep.employeeId,
-          deploymentId: dep.id,
-          clientCompanyId: dep.clientCompanyId,
-          siteId: dep.siteId,
-          shiftId: dep.shiftId || null,
-          attendanceDate: targetDate,
-          status: "ABSENT",
-          firstInTime: null,
-          lastOutTime: null,
-          totalWorkMinutes: 0,
-          overtimeMinutes: 0,
-          isLate: false,
-          createdAt: nowIso,
-          updatedAt: nowIso,
-        });
-        markedAbsent++;
+        // Day 29: Check if employee has an approved leave request covering targetDate
+        const approvedLeaves = await this.db
+          .select()
+          .from(leaveRequests)
+          .where(
+            and(
+              eq(leaveRequests.employeeId, dep.employeeId),
+              eq(leaveRequests.status, "APPROVED"),
+              sql`${leaveRequests.startDate} <= ${targetDate}`,
+              sql`${leaveRequests.endDate} >= ${targetDate}`,
+            ),
+          );
+
+        if (approvedLeaves.length > 0) {
+          const leave = approvedLeaves[0]!;
+          const isPaid = leave.isPaid ?? (leave.leaveType !== "UNPAID");
+
+          await this.db.insert(attendanceRecords).values({
+            id: crypto.randomUUID(),
+            employeeId: dep.employeeId,
+            deploymentId: dep.id,
+            clientCompanyId: dep.clientCompanyId,
+            siteId: dep.siteId,
+            shiftId: dep.shiftId || null,
+            attendanceDate: targetDate,
+            status: "ON_LEAVE",
+            isPaid,
+            leaveRequestId: leave.id,
+            firstInTime: null,
+            lastOutTime: null,
+            totalWorkMinutes: 0,
+            overtimeMinutes: 0,
+            isLate: false,
+            createdAt: nowIso,
+            updatedAt: nowIso,
+          });
+          markedOnLeave++;
+        } else {
+          await this.db.insert(attendanceRecords).values({
+            id: crypto.randomUUID(),
+            employeeId: dep.employeeId,
+            deploymentId: dep.id,
+            clientCompanyId: dep.clientCompanyId,
+            siteId: dep.siteId,
+            shiftId: dep.shiftId || null,
+            attendanceDate: targetDate,
+            status: "ABSENT",
+            isPaid: false,
+            firstInTime: null,
+            lastOutTime: null,
+            totalWorkMinutes: 0,
+            overtimeMinutes: 0,
+            isLate: false,
+            createdAt: nowIso,
+            updatedAt: nowIso,
+          });
+          markedAbsent++;
+        }
       }
     }
 
     return {
       markedAbsent,
+      markedOnLeave,
       totalActiveDeployments: activeDeployments.length,
     };
   }

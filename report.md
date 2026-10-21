@@ -643,38 +643,122 @@ Across the first 8 days of the approved 60-day development plan, Foundation & Se
 
 ---
 
-## 3. Cumulative Metrics & System Health (As of Day 25)
-
-| Metric | Current Count | Status |
-| :--- | :--- | :--- |
-| **Database Tables** | 39 Tables | Verified & Fully Relational |
-| **D1 SQL Migrations** | 14 Migrations (`0000` to `0013`) | Immutable & Applied Cleanly |
-| **Automated Backend Tests** | 467 Tests | 100% Passing (Vitest across 26 suites) |
-| **Automated Mobile Tests** | 32 Tests | 100% Passing (Flutter test across 6 suites) |
-| **Total Automated Tests** | 499 Tests | 100% Passing across all stacks |
-| **TypeScript Typecheck** | 0 Errors | Strict across all 4 packages (`pnpm typecheck`) |
-| **Flutter Analyzer** | 0 Issues | Strict analyze clean (`flutter analyze`) |
-| **Disaster Recovery Drill**| 100% Passing (51ms) | Schema & rows restored with SHA-256 match across 39 tables |
-| **Web Build Status** | Passing (0 Errors) | Compiles with 0 errors (`pnpm --filter @vd/web run build`) |
-| **Employee Master Invariant**| Verified | PRAGMA table_info confirms 0 `client_company_id` in `employees` |
-| **System Roles** | 14 Roles | Operations, Client, Institute, Field |
-| **Granular Permissions** | 53 Permissions | Strongly Typed String Literals |
-| **Living Documents** | 7 Root Documents | Fully Synchronized |
+### Day 26: Client Portal Attendance View & Client-Specific Attendance Dashboard
+- **Date:** 21 October 2026
+- **Scope:** Real-time Client Portal attendance dashboard, live attendance register API, status filtering, and multi-tenant isolation.
+- **Key Deliverables:**
+  - **Client Live Dashboard (`ClientService.getClientDashboard`):** Computes live server-authoritative attendance metrics (`todayPresentCount`, `todayAbsentCount`, `todayLateCount`, `todayOnLeaveCount`, `activeSiteCount`, `deployedWorkerCount`) strictly scoped to the client company tenant.
+  - **Client Attendance API (`GET /api/v1/client/attendance`):** Returns attendance records strictly for workers deployed at the caller's worksites, supporting date and status filtering.
+  - **Client Attendance UI Component (`renderClientAttendanceView`):** Dedicated view with KPI summary cards, filter toolbar, and full attendance data table displaying worker names, codes, punch timestamps, and status badges.
+  - **Automated Test Suite:** Created `tests/day26_client_attendance_dashboard.test.ts` (12 tests). All passed 100%.
 
 ---
 
-## 4. Next Milestone: Day 26 Readiness
+### Day 27: Client Portal Overtime Approval & Attendance End-to-End Tests
+- **Date:** 21 October 2026
+- **Scope:** Client Portal overtime claim approval/rejection endpoints, mandatory rejection justification, end-to-end attendance punch to client overtime workflow tests, and duplicate prevention cooldown window.
+- **Key Deliverables:**
+  - **Client Overtime Decision Endpoints:** Implemented `POST /api/v1/overtime/:id/approve` and `POST /api/v1/overtime/:id/reject` with strict multi-tenant authorization. Rejection requires non-empty justification.
+  - **Client Overtime UI Component (`buildClientOvertime`, `/client/overtime`):** Table of pending claims with action buttons for approving or rejecting claims.
+  - **End-to-End Attendance Test Pipeline:** Validated punch flow from mobile device GPS punch -> server attendance record -> automatic overtime generation -> dual approval in Client & Ops queues -> reflected in dashboard.
+  - **Automated Test Suite:** Created `tests/day27_client_overtime_e2e_attendance.test.ts` (10 tests). All passed 100%.
 
-Phase 4 (Deployments, Sites, Geofencing, Biometrics, Attendance & Shift Management) has completed up through Day 25:
-- **Day 19 (Attendance Data Model & Punch API):** 100% Complete & Tested.
-- **Day 20 (Employee App Attendance & GPS Geofencing):** 100% Complete & Tested.
-- **Day 21 (Worksites Dynamic QR Attendance & Face-Punch Flow):** 100% Complete & Tested.
-- **Day 22 (Biometric Device Integration Foundation):** 100% Complete & Tested.
-- **Day 23 (Biometric Batch Synchronization & Live Operations Attendance Table):** 100% Complete & Tested.
-- **Day 24 (Late / Absence Rules & Audited Attendance Corrections):** 100% Complete & Tested.
-- **Day 25 (Punch-Based Overtime Calculation & Operations Approval Queue):** 100% Complete & Tested.
-- **Next Day 26 Objective:** Payroll Period Master & Calculation Pipeline (Phase 5).
-- **Execution Boundary:** The execution boundary for this prompt stops strictly after Day 25 verification, documentation, and safe synchronization. Day 26 is NOT started.
+---
+
+### Day 28: Leave Backend & Employee App Leave Application/Status
+- **Date:** 21 October 2026
+- **Scope:** Employee leave management data model, annual quota tracking (Casual, Sick, Earned), apply/cancel workflow, overlap prevention, and Flutter Employee Mobile App leave screen.
+- **Key Deliverables:**
+  - **Database Migration (`0014_leave_balances_and_paid_flags.sql`):** Added `employee_leave_balances` table and `is_paid` flag on `leave_requests`.
+  - **Backend Leave Service (`LeaveService`):** Baseline annual quotas (CL: 12, SL: 12, EL: 15). Note: Policy details unconfigured in official documents are marked REQUIRES CONFIRMATION: Default leave quotas are CL: 12, SL: 12, EL: 15 per calendar year. Handles balance deduction, pending reservation, cancellation restoration, and overlap rejection.
+  - **Leave API Routes (`apps/api/src/routes/leaves.ts`):** `POST /api/v1/leaves/apply`, `GET /api/v1/employee/leave-balances`, `GET /api/v1/employee/leaves`, `POST /api/v1/employee/leaves/:id/cancel`.
+  - **Flutter Mobile Leave Screen (`apps/mobile/lib/features/leave/leave_screen.dart`):** Leave balance quota cards, interactive apply bottom sheet with date pickers and leave type radio selector, and cancel action on pending leaves.
+  - **Automated Tests:** `tests/day28_leave_backend_employee_app.test.ts` (8 Vitest tests) and `apps/mobile/test/leave_screen_test.dart` (3 Flutter tests). All passed 100%.
+
+---
+
+### Day 29: Operations Leave Approval Queue & Leave Effect on Attendance/Payroll
+- **Date:** 21 October 2026
+- **Scope:** Operations leave decision queue, leave approval/rejection audit trail, automatic absence marker integration with paid/unpaid leave status preservation.
+- **Key Deliverables:**
+  - **Operations Leave Queue API:** `GET /api/v1/ops/leaves`, `POST /api/v1/ops/leaves/:id/decide`.
+  - **Attendance Integration:** Updated `AttendanceService.autoMarkAbsences` to discover approved leaves covering the target date and generate `ON_LEAVE` records with `isPaid` accurately preserved instead of marking `ABSENT`.
+  - **Operations Leave UI Component (`renderOpsLeaveQueueView`, `/ops/leaves`):** KPI cards (Pending Reviews, Approved, Rejected), filterable leave queue table, approval modal, and rejection reason modal.
+  - **Automated Test Suite:** Created `tests/day29_ops_leave_attendance_effects.test.ts` (5 tests). All passed 100%.
+
+---
+
+### Day 30: Client Vacancy Requests & Operations Vacancy Inbox Linked with Recruitment
+- **Date:** 21 October 2026
+- **Scope:** Client Portal vacancy requisition submission, worksite validation, multi-tenant isolation, Operations Vacancy Inbox with candidate pool matching counts, direct link to recruitment pipeline, and status updates.
+- **Key Deliverables:**
+  - **Database Migration (`0015_vacancy_requests.sql`):** Created `vacancy_requests` table with site foreign keys, trade, requiredCount, fulfilledCount, urgency (`LOW`, `NORMAL`, `STANDARD`, `HIGH`, `CRITICAL`), status (`OPEN`, `IN_REVIEW`, `FULFILLING`, `FULFILLED`, `CANCELLED`).
+  - **Backend Vacancy Service (`VacancyService`):** Enforces client worksite validation, computes `matchingCandidatesCount` against recruitment candidates table matching the trade in active sourcing/interview statuses.
+  - **Vacancy API Routes:** `POST /api/v1/client/vacancies`, `GET /api/v1/client/vacancies`, `GET /api/v1/ops/vacancies`, `GET /api/v1/ops/vacancies/:id`, `PATCH /api/v1/ops/vacancies/:id/status`.
+  - **Web UI Components (`apps/web/src/components/vacancies.ts`):** `renderOpsVacancyInboxView` with live candidate match badges and direct links to recruitment pool, `renderClientVacanciesView`, and `renderCreateVacancyModal`.
+  - **Automated Test Suite:** Created `tests/day30_vacancy_requests_recruitment.test.ts` (7 tests). All passed 100%.
+
+---
+
+### Day 31: Editable Payroll Configuration & Salary Structure in Employee Master
+- **Date:** 21 October 2026
+- **Scope:** Editable payroll configuration policy (statutory rates, pay cycle rules, wage ceilings), API endpoints, salary structure assignment in Employee Master, and audit logging.
+- **Key Deliverables:**
+  - **Database Migration (`0016_payroll_configurations.sql`):** Created `payroll_configurations` table storing editable parameters (pay cycle start/end, calculation mode `CALENDAR_DAYS`/`FIXED_26`/`FIXED_30`, work hours 8.0, OT multiplier 2.0x, PF employee 12.0%, PF employer 12.0%, PF wage ceiling 1,500,000 paise, ESIC employee 0.75%, ESIC employer 3.25%, ESIC wage ceiling 2,100,000 paise).
+  - **Backend Payroll Service (`PayrollService`):** Manages editable configuration with immutable audit trail, and manages employee salary structure assignment (Basic, HRA, Conveyance, Special Allowance, PF/ESIC/PT applicability) with superseding history.
+  - **Lifelong Employee Master Invariant Verified:** `employees` table strictly preserves zero `client_company_id`.
+  - **API Endpoints:** `GET /api/v1/ops/payroll/config`, `PUT /api/v1/ops/payroll/config`, `GET /api/v1/employees/:id/salary-structure`, `POST /api/v1/employees/:id/salary-structure`.
+  - **Web UI Components (`apps/web/src/components/payroll.ts`):** `renderPayrollConfigView` and `renderEmployeeSalaryStructureView`.
+  - **Automated Test Suite:** Created `tests/day31_payroll_config_salary_structure.test.ts` (8 tests). All passed 100%.
+
+---
+
+### Day 32: Payroll Payable-Days Engine & Gross Salary Plus Approved Overtime Pay
+- **Date:** 21 October 2026
+- **Scope:** Server-side payable days computation from weighted attendance statuses, pro-rated gross salary computation in integer paise, approved overtime pay integration, and earnings preview.
+- **Key Deliverables:**
+  - **Payable-Days Calculation Engine (`PayrollEngineService`):** Analyzes period attendance records: `PRESENT`/`LATE` (1.0), `HALF_DAY` (0.5), `WEEKLY_OFF` (1.0), `HOLIDAY` (1.0), `ON_LEAVE` with `isPaid = true` (1.0). Unpaid leaves and absences are weighted 0.0. Accurately pro-rates according to `CALENDAR_DAYS`, `FIXED_26`, or `FIXED_30`.
+  - **Gross Salary Pro-Ration:** Computes pro-rated basic pay, HRA, conveyance, and special allowances in integer paise.
+  - **Approved Overtime Pay Engine:** Strictly sums overtime claims where `status = 'APPROVED'`. Excludes pending or rejected claims.
+  - **Earnings Preview API Route:** `POST /api/v1/ops/payroll/calculate-earnings`.
+  - **Web UI Component (`renderPayrollRunPreviewView`, `/ops/payroll?tab=run`):** Summary KPI metrics and detailed employee calculation table with attendance breakdown and gross pay.
+  - **Automated Test Suite:** Created `tests/day32_payroll_payable_days_gross_overtime.test.ts` (5 tests). All passed 100%.
+
+---
+
+## 3. Cumulative Metrics & System Health (As of Day 32)
+
+| Metric | Current Count | Status |
+| :--- | :--- | :--- |
+| **Database Tables** | 41 Tables | Verified & Fully Relational |
+| **D1 SQL Migrations** | 17 Migrations (`0000` to `0016`) | Immutable & Applied Cleanly |
+| **Automated Backend Tests** | 522 Tests | 100% Passing (Vitest across 33 suites) |
+| **Automated Mobile Tests** | 35 Tests | 100% Passing (Flutter test across 7 suites) |
+| **Total Automated Tests** | 557 Tests | 100% Passing across all stacks |
+| **TypeScript Typecheck** | 0 Errors | Strict across all 4 packages (`pnpm typecheck`) |
+| **Flutter Analyzer** | 0 Issues | Strict analyze clean (`flutter analyze`) |
+| **Disaster Recovery Drill**| 100% Passing | Schema & rows restored with SHA-256 match |
+| **Web Build Status** | Passing (0 Errors) | Compiles with 0 errors (`pnpm --filter @vd/web run build`) |
+| **Employee Master Invariant**| Verified | PRAGMA table_info confirms 0 `client_company_id` in `employees` |
+| **Financial Standard** | Enforced | 100% integer paise monetary calculations across all models |
+| **System Roles** | 14 Roles | Operations, Client, Institute, Field Employee |
+| **Living Documents** | All Core Documents | Fully Synchronized |
+
+---
+
+## 4. Next Milestone: Day 33 Readiness
+
+Days 26 through 32 have reached 100% completion and verification:
+- **Day 26:** Client Portal Attendance View & Dashboard (COMPLETED).
+- **Day 27:** Client Portal Overtime Approval & Attendance E2E (COMPLETED).
+- **Day 28:** Leave Backend & Employee App Leave (COMPLETED).
+- **Day 29:** Operations Leave Queue & Attendance Integration (COMPLETED).
+- **Day 30:** Client Vacancy Requests & Operations Inbox Linked with Recruitment (COMPLETED).
+- **Day 31:** Editable Payroll Configuration & Salary Structure (COMPLETED).
+- **Day 32:** Payroll Payable-Days Engine & Gross Salary with Approved OT (COMPLETED).
+
+**Execution Boundary:** The batch stops strictly at Day 32. Day 33 (Statutory PF/ESIC Calculation Engine) is NOT started.
+
 
 
 
