@@ -1,8 +1,11 @@
 # VD Workforce ERP — Visual UI Walkthrough & Verification Report
-**Milestone:** Day 15 + Day 16 (Worksites, Shifts & Deployments) & Day 17 + Day 18 (Overtime Calculation Engine & Approval Workflow)  
+**Milestones Verified:**
+- Day 15 + Day 16: Worksites, Shifts & Deployments Engine
+- Day 17 + Day 18: Overtime Calculation Engine & Dual Approval Queues
+- Day 19–25: Attendance Engine, GPS Geofencing, QR Nonces, Biometrics, Late/Absence Rules, and Punch Overtime
 **Execution Context:** Node.js Web Preview Server (`http://localhost:3000`) on Windows  
 **Verification Date:** 21 October 2026  
-**Status:** ✅ Fully Verified (Desktop & Mobile)
+**Status:** ✅ Fully Verified (Desktop & Mobile, 467 Vitest + 32 Flutter Tests Passing)
 
 ---
 
@@ -137,10 +140,64 @@ The local preview server is running as an active daemon task at **http://localho
 
 ---
 
-## 7. Network & Console Inspection Results
+## 7. Milestone E (Days 19–25) — Attendance Engine, Biometrics, Geofencing, Late/Absence Rules & Punch Overtime
+
+### Features Verified:
+1. **Attendance Engine Foundation & Punch API (Day 19):**
+   - Server-authoritative timestamps prevent device clock tampering.
+   - Dual-punch state machine: IN records open attendance; OUT closes shift and computes duration.
+   - 60-second duplicate punch cooldown protection prevents accidental double taps.
+   - Client worksite punch policy configuration (`GEO_GPS`, `GEO_QR_DYNAMIC`, `GEO_FACE`, `BIOMETRIC_DEVICE`, `ANY`).
+2. **Employee Mobile App Attendance & GPS Geofencing (Day 20):**
+   - Flutter employee attendance screen (`apps/mobile/lib/features/attendance/attendance_screen.dart`) with worksite indicator and one-tap punch.
+   - Server-authoritative Haversine distance calculation validates employee coordinates against worksite center and radius.
+   - Rejects punches outside geofence boundary with `422 GEOFENCE_VIOLATION` detailing worker distance vs allowed radius.
+3. **Worksites Dynamic QR Attendance & Face-Punch Flow (Day 21):**
+   - Ops generates time-bound signed nonces with SHA-256 HMAC and configurable validity (15s–120s).
+   - Single-use nonce enforcement: once redeemed by a worker, nonce is marked consumed and duplicate attempts are rejected.
+   - Face punch verification validates worker photograph enrollment match with biometric confidence scoring.
+4. **Biometric Device Integration Foundation (Day 22):**
+   - Central registration for hardware biometric scanners with unique terminal IDs and serial numbers.
+   - Secure salted SHA-256 API key hashing: plaintext key shown only once at provisioning time.
+   - Per-site device assignment with support for push and pull sync protocols.
+5. **Biometric Synchronization & Live Operations Attendance Table (Day 23):**
+   - Idempotent batch event ingestion API (`POST /api/attendance/biometrics/sync`) processing hardware punch logs.
+   - Automatic deduplication of biometric scan events using `(device_id, event_identifier)`.
+   - Real-time Operations attendance monitoring table with live KPI counters (Total Deployed, Present, Absent, Late, On Leave).
+6. **Late / Absence Automation & Audited Corrections (Day 24):**
+   - Automated evaluation comparing punch-in time against scheduled shift start plus grace period threshold.
+   - Scheduled auto-absence marking for deployed personnel who fail to clock in.
+   - Mandatory operational audit trail for corrections: Ops personnel must supply verified justification reason (minimum 5 chars).
+7. **Punch-Based Overtime Integration & Dual Approval Queue (Day 25):**
+   - Seamless handoff from validated punch-out timestamps to the Day 17 overtime calculation engine.
+   - 30-minute statutory threshold and 15-minute chunk floor rounding applied to actual worked minutes.
+   - Generated claims dispatched directly into Day 18 Client and Ops dual approval queues.
+
+### Visual Captures:
+
+#### Operations Attendance Management Hub (Desktop 1440×900)
+![Operations Attendance Management Hub Desktop](./day19-23-attendance-hub-desktop.png)
+
+#### Operations Attendance Management Hub (Mobile Viewport 375×812)
+![Operations Attendance Management Hub Mobile](./day19-23-attendance-hub-mobile.png)
+
+#### Worksite Dynamic QR Code Station Modal (Day 21)
+![Worksite Dynamic QR Code Station Modal](./day21-qr-code-modal-desktop.png)
+
+#### Register Biometric Scanner Terminal Modal (Day 22)
+![Register Biometric Scanner Terminal Modal](./day22-biometric-device-modal-desktop.png)
+
+#### Audited Attendance Correction Modal (Day 24)
+![Audited Attendance Correction Modal](./day24-attendance-correction-modal-desktop.png)
+
+---
+
+## 8. Network, Console & Automated Test Results
 
 - **Network Requests:** All assets (`/styles/theme.css`, Google Fonts) return `HTTP 200 OK`.
-- **404 / 500 Failures:** 0 failed requests across all tested pages.
-- **Console Errors:** 0 unhandled script exceptions.
-- **Responsive Adaptability:** Tested down to 375px mobile viewport with zero horizontal overflow.
-- **Automated Tests:** 430 / 430 tests passing across all suites (19 test files).
+- **404 / 500 Failures:** 0 failed requests across all tested pages and modal routes.
+- **Console Errors:** 0 unhandled script exceptions in browser execution.
+- **Responsive Adaptability:** Tested across 1440px desktop and 375px mobile viewport with zero horizontal overflow.
+- **Vitest Automated Suites:** 467 / 467 tests passing across all 26 test files (100% pass rate).
+- **Flutter Test Suite:** 32 / 32 tests passing across all mobile widget/unit tests (`flutter analyze` report: 0 issues).
+

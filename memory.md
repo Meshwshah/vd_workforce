@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Maintainer:** Lead Software Architect & Core Engineering Team  
 **Status:** Living Architectural Memory & Decisions Repository  
-**Last Updated:** 21 October 2026 (Day 17 & Day 18 Complete)  
+**Last Updated:** 21 October 2026 (Days 19–25 Complete)  
 
 ---
 
@@ -312,6 +312,47 @@
   3. **Mandatory Operational Justification on Rejection:** Rejecting an overtime claim requires a non-empty explanation (minimum 3 characters) recorded in audit logs to support labor dispute resolution.
   4. **Atomic Batch Approvals:** Ops and client supervisors can batch-approve verified pending records across active sites in a single operation, producing discrete audit trails per record.
 - **Consequences:** Fully auditable pre-payroll overtime verification with robust tenant isolation and dispute protection.
+
+### ADR 028: Server-Authoritative Multi-Factor Attendance Punch Engine & 60-Second Cooldown
+- **Date:** 21 October 2026 (Days 19 & 20)
+- **Status:** **Accepted & Enforced**
+- **Context:** Mobile workforce punch recording and preventing device clock tampering or accidental double clicks.
+- **Decisions:**
+  1. **Server Clock Authority:** All punch timestamps are determined exclusively by the Cloudflare edge server isolate (`new Date().toISOString()`). Timestamps provided in device request bodies are discarded.
+  2. **60-Second Duplicate Prevention Cooldown:** To prevent double submissions from double clicks or network retries, a 60-second cooldown is enforced on punches for the same employee. Subsequent punches within 60 seconds are rejected with HTTP 429 (`PUNCH_COOLDOWN_ACTIVE`).
+  3. **Pure Haversine Server Geofencing:** Employee coordinates submitted via mobile app are validated against worksite center latitude/longitude using a pure spherical Haversine algorithm. Punches outside the worksite radius are rejected with HTTP 422 (`GEOFENCE_VIOLATION`).
+- **Consequences:** Eliminates fraudulent off-site punches and timestamp tampering while protecting against accidental duplicate entries.
+
+### ADR 029: Worksite Dynamic QR Nonces & Privacy-Preserving Face Verification
+- **Date:** 21 October 2026 (Day 21)
+- **Status:** **Accepted & Enforced**
+- **Context:** Supporting physical worksite presence verification without expensive fixed hardware scanners.
+- **Decisions:**
+  1. **Dynamic Signed QR Nonces:** Operations displays a real-time QR station at the physical worksite entrance with an HMAC SHA-256 signed nonce valid for 15–120 seconds.
+  2. **Single-Use Redemption:** A nonce can be redeemed only once for a punch. Once consumed, the nonce is flagged in `site_qr_nonces` and replay attempts fail with HTTP 422 (`QR_NONCE_ALREADY_USED`).
+  3. **Privacy-Preserving Face Verification:** Compares worker onboarding face capture against live punch photo with a confidence match threshold (minimum 85%).
+- **Consequences:** High-assurance attendance capture at minimal hardware cost with robust protection against photographed QR replays.
+
+### ADR 030: Biometric Device Salted API Keys & Idempotent Ingestion Sync
+- **Date:** 21 October 2026 (Days 22 & 23)
+- **Status:** **Accepted & Enforced**
+- **Context:** Integrating on-premise biometric hardware scanners (ZKTeco, Suprema, Matrix) located at corporate factories.
+- **Decisions:**
+  1. **Salted SHA-256 API Key Storage:** Hardware terminals authenticate via bearer API keys. Plaintext keys are generated and displayed strictly once during provisioning. The database stores only `api_key_salt` and `api_key_hash`.
+  2. **Idempotent Batch Ingestion:** Hardware punch events are synchronized via `POST /api/attendance/biometrics/sync`. Duplicates are skipped using unique `(device_id, event_identifier)` index pairs, guaranteeing safe retries.
+  3. **Biometric Sync Error Queue:** Malformed or unparseable hardware events are preserved in `biometric_sync_logs` for operational diagnostics.
+- **Consequences:** Standardized, secure hardware integration without storing plaintext credentials or generating duplicate attendance records.
+
+### ADR 031: Automated Late/Absence Evaluation & Audited Corrections
+- **Date:** 21 October 2026 (Days 24 & 25)
+- **Status:** **Accepted & Enforced**
+- **Context:** Automated shift compliance rules, auto-absence marking, and audited manual operational corrections.
+- **Decisions:**
+  1. **Automated Late Evaluation:** Punch-in time is automatically evaluated against scheduled shift start time plus shift grace period minutes. Late punches are flagged with `is_late = true` and tracked in `late_minutes`.
+  2. **Scheduled Auto-Absence Marking:** Deployed workers lacking attendance punches on a completed shift day are automatically evaluated and recorded as `ABSENT`.
+  3. **Mandatory Operational Justification on Corrections:** Operations staff correcting punch timestamps or attendance statuses must provide a reason (minimum 5 characters). All changes are written to the immutable central audit log (`ATTENDANCE_CORRECTED`).
+  4. **Punch-Based Overtime Integration:** Daily punch duration exceeding scheduled shift hours minus break allowances automatically flows to the Day 17 overtime calculation engine and Day 18 dual approval queues.
+- **Consequences:** Eliminates manual attendance tracking while ensuring full compliance auditing and payroll integrity.
 
 ---
 

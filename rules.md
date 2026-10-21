@@ -309,6 +309,49 @@ Before creating or transferring any deployment, the engine must verify:
 - Active deployments can be transferred (`POST /api/v1/deployments/:id/transfer`), which transitions the current record to `TRANSFERRED` and atomically spawns a new `ACTIVE` deployment record.
 - Deployments in terminal states (`COMPLETED`, `TERMINATED`, `TRANSFERRED`) cannot be modified or re-activated.
 
+---
+
+## 13. Overtime Calculation & Dual Approval Rules (Day 17 & Day 18)
+
+### Rule 13.1: Statutory Overtime Calculation
+- **30-Minute Grace Threshold:** Work exceeding scheduled shift by less than 30 minutes yields 0 OT minutes.
+- **15-Minute Floor Block Rounding:** Overtime is rounded down to the nearest 15-minute interval (`Math.floor(excess / 15) * 15`).
+- **2.0x Statutory Multiplier:** Standard statutory double-time rate applied under the Indian Factories Act 1948.
+- **Strict Integer Paise Arithmetic:** Derived hourly rates and pay amounts are rounded to integer paise; floating-point currency is prohibited.
+- **Idempotency on Attendance Record:** `overtime_requests` maintains a unique index on `attendance_record_id`. Duplicate calculations update in place with an `OVERTIME_RECALCULATED` audit trail.
+
+### Rule 13.2: Dual-Channel Approval & Client Isolation
+- **Client Supervisor Approval:** Operates via `CLIENT_PORTAL` channel requiring `OWN_OVERTIME_APPROVE` permission. Strictly isolated to the user's `client_company_id`.
+- **Operations Desk Approval:** Operates via `OPS_ADMIN` channel requiring `OVERTIME_MANAGE` permission across all worksites.
+- **Mandatory Rejection Reason:** Rejecting an overtime claim requires a non-empty explanation of at least 3 characters.
+
+---
+
+## 14. Attendance, Geofencing, Biometrics & Punch Policies (Days 19–25)
+
+### Rule 14.1: Server-Authoritative Clock & Cooldown
+- All punch-in and punch-out timestamps are determined exclusively by the server isolate (`new Date().toISOString()`). Device clocks are untrusted.
+- A 60-second cooldown per employee rejects duplicate punches with HTTP 429 (`PUNCH_COOLDOWN_ACTIVE`).
+
+### Rule 14.2: Pure Haversine Geofencing
+- Worker GPS coordinates are validated against worksite center and radius using the pure spherical Haversine formula.
+- Punches outside the allowed radius are rejected with HTTP 422 (`GEOFENCE_VIOLATION`) reporting distance vs permitted radius.
+
+### Rule 14.3: Dynamic QR Nonces & Single-Use Enforcement
+- Worksites dynamic QR nonces are cryptographically signed with HMAC SHA-256 and have a validity of 15 to 120 seconds.
+- Nonces are single-use; redemption marks the nonce consumed, and replay attempts fail with HTTP 422 (`QR_NONCE_ALREADY_USED`).
+
+### Rule 14.4: Hardware Biometric Integration & Ingestion
+- Hardware scanner API keys are hashed with salted SHA-256; raw keys are shown once and never persisted.
+- Biometric sync is idempotent; events are deduplicated using `(device_id, event_identifier)`.
+- Malformed or unparseable hardware records are queued in `biometric_sync_logs` for operational diagnostics.
+
+### Rule 14.5: Late / Absence Rules & Audited Corrections
+- Punch-in timestamps past the shift scheduled start plus grace period automatically flag `is_late = true` with calculated `late_minutes`.
+- Scheduled auto-absence marks deployed workers without attendance on a given shift day as `ABSENT`.
+- Manual attendance adjustments require a mandatory operational justification (minimum 5 characters) and write to the immutable central audit log (`ATTENDANCE_CORRECTED`).
+
+
 
 
 

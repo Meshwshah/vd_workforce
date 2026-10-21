@@ -31,4 +31,5 @@ export * from "./components/shifts";
 export * from "./components/deployments";
 export * from "./components/employees";
 export * from "./components/overtime";
+export * from "./components/attendance";
 

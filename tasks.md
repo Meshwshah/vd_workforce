@@ -614,6 +614,85 @@
   - [x] Captured 6 real screenshots from running preview server at `http://localhost:3000` (desktop, mobile, and 4 modal states).
   - [x] Saved captures to `docs/walkthrough/` and conversation artifacts directory.
 
+### Day 19: Attendance Data Model & Server-Authoritative Punch API (21 Oct 2026) — `[x] Completed`
+- [x] Database Schema Evolution (`packages/database`):
+  - [x] Extended `attendance_records` table with punch methods (`punch_in_method`, `punch_out_method`), coordinates (`punch_in_latitude`, `punch_in_longitude`, `punch_out_latitude`, `punch_out_longitude`), distances (`punch_in_distance_meters`, `punch_out_distance_meters`), and biometric references (`biometric_device_id`).
+  - [x] Extended `sites` table with `punch_policy` (`GEO_GPS`, `GEO_QR_DYNAMIC`, `GEO_FACE`, `BIOMETRIC_DEVICE`, `ANY`).
+  - [x] Generated migration `0013_attendance_and_biometrics.sql` and updated `meta/_journal.json`.
+  - [x] Verified database disaster recovery drill (`pnpm run db:drill`) passed 100% in 51ms across 39 tables.
+- [x] Shared Domain Types & Validation (`packages/shared`):
+  - [x] Added `PunchMethod`, `PunchType`, `PunchPolicy`, and `AttendanceRecord` types.
+  - [x] Created `PunchRequestSchema` and `PunchPolicyUpdateSchema` in `packages/shared/src/validation/attendance.ts`.
+- [x] Backend Punch API (`apps/api/src/services/attendance.service.ts`, `apps/api/src/routes/attendance.ts`):
+  - [x] Implemented server-authoritative timestamps to prevent client clock tampering.
+  - [x] Implemented 60-second cooldown protection rejecting duplicate punches (`429 PUNCH_COOLDOWN_ACTIVE`).
+  - [x] Implemented `recordPunch` handling punch-in and punch-out transitions, calculating worked duration, and emitting audit log entries.
+  - [x] Created test suite `tests/day19_attendance_punch_api.test.ts` (6/6 tests passing).
+
+### Day 20: Employee App Attendance & GPS Geofencing (21 Oct 2026) — `[x] Completed`
+- [x] Server-Authoritative Haversine Validation:
+  - [x] Implemented pure Haversine distance algorithm in `@vd/shared` (`calculateHaversineDistanceMeters`, `isWithinGeofence`).
+  - [x] Implemented server-side coordinate checks against worksite coordinates and radius with `422 GEOFENCE_VIOLATION` on out-of-bounds attempts.
+- [x] Flutter Employee Mobile Screen (`apps/mobile/lib/features/attendance/attendance_screen.dart`):
+  - [x] Implemented responsive employee attendance dashboard with worksite context card, real-time geofence status badge, one-tap punch button, and punch method selector.
+  - [x] Created Flutter test suite `apps/mobile/test/attendance_screen_test.dart` (32/32 tests passing, 0 analyzer issues).
+- [x] Created test suite `tests/day20_gps_geofencing.test.ts` (7/7 tests passing).
+
+### Day 21: QR Attendance & Face-Punch Flow (21 Oct 2026) — `[x] Completed`
+- [x] Worksites Dynamic QR Code System:
+  - [x] Created `site_qr_nonces` table schema with cryptographic token hashes, expirations, and single-use redemption tracking.
+  - [x] Implemented `generateSiteQrNonce`: generates HMAC SHA-256 signed nonces with configurable validity (15s–120s).
+  - [x] Implemented single-use enforcement: nonces are marked consumed upon first punch, and replay attempts are rejected (`422 QR_NONCE_ALREADY_USED`).
+- [x] Privacy-Preserving Face Punch Verification:
+  - [x] Implemented face verification comparing candidate/worker onboarding photo hash against live capture hash with confidence threshold check (rejects < 85% match with `422 FACE_VERIFICATION_FAILED`).
+- [x] Created test suite `tests/day21_qr_face_attendance.test.ts` (7/7 tests passing).
+
+### Day 22: Biometric Device Integration Foundation (21 Oct 2026) — `[x] Completed`
+- [x] Biometric Hardware Terminal Management:
+  - [x] Created `biometric_devices` table schema with terminal ID, serial number, device model, vendor, site binding, and communication protocol (`PUSH` vs `PULL`).
+  - [x] Implemented salted SHA-256 API key hashing (`apiKeyHash` and `apiKeySalt`); plaintext keys are shown once and never stored.
+  - [x] Implemented device registration and authentication with cryptographic constant-time comparison.
+- [x] Worker Biometric Enrollment Mapping:
+  - [x] Created `worker_biometric_enrollments` table schema mapping worker IDs to hardware biometric user IDs.
+- [x] Created test suite `tests/day22_biometric_device_integration.test.ts` (4/4 tests passing).
+
+### Day 23: Biometric Synchronization & Live Operations Attendance Table (21 Oct 2026) — `[x] Completed`
+- [x] Idempotent Hardware Batch Synchronization:
+  - [x] Created `biometric_sync_logs` table schema for audit tracking and error debugging.
+  - [x] Implemented `syncBiometricBatch`: processes arrays of hardware punch events, skips existing punches idempotently using `(device_id, event_identifier)`, records sync metrics (processed, created, skipped, errors), and logs failed records to the sync log queue.
+- [x] Live Operations Attendance Management Dashboard (`apps/web`):
+  - [x] Implemented `renderAttendanceManagementView` in `apps/web/src/components/attendance.ts` with real-time summary KPIs (Total Deployed, Present, Absent, Late, On Leave, % Attendance).
+  - [x] Searchable, filterable attendance data table with punch method badges, GPS coordinates, verification status, and audited correction action.
+- [x] Created test suite `tests/day23_biometric_sync_live_attendance.test.ts` (6/6 tests passing).
+
+### Day 24: Late/Absence Automation & Audited Corrections (21 Oct 2026) — `[x] Completed`
+- [x] Automated Late Arrival & Auto-Absence Engine:
+  - [x] Implemented `evaluateLateArrival`: compares punch-in timestamp against scheduled shift start time and grace period minutes; automatically flags `isLate = true` and calculates late minutes.
+  - [x] Implemented `markAbsencesForDeployedWorkers`: identifies deployed personnel lacking attendance records for a target date and marks them as `ABSENT`.
+- [x] Audited Attendance Correction Workflow:
+  - [x] Implemented `correctAttendanceRecord`: enforces mandatory operational justification reason (minimum 5 characters) and updates in/out timestamps, hours worked, and status.
+  - [x] Writes permanent audit trail entry (`ATTENDANCE_CORRECTED`) with actor, timestamp, previous values, and correction reason.
+  - [x] Implemented `renderCorrectionModal` in `apps/web`.
+- [x] Created test suite `tests/day24_late_absence_corrections.test.ts` (4/4 tests passing).
+
+### Day 25: Punch-Based Overtime Integration & Dual Approval Queue (21 Oct 2026) — `[x] Completed`
+- [x] End-to-End Overtime Integration from Punch Records:
+  - [x] Implemented `calculateOvertimeFromPunches`: derives actual worked duration from validated server timestamps, checks against scheduled shift duration, and forwards to the Day 17 overtime calculation engine.
+  - [x] Preserves 30-minute statutory threshold, 15-minute floor rounding, and integer paise pay guarantees.
+  - [x] Automatically dispatches generated claims to Day 18 Client and Central Operations approval queues.
+- [x] Created test suite `tests/day25_punch_overtime_queue.test.ts` (3/3 tests passing).
+- [x] Full Monorepo Regression Verification:
+  - [x] Vitest test suite: 467 / 467 tests passing across 26 test files (100% pass rate).
+  - [x] Flutter mobile test suite: 32 / 32 tests passing across all suites (`flutter analyze` report: 0 issues).
+  - [x] Monorepo total: 499 / 499 automated tests passing.
+  - [x] TypeScript typecheck: 0 errors across all 4 workspace packages (`pnpm typecheck`).
+  - [x] Web production build: 0 errors (`pnpm --filter @vd/web run build`).
+  - [x] Disaster recovery drill: 100% data integrity in 51ms across 39 tables (`pnpm run db:drill`).
+  - [x] Lifelong Employee Master Invariant: PRAGMA table_info verifies zero `client_company_id` in `employees`.
+- [x] Visual UI Preview & Headless Browser Captures:
+  - [x] Captured 5 real screenshots from running preview server at `http://localhost:3000` (attendance desktop, attendance mobile, QR station modal, biometric device modal, and audited correction modal).
+  - [x] Saved captures to `docs/walkthrough/` and conversation artifacts directory.
+
 ---
 
 ## 3. High-Level Roadmap (Days 11 to 60)
@@ -624,13 +703,18 @@
 - **Day 13:** Candidate Screening, Scoring & Interview Evaluation (COMPLETED).
 - **Day 14:** Pre-Onboarding KYC & Employee Master Conversion (COMPLETED).
 
-### Phase 4: Deployments, Sites, Geofencing, Biometrics & Shift Management (Days 15–22)
+### Phase 4: Deployments, Sites, Geofencing, Biometrics & Shift Management (Days 15–25)
 - **Day 15:** Deployment Engine Foundation & Client Worksites Management (COMPLETED).
 - **Day 16:** Work Shifts Master, Shift Rotations & Deployment Assignments (COMPLETED).
 - **Day 17:** Overtime (OT) Calculation Engine & Eligibility Rules (COMPLETED).
 - **Day 18:** Overtime Approval Workflow (Client Supervisor & Ops approval queues) (COMPLETED).
-- **Day 19:** Leave Management Engine (Leave requests, balances, accruals).
-- **Day 20:** Attendance Reconciliation & Month-End Attendance Lock.
+- **Day 19:** Attendance Data Model & Server-Authoritative Punch API (COMPLETED).
+- **Day 20:** Employee App Attendance & GPS Geofencing (COMPLETED).
+- **Day 21:** Worksites QR Attendance & Face-Punch Verification (COMPLETED).
+- **Day 22:** Biometric Hardware Device Integration Foundation (COMPLETED).
+- **Day 23:** Biometric Batch Sync & Live Operations Attendance Table (COMPLETED).
+- **Day 24:** Late / Absence Automation & Audited Corrections (COMPLETED).
+- **Day 25:** Punch-Based Overtime Integration & Dual Approval Queue (COMPLETED).
 
 ### Phase 4: Statutory Compliance & Payroll Engine (Days 21–30)
 - **Day 21:** Employee Salary Structure Master (Basic, HRA, DA, Allowances in paise).

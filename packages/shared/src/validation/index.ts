@@ -1124,6 +1124,7 @@ export const OnboardingApproveSchema = z.object({
 export type OnboardingApprove = z.infer<typeof OnboardingApproveSchema>;
 
 export * from "./overtime";
+export * from "./attendance";
 
 
 

@@ -93,6 +93,19 @@ import {
   handleBatchApproveOvertime,
   handleGetClientOvertime,
 } from "./routes/overtime";
+import {
+  handlePunchAttendance,
+  handleUpdateClientPunchPolicy,
+  handleGenerateSiteQrNonce,
+  handleRegisterBiometricDevice,
+  handleEnrollWorkerOnDevice,
+  handleIngestBiometricPunches,
+  handleListAttendance,
+  handleGetAttendanceSummary,
+  handleAutoMarkAbsences,
+  handleCorrectAttendance,
+  handleCalculateAttendanceOvertime,
+} from "./routes/attendance";
 
 export * from "./types";
 export * from "./config";
@@ -1134,6 +1147,100 @@ export default {
       ) {
         if (!db) throw new Error("Database service unavailable");
         return await handleListOvertime(request, env, db, requestId, allowedOrigins);
+      }
+
+      // Day 19–25: Attendance & Biometric Integration Routes
+      if (
+        (path === "/api/v1/attendance/punch" || path === "/api/attendance/punch") &&
+        method === "POST"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handlePunchAttendance(request, env, db, requestId, allowedOrigins);
+      }
+
+      const clientPunchPolicyMatch = path.match(
+        /^\/api(?:\/v1)?\/clients\/([^/]+)\/punch-policy$/,
+      );
+      if (clientPunchPolicyMatch && (method === "PATCH" || method === "PUT")) {
+        if (!db) throw new Error("Database service unavailable");
+        const clientCompanyId = clientPunchPolicyMatch[1]!;
+        return await handleUpdateClientPunchPolicy(request, env, db, requestId, clientCompanyId, allowedOrigins);
+      }
+
+      const siteQrNonceMatch = path.match(
+        /^\/api(?:\/v1)?\/sites\/([^/]+)\/qr-nonce$/,
+      );
+      if (siteQrNonceMatch && method === "POST") {
+        if (!db) throw new Error("Database service unavailable");
+        const siteId = siteQrNonceMatch[1]!;
+        return await handleGenerateSiteQrNonce(request, env, db, requestId, siteId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/biometric/devices" || path === "/api/biometric/devices") &&
+        method === "POST"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleRegisterBiometricDevice(request, env, db, requestId, allowedOrigins);
+      }
+
+      const deviceEnrollMatch = path.match(
+        /^\/api(?:\/v1)?\/biometric\/devices\/([^/]+)\/enroll$/,
+      );
+      if (deviceEnrollMatch && method === "POST") {
+        if (!db) throw new Error("Database service unavailable");
+        const deviceId = deviceEnrollMatch[1]!;
+        return await handleEnrollWorkerOnDevice(request, env, db, requestId, deviceId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/biometric/ingest" || path === "/api/biometric/ingest") &&
+        method === "POST"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleIngestBiometricPunches(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/attendance/summary" || path === "/api/attendance/summary") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleGetAttendanceSummary(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/attendance/auto-mark-absences" || path === "/api/attendance/auto-mark-absences") &&
+        method === "POST"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleAutoMarkAbsences(request, env, db, requestId, allowedOrigins);
+      }
+
+      const attendanceCorrectMatch = path.match(
+        /^\/api(?:\/v1)?\/attendance\/([^/]+)\/correct$/,
+      );
+      if (attendanceCorrectMatch && (method === "POST" || method === "PATCH")) {
+        if (!db) throw new Error("Database service unavailable");
+        const recordId = attendanceCorrectMatch[1]!;
+        return await handleCorrectAttendance(request, env, db, requestId, recordId, allowedOrigins);
+      }
+
+      const attendanceOvertimeMatch = path.match(
+        /^\/api(?:\/v1)?\/attendance\/([^/]+)\/calculate-overtime$/,
+      );
+      if (attendanceOvertimeMatch && method === "POST") {
+        if (!db) throw new Error("Database service unavailable");
+        const recordId = attendanceOvertimeMatch[1]!;
+        return await handleCalculateAttendanceOvertime(request, env, db, requestId, recordId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/attendance" || path === "/api/attendance") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleListAttendance(request, env, db, requestId, allowedOrigins);
       }
 
       // 8. API Root Info

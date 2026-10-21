@@ -27,6 +27,9 @@ export const clientCompanies = sqliteTable(
     billingUnit: text("billing_unit").notNull().default("MONTHLY"), // 'HOURLY', 'DAILY', 'MONTHLY'
     paymentTermsDays: integer("payment_terms_days").notNull().default(30), // Standard payment window (days)
 
+    // Attendance policy configuration (Day 19 Foundation)
+    punchPolicy: text("punch_policy").notNull().default("GPS"), // 'BIOMETRIC', 'FACE', 'GPS', 'QR'
+
     createdAt: text("created_at")
       .notNull()
       .default(sql`(CURRENT_TIMESTAMP)`),

@@ -8,7 +8,15 @@ import { documents } from "./documents";
 import { sites } from "./sites";
 import { shifts } from "./shifts";
 import { deployments } from "./deployments";
-import { attendanceRecords, attendancePunches } from "./attendance";
+import {
+  attendanceRecords,
+  attendancePunches,
+  biometricDevices,
+  biometricDeviceWorkers,
+  biometricSyncLogs,
+  siteQrNonces,
+  attendanceCorrectionsAudit,
+} from "./attendance";
 import { overtimeRequests } from "./overtime";
 import { leaveRequests } from "./leaves";
 import {
@@ -235,9 +243,17 @@ export const attendanceRecordsRelations = relations(
       fields: [attendanceRecords.deploymentId],
       references: [deployments.id],
     }),
+    clientCompany: one(clientCompanies, {
+      fields: [attendanceRecords.clientCompanyId],
+      references: [clientCompanies.id],
+    }),
     site: one(sites, {
       fields: [attendanceRecords.siteId],
       references: [sites.id],
+    }),
+    shift: one(shifts, {
+      fields: [attendanceRecords.shiftId],
+      references: [shifts.id],
     }),
     correctedByUser: one(users, {
       fields: [attendanceRecords.correctedByUserId],
@@ -259,9 +275,90 @@ export const attendancePunchesRelations = relations(
       fields: [attendancePunches.employeeId],
       references: [employees.id],
     }),
+    deployment: one(deployments, {
+      fields: [attendancePunches.deploymentId],
+      references: [deployments.id],
+    }),
+    clientCompany: one(clientCompanies, {
+      fields: [attendancePunches.clientCompanyId],
+      references: [clientCompanies.id],
+    }),
     site: one(sites, {
       fields: [attendancePunches.siteId],
       references: [sites.id],
+    }),
+  }),
+);
+
+export const biometricDevicesRelations = relations(
+  biometricDevices,
+  ({ one, many }) => ({
+    clientCompany: one(clientCompanies, {
+      fields: [biometricDevices.clientCompanyId],
+      references: [clientCompanies.id],
+    }),
+    site: one(sites, {
+      fields: [biometricDevices.siteId],
+      references: [sites.id],
+    }),
+    workers: many(biometricDeviceWorkers),
+    syncLogs: many(biometricSyncLogs),
+  }),
+);
+
+export const biometricDeviceWorkersRelations = relations(
+  biometricDeviceWorkers,
+  ({ one }) => ({
+    device: one(biometricDevices, {
+      fields: [biometricDeviceWorkers.deviceId],
+      references: [biometricDevices.id],
+    }),
+    employee: one(employees, {
+      fields: [biometricDeviceWorkers.employeeId],
+      references: [employees.id],
+    }),
+  }),
+);
+
+export const biometricSyncLogsRelations = relations(
+  biometricSyncLogs,
+  ({ one }) => ({
+    device: one(biometricDevices, {
+      fields: [biometricSyncLogs.deviceId],
+      references: [biometricDevices.id],
+    }),
+  }),
+);
+
+export const siteQrNoncesRelations = relations(siteQrNonces, ({ one }) => ({
+  site: one(sites, {
+    fields: [siteQrNonces.siteId],
+    references: [sites.id],
+  }),
+  usedByEmployee: one(employees, {
+    fields: [siteQrNonces.usedByEmployeeId],
+    references: [employees.id],
+  }),
+}));
+
+export const attendanceCorrectionsAuditRelations = relations(
+  attendanceCorrectionsAudit,
+  ({ one }) => ({
+    attendanceRecord: one(attendanceRecords, {
+      fields: [attendanceCorrectionsAudit.attendanceRecordId],
+      references: [attendanceRecords.id],
+    }),
+    employee: one(employees, {
+      fields: [attendanceCorrectionsAudit.employeeId],
+      references: [employees.id],
+    }),
+    clientCompany: one(clientCompanies, {
+      fields: [attendanceCorrectionsAudit.clientCompanyId],
+      references: [clientCompanies.id],
+    }),
+    correctedByUser: one(users, {
+      fields: [attendanceCorrectionsAudit.correctedByUserId],
+      references: [users.id],
     }),
   }),
 );

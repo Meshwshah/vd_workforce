@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Maintainer:** Lead Software Architect & Development Team  
 **Status:** Permanent Development Journal  
-**Current Sequence Date:** 21 October 2026 (Days 15 & 16 Complete)  
+**Current Sequence Date:** 21 October 2026 (Days 19–25 Complete)  
 
 ---
 
@@ -567,18 +567,94 @@ Across the first 8 days of the approved 60-day development plan, Foundation & Se
 
 ---
 
-## 3. Cumulative Metrics & System Health (As of Day 18)
+### Day 19: Attendance Data Model & Server-Authoritative Punch API
+- **Date:** 21 October 2026
+- **Scope:** Attendance data model evolution, server-authoritative timestamps, dual punch state machine, 60s cooldown, worksite punch policy configuration, and automated tests.
+- **Key Deliverables:**
+  - **Database Migration (`0013_attendance_and_biometrics.sql`):** Added punch method columns (`punch_in_method`, `punch_out_method`), latitude/longitude coordinates, distance meters, biometric device references, and site punch policies.
+  - **Server-Authoritative Clock:** Server overrides any client-supplied punch timestamps with `new Date().toISOString()`, preventing device clock tampering.
+  - **Duplicate Prevention:** 60-second cooldown per employee rejects double clicks with HTTP 429 (`PUNCH_COOLDOWN_ACTIVE`).
+  - **Backend API (`apps/api/src/routes/attendance.ts`):** Implemented `POST /api/attendance/punch` with complete validation and audit logging.
+  - **Automated Test Suite:** Created `tests/day19_attendance_punch_api.test.ts` (6 tests). All passed 100%.
+
+---
+
+### Day 20: Employee App Attendance & GPS Geofencing
+- **Date:** 21 October 2026
+- **Scope:** Pure Haversine distance algorithm in `@vd/shared`, server-authoritative coordinate verification, out-of-bounds rejection, Flutter attendance screen, and tests.
+- **Key Deliverables:**
+  - **Pure Haversine Algorithm (`packages/shared/src/geofence.ts`):** Calculates spherical distance in meters and compares against worksite radius (`isWithinGeofence`).
+  - **Geofence Enforcement:** Rejects punches outside geofence boundary with HTTP 422 (`GEOFENCE_VIOLATION`) reporting distance vs allowed radius.
+  - **Flutter Employee Attendance Screen (`apps/mobile/lib/features/attendance/attendance_screen.dart`):** Responsive dashboard showing worksite assignment, live geofence status badge, one-tap punch button, and punch method switcher.
+  - **Automated Test Suites:** Created `tests/day20_gps_geofencing.test.ts` (7 tests) and `apps/mobile/test/attendance_screen_test.dart` (32 tests total). All passed.
+
+---
+
+### Day 21: QR Attendance & Face-Punch Flow
+- **Date:** 21 October 2026
+- **Scope:** Dynamic worksite QR nonces with HMAC SHA-256 signing, single-use token redemption, onboarding photo face verification, and tests.
+- **Key Deliverables:**
+  - **Dynamic QR Code Nonce System (`site_qr_nonces`):** Operations generates short-lived signed nonces with configurable validity (15s–120s).
+  - **Single-Use Enforcement:** Marked consumed upon first punch redemption; replay attacks rejected with HTTP 422 (`QR_NONCE_ALREADY_USED`).
+  - **Face Punch Verification:** Compares worker capture against onboarding photo with biometric threshold scoring (rejects < 85% match with HTTP 422 `FACE_VERIFICATION_FAILED`).
+  - **Automated Test Suite:** Created `tests/day21_qr_face_attendance.test.ts` (7 tests). All passed 100%.
+
+---
+
+### Day 22: Biometric Device Integration Foundation
+- **Date:** 21 October 2026
+- **Scope:** Hardware scanner registration (`biometric_devices`), salted SHA-256 API key hashing, terminal authentication, and worker enrollment mappings.
+- **Key Deliverables:**
+  - **Terminal Registration:** Supports ZKTeco, Suprema, Matrix, and generic hardware terminals with unique terminal IDs and serials.
+  - **Cryptographic API Key Hashing:** Salted SHA-256 hash stored; plaintext key displayed once upon provisioning and never stored.
+  - **Worker Biometric Enrollment (`worker_biometric_enrollments`):** Maps internal employee IDs to hardware biometric user IDs.
+  - **Automated Test Suite:** Created `tests/day22_biometric_device_integration.test.ts` (4 tests). All passed 100%.
+
+---
+
+### Day 23: Biometric Synchronization & Live Operations Attendance Table
+- **Date:** 21 October 2026
+- **Scope:** Hardware punch event batch synchronization API, event deduplication, error queue logging, live Operations attendance management UI, and tests.
+- **Key Deliverables:**
+  - **Idempotent Batch Sync (`POST /api/attendance/biometrics/sync`):** Ingests batches of punch logs from hardware, skips duplicate events using `(device_id, event_identifier)`, records sync metrics, and queues unparseable events in `biometric_sync_logs`.
+  - **Live Attendance UI (`apps/web/src/components/attendance.ts`):** KPI overview cards (Total Deployed, Present, Absent, Late, On Leave, % Attendance), searchable/filterable register table with punch method badges and audit correction action.
+  - **Automated Test Suite:** Created `tests/day23_biometric_sync_live_attendance.test.ts` (6 tests). All passed 100%.
+
+---
+
+### Day 24: Late/Absence Automation & Audited Corrections
+- **Date:** 21 October 2026
+- **Scope:** Automated late arrival evaluation, scheduled auto-absence marking for deployed personnel, audited manual correction workflow, and tests.
+- **Key Deliverables:**
+  - **Late Arrival Logic:** Evaluates punch-in time against scheduled shift start plus grace period; flags late status and records late minutes.
+  - **Scheduled Auto-Absence Engine:** Discovers deployed workers lacking attendance records on a given date and generates `ABSENT` records.
+  - **Audited Correction Workflow:** Requires mandatory operational justification reason (minimum 5 chars) for adjustments to timestamps or status; logs `ATTENDANCE_CORRECTED` immutable audit event.
+  - **Automated Test Suite:** Created `tests/day24_late_absence_corrections.test.ts` (4 tests). All passed 100%.
+
+---
+
+### Day 25: Punch-Based Overtime Integration & Dual Approval Queue
+- **Date:** 21 October 2026
+- **Scope:** Deriving worked minutes from punch records, Day 17 overtime calculation engine integration, 30m threshold, 15m block rounding, integer paise pay, dispatch to Day 18 approval queues, and tests.
+- **Key Deliverables:**
+  - **End-to-End Overtime Integration:** Evaluates punch duration against shift scheduled hours, deducts breaks, computes overtime minutes with 30m threshold and 15m block rounding, and converts to integer paise pay.
+  - **Approval Queue Dispatch:** Generated records directly populate Day 18 Client Portal and Central Operations approval queues.
+  - **Automated Test Suite:** Created `tests/day25_punch_overtime_queue.test.ts` (3 tests). All passed 100%.
+
+---
+
+## 3. Cumulative Metrics & System Health (As of Day 25)
 
 | Metric | Current Count | Status |
 | :--- | :--- | :--- |
-| **Database Tables** | 34 Tables | Verified & Fully Relational |
-| **D1 SQL Migrations** | 13 Migrations (`0000` to `0012`) | Immutable & Applied Cleanly |
-| **Automated Backend Tests** | 430 Tests | 100% Passing (Vitest across 19 suites) |
-| **Automated Mobile Tests** | 29 Tests | 100% Passing (Flutter test) |
-| **Total Automated Tests** | 459 Tests | 100% Passing across all stacks |
-| **TypeScript Typecheck** | 0 Errors | Strict across all packages (`pnpm typecheck`) |
+| **Database Tables** | 39 Tables | Verified & Fully Relational |
+| **D1 SQL Migrations** | 14 Migrations (`0000` to `0013`) | Immutable & Applied Cleanly |
+| **Automated Backend Tests** | 467 Tests | 100% Passing (Vitest across 26 suites) |
+| **Automated Mobile Tests** | 32 Tests | 100% Passing (Flutter test across 6 suites) |
+| **Total Automated Tests** | 499 Tests | 100% Passing across all stacks |
+| **TypeScript Typecheck** | 0 Errors | Strict across all 4 packages (`pnpm typecheck`) |
 | **Flutter Analyzer** | 0 Issues | Strict analyze clean (`flutter analyze`) |
-| **Disaster Recovery Drill**| 100% Passing (31ms) | Schema & rows restored with SHA-256 match across 34 tables |
+| **Disaster Recovery Drill**| 100% Passing (51ms) | Schema & rows restored with SHA-256 match across 39 tables |
 | **Web Build Status** | Passing (0 Errors) | Compiles with 0 errors (`pnpm --filter @vd/web run build`) |
 | **Employee Master Invariant**| Verified | PRAGMA table_info confirms 0 `client_company_id` in `employees` |
 | **System Roles** | 14 Roles | Operations, Client, Institute, Field |
@@ -587,15 +663,18 @@ Across the first 8 days of the approved 60-day development plan, Foundation & Se
 
 ---
 
-## 4. Next Milestone: Day 19 Readiness
+## 4. Next Milestone: Day 26 Readiness
 
-Phase 4 (Deployments, Sites, Geofencing, Biometrics & Shift Management) has completed up through Day 18:
-- **Day 15 (Worksites Management, Geofencing & Deployment Engine Foundation):** 100% Complete & Tested.
-- **Day 16 (Work Shifts Master, Deployment Lifecycle & Employee Master Dossier):** 100% Complete & Tested.
-- **Day 17 (Overtime Calculation Engine & Eligibility Rules):** 100% Complete & Tested.
-- **Day 18 (Overtime Approval Workflow — Client Supervisor & Ops Queues):** 100% Complete & Tested.
-- **Next Day 19 Objective:** Leave Management Engine (Leave requests, balances, accruals, statutory leave rules under Indian Factories Act).
-- **Execution Boundary:** The execution boundary for this prompt stops strictly after Day 18 verification, documentation, and safe synchronization. Day 19 is NOT started.
+Phase 4 (Deployments, Sites, Geofencing, Biometrics, Attendance & Shift Management) has completed up through Day 25:
+- **Day 19 (Attendance Data Model & Punch API):** 100% Complete & Tested.
+- **Day 20 (Employee App Attendance & GPS Geofencing):** 100% Complete & Tested.
+- **Day 21 (Worksites Dynamic QR Attendance & Face-Punch Flow):** 100% Complete & Tested.
+- **Day 22 (Biometric Device Integration Foundation):** 100% Complete & Tested.
+- **Day 23 (Biometric Batch Synchronization & Live Operations Attendance Table):** 100% Complete & Tested.
+- **Day 24 (Late / Absence Rules & Audited Attendance Corrections):** 100% Complete & Tested.
+- **Day 25 (Punch-Based Overtime Calculation & Operations Approval Queue):** 100% Complete & Tested.
+- **Next Day 26 Objective:** Payroll Period Master & Calculation Pipeline (Phase 5).
+- **Execution Boundary:** The execution boundary for this prompt stops strictly after Day 25 verification, documentation, and safe synchronization. Day 26 is NOT started.
 
 
 

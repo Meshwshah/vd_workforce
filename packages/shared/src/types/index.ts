@@ -543,3 +543,121 @@ export interface OvertimeSummaryMetrics {
   totalEstimatedPayPaise: number;
 }
 
+// ==============================================================================
+// Day 19–25 Attendance & Biometric Integration Domain Types
+// ==============================================================================
+
+export interface AttendanceRecord {
+  id: string;
+  employeeId: string;
+  employeeCode?: string;
+  employeeName?: string;
+  employeeTrade?: string;
+  deploymentId: string | null;
+  clientCompanyId: string | null;
+  clientCompanyName?: string;
+  siteId: string | null;
+  siteName?: string;
+  shiftId: string | null;
+  shiftName?: string;
+  attendanceDate: string; // 'YYYY-MM-DD'
+  status: AttendanceStatus;
+  firstInTime: string | null; // ISO-8601 UTC
+  lastOutTime: string | null; // ISO-8601 UTC
+  totalWorkMinutes: number;
+  overtimeMinutes: number;
+  isLate: boolean;
+  lateMinutes: number;
+  isCorrected: boolean;
+  correctionReason: string | null;
+  correctedByUserId: string | null;
+  correctedByName?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AttendancePunchRecord {
+  id: string;
+  attendanceRecordId: string | null;
+  employeeId: string;
+  deploymentId: string | null;
+  clientCompanyId: string | null;
+  siteId: string | null;
+  punchType: PunchType;
+  punchMethod: PunchMethod;
+  punchTime: string; // Server-authoritative timestamp
+  latitude: number | null;
+  longitude: number | null;
+  deviceInfo: string | null;
+  idempotencyKey: string | null;
+  verified: boolean;
+  verificationDetails: string | null;
+  rawPayload: string | null;
+  createdAt: string;
+}
+
+export interface AttendanceListResult {
+  attendanceRecords: AttendanceRecord[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface AttendanceLiveSummaryMetrics {
+  totalDeployedToday: number;
+  presentCount: number;
+  absentCount: number;
+  lateCount: number;
+  onLeaveCount: number;
+  attendancePercentage: number;
+}
+
+export interface BiometricDeviceRecord {
+  id: string;
+  clientCompanyId: string;
+  clientCompanyName?: string;
+  siteId: string;
+  siteName?: string;
+  deviceName: string;
+  deviceSerial: string;
+  deviceModel: string;
+  ipAddress: string | null;
+  status: "ACTIVE" | "INACTIVE" | "OFFLINE";
+  lastHeartbeatAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BiometricSyncLogRecord {
+  id: string;
+  deviceId: string;
+  eventId: string;
+  syncStatus: "SUCCESS" | "FAILED" | "RETRYING" | "IGNORED_DUPLICATE";
+  retryCount: number;
+  errorMessage: string | null;
+  payloadHash: string;
+  syncedAt: string;
+}
+
+export interface SiteQrToken {
+  siteId: string;
+  nonce: string;
+  token: string;
+  expiresAt: string;
+}
+
+export interface AttendanceCorrectionRecord {
+  id: string;
+  attendanceRecordId: string;
+  employeeId: string;
+  clientCompanyId: string | null;
+  previousStatus: string;
+  newStatus: string;
+  previousWorkMinutes: number;
+  newWorkMinutes: number;
+  reason: string;
+  correctedByUserId: string;
+  createdAt: string;
+}
+

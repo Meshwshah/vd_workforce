@@ -14,6 +14,8 @@ import {
   ShiftRecord,
   DeploymentRecord,
   OvertimeRecord,
+  AttendanceRecord,
+  AttendanceLiveSummaryMetrics,
 } from "@vd/shared";
 import {
   WebAppContext,
@@ -68,6 +70,7 @@ import {
   renderShiftManagementView,
   renderDeploymentManagementView,
   renderOvertimeManagementView,
+  renderAttendanceManagementView,
 } from "../src/index";
 
 const PORT = parseInt(process.env.PORT || "3000", 10);
@@ -84,6 +87,7 @@ function renderPreviewBanner(currentPath: string): string {
     { label: "⏰ Shifts", path: "/ops/shifts" },
     { label: "📋 Deployments", path: "/ops/deployments" },
     { label: "⏱️ Overtime Hub", path: "/ops/overtime" },
+    { label: "📋 Attendance & Bio", path: "/ops/attendance" },
     { label: "🎯 Recruitment", path: "/ops/recruitment" },
     { label: "📇 Employees", path: "/ops/employees" },
     { label: "📁 Documents", path: "/ops/documents" },
@@ -1103,6 +1107,181 @@ function buildOpsOvertime(openModal?: string | null): string {
   );
 }
 
+const sampleAttendanceRecords: AttendanceRecord[] = [
+  {
+    id: "att-rec-001",
+    employeeId: "emp-101",
+    employeeName: "Anand Verma",
+    employeeCode: "VDWF-2026-0042",
+    employeeTrade: "CNC Machine Operator",
+    clientCompanyId: "client-001",
+    clientCompanyName: "Tata Precision Engineering",
+    siteId: "site-001",
+    siteName: "Tata Precision Plant 1 - Pune",
+    shiftId: "shift-001",
+    shiftName: "Day General (08:00 - 17:00)",
+    attendanceDate: "2026-10-21",
+    status: "PRESENT",
+    firstInTime: "2026-10-21T07:55:00.000Z",
+    lastOutTime: "2026-10-21T17:05:00.000Z",
+    totalWorkMinutes: 550,
+    overtimeMinutes: 70,
+    isLate: false,
+    lateMinutes: 0,
+    isCorrected: false,
+    createdAt: "2026-10-21T07:55:00.000Z",
+    updatedAt: "2026-10-21T17:05:00.000Z",
+  },
+  {
+    id: "att-rec-002",
+    employeeId: "emp-102",
+    employeeName: "Pooja Sharma",
+    employeeCode: "VDWF-2026-0043",
+    employeeTrade: "Quality Inspector",
+    clientCompanyId: "client-001",
+    clientCompanyName: "Tata Precision Engineering",
+    siteId: "site-001",
+    siteName: "Tata Precision Plant 1 - Pune",
+    shiftId: "shift-001",
+    shiftName: "Day General (08:00 - 17:00)",
+    attendanceDate: "2026-10-21",
+    status: "PRESENT",
+    firstInTime: "2026-10-21T08:28:00.000Z",
+    lastOutTime: "2026-10-21T17:00:00.000Z",
+    totalWorkMinutes: 512,
+    overtimeMinutes: 0,
+    isLate: true,
+    lateMinutes: 28,
+    isCorrected: false,
+    createdAt: "2026-10-21T08:28:00.000Z",
+    updatedAt: "2026-10-21T17:00:00.000Z",
+  },
+  {
+    id: "att-rec-003",
+    employeeId: "emp-103",
+    employeeName: "Ramesh Patel",
+    employeeCode: "VDWF-2026-0044",
+    employeeTrade: "Industrial Electrician",
+    clientCompanyId: "client-002",
+    clientCompanyName: "Mahindra Logistics Hub",
+    siteId: "site-002",
+    siteName: "Chakan Distribution Center",
+    shiftId: "shift-002",
+    shiftName: "Morning Shift (07:00 - 15:30)",
+    attendanceDate: "2026-10-21",
+    status: "ABSENT",
+    firstInTime: null,
+    lastOutTime: null,
+    totalWorkMinutes: 0,
+    overtimeMinutes: 0,
+    isLate: false,
+    lateMinutes: 0,
+    isCorrected: false,
+    createdAt: "2026-10-21T09:00:00.000Z",
+    updatedAt: "2026-10-21T09:00:00.000Z",
+  },
+  {
+    id: "att-rec-004",
+    employeeId: "emp-104",
+    employeeName: "Sunil Gaikwad",
+    employeeCode: "VDWF-2026-0045",
+    employeeTrade: "Heavy Crane Rigger",
+    clientCompanyId: "client-001",
+    clientCompanyName: "Tata Precision Engineering",
+    siteId: "site-001",
+    siteName: "Tata Precision Plant 1 - Pune",
+    shiftId: "shift-001",
+    shiftName: "Day General (08:00 - 17:00)",
+    attendanceDate: "2026-10-21",
+    status: "PRESENT",
+    firstInTime: "2026-10-21T08:00:00.000Z",
+    lastOutTime: "2026-10-21T17:00:00.000Z",
+    totalWorkMinutes: 540,
+    overtimeMinutes: 0,
+    isLate: false,
+    lateMinutes: 0,
+    isCorrected: true,
+    correctionReason: "Optical turnstile scanner cable fault; supervisor verified manual muster roll entry",
+    correctedByName: "ops@vdworkforce.com",
+    createdAt: "2026-10-21T08:00:00.000Z",
+    updatedAt: "2026-10-21T18:00:00.000Z",
+  },
+  {
+    id: "att-rec-005",
+    employeeId: "emp-105",
+    employeeName: "Dinesh Rawat",
+    employeeCode: "VDWF-2026-0046",
+    employeeTrade: "Structural Welder",
+    clientCompanyId: "client-002",
+    clientCompanyName: "Mahindra Logistics Hub",
+    siteId: "site-002",
+    siteName: "Chakan Distribution Center",
+    shiftId: "shift-002",
+    shiftName: "Morning Shift (07:00 - 15:30)",
+    attendanceDate: "2026-10-21",
+    status: "ON_LEAVE",
+    firstInTime: null,
+    lastOutTime: null,
+    totalWorkMinutes: 0,
+    overtimeMinutes: 0,
+    isLate: false,
+    lateMinutes: 0,
+    isCorrected: false,
+    createdAt: "2026-10-21T07:00:00.000Z",
+    updatedAt: "2026-10-21T07:00:00.000Z",
+  },
+];
+
+function buildOpsAttendance(openModal?: string | null): string {
+  let activeModal: "CORRECTION" | "QR_CODE" | "DEVICE_REGISTER" | null = null;
+  if (openModal === "correction") activeModal = "CORRECTION";
+  if (openModal === "qr" || openModal === "qr-nonce") activeModal = "QR_CODE";
+  if (openModal === "device" || openModal === "register-device") activeModal = "DEVICE_REGISTER";
+
+  let pageBody = renderAttendanceManagementView(mockOpsContext, {
+    attendanceRecords: sampleAttendanceRecords,
+    summaryMetrics: {
+      totalDeployedToday: 120,
+      presentCount: 104,
+      absentCount: 11,
+      lateCount: 8,
+      onLeaveCount: 5,
+      attendancePercentage: 87,
+    },
+    total: sampleAttendanceRecords.length,
+    page: 1,
+    limit: 10,
+    selectedRecord: sampleAttendanceRecords[3], // Sunil Gaikwad (corrected)
+    activeModal,
+    clientsList: sampleClients.map((c) => ({ id: c.id, name: c.companyName })),
+    sitesList: sampleSites.map((s) => ({ id: s.id, name: s.siteName, siteCode: s.siteCode })),
+  });
+
+  if (activeModal === "CORRECTION") {
+    pageBody = pageBody.replace(
+      'id="correction-modal" class="vd-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="correction-modal-title" style="display: none;"',
+      'id="correction-modal" class="vd-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="correction-modal-title" style="display: flex;"',
+    );
+  } else if (activeModal === "QR_CODE") {
+    pageBody = pageBody.replace(
+      'id="qr-modal" class="vd-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title" style="display: none;"',
+      'id="qr-modal" class="vd-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title" style="display: flex;"',
+    );
+  } else if (activeModal === "DEVICE_REGISTER") {
+    pageBody = pageBody.replace(
+      'id="device-modal" class="vd-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="device-modal-title" style="display: none;"',
+      'id="device-modal" class="vd-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="device-modal-title" style="display: flex;"',
+    );
+  }
+
+  return renderAppShell(
+    { ...mockOpsContext, activePath: "/ops/attendance" },
+    "Attendance & Biometric Operations",
+    ["Home", "Workforce Operations", "Attendance"],
+    pageBody,
+  );
+}
+
 function buildOpsRecruitment(): string {
   const mockCandidates: CandidateRecord[] = [
     {
@@ -1729,6 +1908,14 @@ const server = http.createServer((req: http.IncomingMessage, res: http.ServerRes
         "Overtime Management Hub",
         "/ops/overtime",
         buildOpsOvertime(url.searchParams.get("modal")),
+      );
+      break;
+
+    case "/ops/attendance":
+      pageHtml = wrapHtmlDocument(
+        "Attendance & Biometric Operations",
+        "/ops/attendance",
+        buildOpsAttendance(url.searchParams.get("modal")),
       );
       break;
 
