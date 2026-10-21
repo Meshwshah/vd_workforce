@@ -68,6 +68,9 @@ function renderPreviewBanner(currentPath: string): string {
   const links = [
     { label: "🖥️ Ops Overview", path: "/ops" },
     { label: "👥 Clients", path: "/ops/clients" },
+    { label: "📍 Worksites", path: "/ops/sites" },
+    { label: "⏰ Shifts", path: "/ops/shifts" },
+    { label: "📋 Deployments", path: "/ops/deployments" },
     { label: "🎯 Recruitment", path: "/ops/recruitment" },
     { label: "📇 Employees", path: "/ops/employees" },
     { label: "📁 Documents", path: "/ops/documents" },

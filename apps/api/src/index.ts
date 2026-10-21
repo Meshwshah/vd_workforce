@@ -54,6 +54,35 @@ import {
   handleConvertToEmployeeMaster,
   handleGetOnboardingOverview,
 } from "./routes/onboarding";
+import {
+  handleListSites,
+  handleCreateSite,
+  handleGetSite,
+  handleUpdateSite,
+  handleUpdateSiteStatus,
+  handleListClientSites,
+} from "./routes/sites";
+import {
+  handleListShifts,
+  handleCreateShift,
+  handleGetShift,
+  handleUpdateShift,
+  handleUpdateShiftStatus,
+  handleListClientShifts,
+} from "./routes/shifts";
+import {
+  handleListDeployments,
+  handleCreateDeployment,
+  handleGetDeployment,
+  handleUpdateDeployment,
+  handleEndDeployment,
+  handleTransferDeployment,
+  handleGetEmployeeDeploymentHistory,
+} from "./routes/deployments";
+import {
+  handleListEmployees,
+  handleGetEmployee,
+} from "./routes/employees";
 
 export * from "./types";
 export * from "./config";
@@ -72,6 +101,10 @@ export * from "./services/otp-provider.service";
 export * from "./services/reset-provider.service";
 export * from "./services/client.service";
 export * from "./services/candidate.service";
+export * from "./services/site.service";
+export * from "./services/shift.service";
+export * from "./services/deployment.service";
+export * from "./services/employee.service";
 export * from "./routes/health";
 export * from "./routes/auth";
 export * from "./routes/scopes";
@@ -79,6 +112,10 @@ export * from "./routes/documents";
 export * from "./routes/employee-auth";
 export * from "./routes/clients";
 export * from "./routes/candidates";
+export * from "./routes/sites";
+export * from "./routes/shifts";
+export * from "./routes/deployments";
+export * from "./routes/employees";
 
 export default {
   async fetch(request: Request, env: Env, _ctx: any): Promise<Response> {
@@ -724,6 +761,298 @@ export default {
           env,
           db,
           candidateId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      // Day 15: Client Worksites & Geofencing Routes
+      const clientSitesMatch = path.match(
+        /^\/api(?:\/v1)?\/clients\/([^/]+)\/sites$/,
+      );
+      if (clientSitesMatch && method === "GET") {
+        if (!db) throw new Error("Database service unavailable");
+        const clientId = clientSitesMatch[1]!;
+        return await handleListClientSites(
+          request,
+          env,
+          db,
+          clientId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      const clientShiftsMatch = path.match(
+        /^\/api(?:\/v1)?\/clients\/([^/]+)\/shifts$/,
+      );
+      if (clientShiftsMatch && method === "GET") {
+        if (!db) throw new Error("Database service unavailable");
+        const clientId = clientShiftsMatch[1]!;
+        return await handleListClientShifts(
+          request,
+          env,
+          db,
+          clientId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      if (
+        (path === "/api/v1/sites" || path === "/api/sites") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleListSites(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/sites" || path === "/api/sites") &&
+        method === "POST"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleCreateSite(request, env, db, requestId, allowedOrigins);
+      }
+
+      const siteStatusMatch = path.match(
+        /^\/api(?:\/v1)?\/sites\/([^/]+)\/status$/,
+      );
+      if (siteStatusMatch && method === "PATCH") {
+        if (!db) throw new Error("Database service unavailable");
+        const siteId = siteStatusMatch[1]!;
+        return await handleUpdateSiteStatus(
+          request,
+          env,
+          db,
+          siteId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      const siteDetailMatch = path.match(
+        /^\/api(?:\/v1)?\/sites\/([^/]+)$/,
+      );
+      if (siteDetailMatch && method === "GET") {
+        if (!db) throw new Error("Database service unavailable");
+        const siteId = siteDetailMatch[1]!;
+        return await handleGetSite(request, env, db, siteId, requestId, allowedOrigins);
+      }
+
+      if (siteDetailMatch && method === "PATCH") {
+        if (!db) throw new Error("Database service unavailable");
+        const siteId = siteDetailMatch[1]!;
+        return await handleUpdateSite(
+          request,
+          env,
+          db,
+          siteId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      // Day 16: Work Shifts Master Routes
+      if (
+        (path === "/api/v1/shifts" || path === "/api/shifts") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleListShifts(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/shifts" || path === "/api/shifts") &&
+        method === "POST"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleCreateShift(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      const shiftStatusMatch = path.match(
+        /^\/api(?:\/v1)?\/shifts\/([^/]+)\/status$/,
+      );
+      if (shiftStatusMatch && method === "PATCH") {
+        if (!db) throw new Error("Database service unavailable");
+        const shiftId = shiftStatusMatch[1]!;
+        return await handleUpdateShiftStatus(
+          request,
+          env,
+          db,
+          shiftId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      const shiftDetailMatch = path.match(
+        /^\/api(?:\/v1)?\/shifts\/([^/]+)$/,
+      );
+      if (shiftDetailMatch && method === "GET") {
+        if (!db) throw new Error("Database service unavailable");
+        const shiftId = shiftDetailMatch[1]!;
+        return await handleGetShift(
+          request,
+          env,
+          db,
+          shiftId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      if (shiftDetailMatch && method === "PATCH") {
+        if (!db) throw new Error("Database service unavailable");
+        const shiftId = shiftDetailMatch[1]!;
+        return await handleUpdateShift(
+          request,
+          env,
+          db,
+          shiftId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      // Day 15 & Day 16: Deployments Lifecycle Routes
+      if (
+        (path === "/api/v1/deployments" || path === "/api/deployments") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleListDeployments(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      if (
+        (path === "/api/v1/deployments" || path === "/api/deployments") &&
+        method === "POST"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleCreateDeployment(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      const deploymentEndMatch = path.match(
+        /^\/api(?:\/v1)?\/deployments\/([^/]+)\/end$/,
+      );
+      if (deploymentEndMatch && method === "POST") {
+        if (!db) throw new Error("Database service unavailable");
+        const deploymentId = deploymentEndMatch[1]!;
+        return await handleEndDeployment(
+          request,
+          env,
+          db,
+          deploymentId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      const deploymentTransferMatch = path.match(
+        /^\/api(?:\/v1)?\/deployments\/([^/]+)\/transfer$/,
+      );
+      if (deploymentTransferMatch && method === "POST") {
+        if (!db) throw new Error("Database service unavailable");
+        const deploymentId = deploymentTransferMatch[1]!;
+        return await handleTransferDeployment(
+          request,
+          env,
+          db,
+          deploymentId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      const deploymentDetailMatch = path.match(
+        /^\/api(?:\/v1)?\/deployments\/([^/]+)$/,
+      );
+      if (deploymentDetailMatch && method === "GET") {
+        if (!db) throw new Error("Database service unavailable");
+        const deploymentId = deploymentDetailMatch[1]!;
+        return await handleGetDeployment(
+          request,
+          env,
+          db,
+          deploymentId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      if (deploymentDetailMatch && method === "PATCH") {
+        if (!db) throw new Error("Database service unavailable");
+        const deploymentId = deploymentDetailMatch[1]!;
+        return await handleUpdateDeployment(
+          request,
+          env,
+          db,
+          deploymentId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      // Day 15 & Day 16: Employee Master & Deployment History Routes
+      const employeeDeploymentsMatch = path.match(
+        /^\/api(?:\/v1)?\/employees\/([^/]+)\/(?:deployments|history)$/,
+      );
+      if (employeeDeploymentsMatch && method === "GET") {
+        if (!db) throw new Error("Database service unavailable");
+        const employeeId = employeeDeploymentsMatch[1]!;
+        return await handleGetEmployeeDeploymentHistory(
+          request,
+          env,
+          db,
+          employeeId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      const employeeDetailMatch = path.match(
+        /^\/api(?:\/v1)?\/employees\/([^/]+)$/,
+      );
+      if (employeeDetailMatch && method === "GET") {
+        if (!db) throw new Error("Database service unavailable");
+        const employeeId = employeeDetailMatch[1]!;
+        return await handleGetEmployee(
+          request,
+          env,
+          db,
+          employeeId,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      if (
+        (path === "/api/v1/employees" || path === "/api/employees") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleListEmployees(
+          request,
+          env,
+          db,
           requestId,
           allowedOrigins,
         );
