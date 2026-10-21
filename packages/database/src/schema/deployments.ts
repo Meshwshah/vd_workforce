@@ -27,6 +27,7 @@ export const deployments = sqliteTable(
     billingCycle: text("billing_cycle").notNull().default("MONTHLY"), // 'MONTHLY', 'DAILY', 'HOURLY'
     trade: text("trade").notNull(), // Deployed role/trade title
     status: text("status").notNull().default("ACTIVE"), // 'ACTIVE', 'COMPLETED', 'TERMINATED', 'TRANSFERRED'
+    notes: text("notes"), // Assignment remarks, transfer/completion notes
     createdAt: text("created_at")
       .notNull()
       .default(sql`(CURRENT_TIMESTAMP)`),

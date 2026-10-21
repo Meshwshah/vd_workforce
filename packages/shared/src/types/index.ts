@@ -334,6 +334,150 @@ export interface OnboardingOverview {
   recentOnboarding: CandidateOnboardingRecord[];
 }
 
+// Day 15 Worksites & Deployment Foundation Types
+export interface SiteRecord {
+  id: string;
+  clientCompanyId: string;
+  clientCompanyName?: string;
+  siteName: string;
+  siteCode: string | null;
+  description: string | null;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  geofenceRadiusMeters: number;
+  punchPolicy: PunchPolicy;
+  status: SiteStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SiteListResult {
+  sites: SiteRecord[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+// Day 16 Shifts Master Types
+export interface ShiftRecord {
+  id: string;
+  clientCompanyId: string;
+  clientCompanyName?: string;
+  siteId: string | null;
+  siteName?: string | null;
+  shiftName: string;
+  shiftCode: string | null;
+  startTime: string; // 'HH:MM'
+  endTime: string; // 'HH:MM'
+  graceTimeMinutes: number;
+  breakDurationMinutes: number;
+  workingDurationMinutes: number;
+  isOvernight: boolean;
+  status: ShiftStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ShiftListResult {
+  shifts: ShiftRecord[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+// Day 15 & 16 Deployments Lifecycle Types
+export interface DeploymentRecord {
+  id: string;
+  employeeId: string;
+  employeeCode?: string;
+  employeeName?: string;
+  employeePhone?: string;
+  clientCompanyId: string;
+  clientCompanyName?: string;
+  siteId: string;
+  siteName?: string;
+  shiftId: string | null;
+  shiftName?: string | null;
+  startDate: string; // YYYY-MM-DD
+  endDate: string | null; // YYYY-MM-DD
+  billingRatePaise: number;
+  billingCycle: BillingUnit;
+  trade: string;
+  status: DeploymentStatus;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DeploymentListResult {
+  deployments: DeploymentRecord[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+// Day 15 & 16 Employee Master Search & History Types
+export interface EmployeeRecord {
+  id: string;
+  employeeCode: string;
+  candidateId: string | null;
+  fullName: string;
+  phone: string;
+  email: string | null;
+  dateOfBirth: string | null;
+  gender: string | null;
+  address: string | null;
+  qualification: string | null;
+  trade: string;
+  experienceYears: number;
+  aadhaarReference: string | null;
+  panReference: string | null;
+  bankAccountNumber: string | null;
+  bankIfscCode: string | null;
+  bankName: string | null;
+  uanReference: string | null;
+  esicReference: string | null;
+  employmentStatus: EmploymentStatus;
+  currentDeployment?: DeploymentRecord | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EmployeeListResult {
+  employees: EmployeeRecord[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface EmployeeDeploymentTimelineItem {
+  deploymentId: string;
+  clientCompanyId: string;
+  clientCompanyName: string;
+  siteId: string;
+  siteName: string;
+  shiftId: string | null;
+  shiftName: string | null;
+  trade: string;
+  startDate: string;
+  endDate: string | null;
+  status: DeploymentStatus;
+  billingRatePaise: number;
+  billingCycle: string;
+  notes: string | null;
+}
+
+export interface EmployeeHistoryResponse {
+  employee: EmployeeRecord;
+  deployments: EmployeeDeploymentTimelineItem[];
+}
+
+
 
 
 

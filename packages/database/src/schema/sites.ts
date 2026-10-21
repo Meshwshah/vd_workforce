@@ -17,6 +17,7 @@ export const sites = sqliteTable(
       .references(() => clientCompanies.id, { onDelete: "restrict" }),
     siteName: text("site_name").notNull(),
     siteCode: text("site_code"),
+    description: text("description"), // Operational description
     address: text("address"),
     latitude: real("latitude"),
     longitude: real("longitude"),

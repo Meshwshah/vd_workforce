@@ -64,6 +64,27 @@
       "when": 1792600000000,
       "tag": "0008_conscious_sentinel",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1792680000000,
+      "tag": "0009_sparkling_assessment_interviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1792700000000,
+      "tag": "0010_candidate_onboarding",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1792750000000,
+      "tag": "0011_worksite_deployment_expansion",
+      "breakpoints": true
     }
   ]
 }

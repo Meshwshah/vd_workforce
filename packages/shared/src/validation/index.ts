@@ -430,59 +430,292 @@ export const DocumentMetadataCreateSchema = z.object({
 // DAY 2 ENTITY SCHEMAS
 // ==============================================================================
 
-// Site schema
-export const SiteCreateSchema = z.object({
-  id: z.string().uuid().optional(),
-  clientCompanyId: z.string().uuid(),
-  siteName: z.string().min(2).max(255),
-  siteCode: z.string().max(50).optional(),
-  address: z.string().max(500).optional(),
-  latitude: z.number().min(-90).max(90).optional(),
-  longitude: z.number().min(-180).max(180).optional(),
-  geofenceRadiusMeters: z.number().int().positive().default(100),
-  punchPolicy: z.enum(["BIOMETRIC", "FACE", "GPS", "QR"]).default("GPS"),
-  status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
+// Helper: Calculate shift duration and overnight flag
+export function calculateShiftWorkingDurationMinutes(
+  startTime: string,
+  endTime: string,
+  breakDurationMinutes: number = 0,
+): { workingDurationMinutes: number; grossDurationMinutes: number; isOvernight: boolean } {
+  const [startH, startM] = startTime.split(":").map(Number);
+  const [endH, endM] = endTime.split(":").map(Number);
+  const startTotal = (startH ?? 0) * 60 + (startM ?? 0);
+  const endTotal = (endH ?? 0) * 60 + (endM ?? 0);
+
+  let grossDurationMinutes: number;
+  let isOvernight = false;
+
+  if (endTotal > startTotal) {
+    grossDurationMinutes = endTotal - startTotal;
+  } else if (endTotal < startTotal) {
+    grossDurationMinutes = 24 * 60 - startTotal + endTotal;
+    isOvernight = true;
+  } else {
+    grossDurationMinutes = 24 * 60;
+    isOvernight = true;
+  }
+
+  const workingDurationMinutes = Math.max(0, grossDurationMinutes - breakDurationMinutes);
+  return { workingDurationMinutes, grossDurationMinutes, isOvernight };
+}
+
+// Site schemas
+export const SiteCreateSchema = z
+  .object({
+    id: z.string().uuid().optional(),
+    clientCompanyId: z.string().uuid("Invalid client company ID"),
+    siteName: z.string().trim().min(2, "Site name must be at least 2 characters").max(255),
+    siteCode: z.string().trim().max(50).optional().nullable(),
+    description: z.string().trim().max(1000).optional().nullable(),
+    address: z.string().trim().max(500).optional().nullable(),
+    latitude: z.number().min(-90, "Latitude must be between -90 and 90").max(90, "Latitude must be between -90 and 90").optional().nullable(),
+    longitude: z.number().min(-180, "Longitude must be between -180 and 180").max(180, "Longitude must be between -180 and 180").optional().nullable(),
+    geofenceRadiusMeters: z
+      .number()
+      .int("Geofence radius must be an integer")
+      .min(10, "Geofence radius must be at least 10 meters")
+      .max(10000, "Geofence radius cannot exceed 10,000 meters")
+      .default(100),
+    punchPolicy: z.enum(["BIOMETRIC", "FACE", "GPS", "QR"]).default("GPS"),
+    status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
+  })
+  .superRefine((data, ctx) => {
+    const hasLat = data.latitude !== undefined && data.latitude !== null;
+    const hasLng = data.longitude !== undefined && data.longitude !== null;
+    if (hasLat !== hasLng) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Both latitude and longitude must be provided together",
+        path: hasLat ? ["longitude"] : ["latitude"],
+      });
+    }
+    if (hasLat && !Number.isFinite(data.latitude)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Latitude must be a finite number",
+        path: ["latitude"],
+      });
+    }
+    if (hasLng && !Number.isFinite(data.longitude)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Longitude must be a finite number",
+        path: ["longitude"],
+      });
+    }
+  });
+
+export const SiteUpdateSchema = z
+  .object({
+    siteName: z.string().trim().min(2, "Site name must be at least 2 characters").max(255).optional(),
+    siteCode: z.string().trim().max(50).optional().nullable(),
+    description: z.string().trim().max(1000).optional().nullable(),
+    address: z.string().trim().max(500).optional().nullable(),
+    latitude: z.number().min(-90, "Latitude must be between -90 and 90").max(90, "Latitude must be between -90 and 90").optional().nullable(),
+    longitude: z.number().min(-180, "Longitude must be between -180 and 180").max(180, "Longitude must be between -180 and 180").optional().nullable(),
+    geofenceRadiusMeters: z
+      .number()
+      .int("Geofence radius must be an integer")
+      .min(10, "Geofence radius must be at least 10 meters")
+      .max(10000, "Geofence radius cannot exceed 10,000 meters")
+      .optional(),
+    punchPolicy: z.enum(["BIOMETRIC", "FACE", "GPS", "QR"]).optional(),
+    status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
+  })
+  .superRefine((data, ctx) => {
+    const hasLat = data.latitude !== undefined && data.latitude !== null;
+    const hasLng = data.longitude !== undefined && data.longitude !== null;
+    if (hasLat !== hasLng) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Both latitude and longitude must be provided together",
+        path: hasLat ? ["longitude"] : ["latitude"],
+      });
+    }
+    if (hasLat && !Number.isFinite(data.latitude)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Latitude must be a finite number",
+        path: ["latitude"],
+      });
+    }
+    if (hasLng && !Number.isFinite(data.longitude)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Longitude must be a finite number",
+        path: ["longitude"],
+      });
+    }
+  });
+
+export const SiteStatusUpdateSchema = z.object({
+  status: z.enum(["ACTIVE", "INACTIVE"]),
 });
 
-// Shift schema
-export const ShiftCreateSchema = z.object({
-  id: z.string().uuid().optional(),
-  clientCompanyId: z.string().uuid(),
-  siteId: z.string().uuid().nullable().optional(),
-  shiftName: z.string().min(2).max(100),
-  shiftCode: z.string().max(20).optional(),
-  startTime: z
-    .string()
-    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Must be HH:MM format"),
-  endTime: z
-    .string()
-    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Must be HH:MM format"),
-  graceTimeMinutes: z.number().int().nonnegative().default(15),
-  breakDurationMinutes: z.number().int().nonnegative().default(60),
-  status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
+export const SiteQuerySchema = z.object({
+  page: z.coerce.number().int().positive().default(1),
+  limit: z.coerce.number().int().positive().max(100).default(20),
+  clientCompanyId: z.string().uuid().optional(),
+  status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
+  search: z.string().trim().optional(),
 });
 
-// Deployment schema
-export const DeploymentCreateSchema = z.object({
-  id: z.string().uuid().optional(),
-  employeeId: z.string().uuid(),
-  clientCompanyId: z.string().uuid(),
-  siteId: z.string().uuid(),
-  shiftId: z.string().uuid().nullable().optional(),
-  startDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
-  endDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD")
-    .nullable()
-    .optional(),
-  billingRatePaise: z.number().int().positive(),
-  billingCycle: z.enum(["MONTHLY", "DAILY", "HOURLY"]).default("MONTHLY"),
-  trade: z.string().min(2).max(100),
-  status: z
-    .enum(["ACTIVE", "COMPLETED", "TERMINATED", "TRANSFERRED"])
-    .default("ACTIVE"),
+// Shift schemas
+export const ShiftCreateSchema = z
+  .object({
+    id: z.string().uuid().optional(),
+    clientCompanyId: z.string().uuid("Invalid client company ID"),
+    siteId: z.string().uuid("Invalid site ID").nullable().optional(),
+    shiftName: z.string().trim().min(2, "Shift name must be at least 2 characters").max(100),
+    shiftCode: z.string().trim().max(20).optional().nullable(),
+    startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Must be HH:MM format"),
+    endTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Must be HH:MM format"),
+    graceTimeMinutes: z.number().int().min(0).max(120).default(15),
+    breakDurationMinutes: z.number().int().min(0).max(240).default(60),
+    status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
+  })
+  .superRefine((data, ctx) => {
+    const { workingDurationMinutes, grossDurationMinutes } = calculateShiftWorkingDurationMinutes(
+      data.startTime,
+      data.endTime,
+      data.breakDurationMinutes,
+    );
+    if (data.breakDurationMinutes >= grossDurationMinutes) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Break duration cannot equal or exceed total shift duration",
+        path: ["breakDurationMinutes"],
+      });
+    } else if (workingDurationMinutes < 30) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Net working duration must be at least 30 minutes",
+        path: ["endTime"],
+      });
+    }
+  });
+
+export const ShiftUpdateSchema = z
+  .object({
+    siteId: z.string().uuid("Invalid site ID").nullable().optional(),
+    shiftName: z.string().trim().min(2).max(100).optional(),
+    shiftCode: z.string().trim().max(20).optional().nullable(),
+    startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Must be HH:MM format").optional(),
+    endTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Must be HH:MM format").optional(),
+    graceTimeMinutes: z.number().int().min(0).max(120).optional(),
+    breakDurationMinutes: z.number().int().min(0).max(240).optional(),
+    status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.startTime && data.endTime) {
+      const { workingDurationMinutes, grossDurationMinutes } = calculateShiftWorkingDurationMinutes(
+        data.startTime,
+        data.endTime,
+        data.breakDurationMinutes ?? 0,
+      );
+      if ((data.breakDurationMinutes ?? 0) >= grossDurationMinutes) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Break duration cannot equal or exceed total shift duration",
+          path: ["breakDurationMinutes"],
+        });
+      } else if (workingDurationMinutes < 30) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Net working duration must be at least 30 minutes",
+          path: ["endTime"],
+        });
+      }
+    }
+  });
+
+export const ShiftStatusUpdateSchema = z.object({
+  status: z.enum(["ACTIVE", "INACTIVE"]),
+});
+
+export const ShiftQuerySchema = z.object({
+  page: z.coerce.number().int().positive().default(1),
+  limit: z.coerce.number().int().positive().max(100).default(20),
+  clientCompanyId: z.string().uuid().optional(),
+  siteId: z.string().uuid().optional(),
+  status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
+  search: z.string().trim().optional(),
+});
+
+// Deployment schemas
+export const DeploymentCreateSchema = z
+  .object({
+    id: z.string().uuid().optional(),
+    employeeId: z.string().uuid("Invalid employee ID"),
+    clientCompanyId: z.string().uuid("Invalid client company ID"),
+    siteId: z.string().uuid("Invalid site ID"),
+    shiftId: z.string().uuid("Invalid shift ID").nullable().optional(),
+    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
+    endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD").nullable().optional(),
+    billingRatePaise: z.number().int("Billing rate must be an integer in paise").positive("Billing rate must be positive"),
+    billingCycle: z.enum(["MONTHLY", "DAILY", "HOURLY"]).default("MONTHLY"),
+    trade: z.string().trim().min(2, "Trade must be at least 2 characters").max(100),
+    notes: z.string().trim().max(1000).optional().nullable(),
+    status: z.enum(["ACTIVE", "COMPLETED", "TERMINATED", "TRANSFERRED"]).default("ACTIVE"),
+  })
+  .superRefine((data, ctx) => {
+    if (data.endDate && data.endDate < data.startDate) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "End date cannot be earlier than start date",
+        path: ["endDate"],
+      });
+    }
+  });
+
+export const DeploymentUpdateSchema = z
+  .object({
+    shiftId: z.string().uuid("Invalid shift ID").nullable().optional(),
+    endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD").nullable().optional(),
+    billingRatePaise: z.number().int().positive().optional(),
+    billingCycle: z.enum(["MONTHLY", "DAILY", "HOURLY"]).optional(),
+    trade: z.string().trim().min(2).max(100).optional(),
+    notes: z.string().trim().max(1000).optional().nullable(),
+    status: z.enum(["ACTIVE", "COMPLETED", "TERMINATED", "TRANSFERRED"]).optional(),
+  });
+
+export const DeploymentEndSchema = z.object({
+  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format must be YYYY-MM-DD"),
+  reason: z.string().trim().max(500).optional().nullable(),
+  status: z.enum(["COMPLETED", "TERMINATED"]).default("COMPLETED"),
+});
+
+export const DeploymentTransferSchema = z.object({
+  targetClientCompanyId: z.string().uuid("Invalid client company ID").optional().nullable(),
+  targetSiteId: z.string().uuid("Invalid target site ID"),
+  targetShiftId: z.string().uuid("Invalid target shift ID").nullable().optional(),
+  effectiveDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Effective date must be YYYY-MM-DD"),
+  billingRatePaise: z.number().int().positive().optional(),
+  billingCycle: z.enum(["MONTHLY", "DAILY", "HOURLY"]).optional(),
+  trade: z.string().trim().min(2).max(100).optional(),
+  notes: z.string().trim().max(1000).optional().nullable(),
+});
+
+export const DeploymentQuerySchema = z.object({
+  page: z.coerce.number().int().positive().default(1),
+  limit: z.coerce.number().int().positive().max(100).default(20),
+  clientCompanyId: z.string().uuid().optional(),
+  siteId: z.string().uuid().optional(),
+  shiftId: z.string().uuid().optional(),
+  employeeId: z.string().uuid().optional(),
+  status: z.enum(["ACTIVE", "COMPLETED", "TERMINATED", "TRANSFERRED"]).optional(),
+  search: z.string().trim().optional(),
+  sortBy: z.enum(["startDate", "createdAt", "trade", "billingRatePaise"]).default("createdAt"),
+  sortOrder: z.enum(["asc", "desc"]).default("desc"),
+});
+
+export const EmployeeQuerySchema = z.object({
+  page: z.coerce.number().int().positive().default(1),
+  limit: z.coerce.number().int().positive().max(100).default(20),
+  status: z.enum(["ACTIVE", "PROBATION", "NOTICE_PERIOD", "SUSPENDED", "RESIGNED", "TERMINATED"]).optional(),
+  trade: z.string().trim().optional(),
+  search: z.string().trim().optional(),
+  sortBy: z.enum(["fullName", "employeeCode", "createdAt", "trade", "experienceYears"]).default("createdAt"),
+  sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });
 
 // Attendance Record schema
