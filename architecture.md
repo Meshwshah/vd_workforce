@@ -979,6 +979,70 @@ flowchart TD
 3. **No Duplicate Engines:** Attendance records created by supervisors feed into the identical Day 17 `OvertimeService` pipeline, ensuring identical 30-minute threshold and 15-minute chunk floor rules apply uniformly.
 4. **Mandatory Correction Auditing:** Modifying existing records requires a descriptive justification string ($\ge 5$ characters) written to `audit_logs` with actor attribution.
 
+---
+
+## 23. Statutory PF & ESIC Calculation Engine Architecture (Day 33)
+
+The Statutory PF and ESIC calculation engine executes authoritative, deterministic statutory computations under the Employees' Provident Funds and Miscellaneous Provisions Act, 1952 and the Employees' State Insurance Act, 1948. It seamlessly consumes pro-rated gross earnings and approved overtime pay from the Day 32 payroll engine and guarantees 100% integer paise precision with full calculation breakdown persistence.
+
+```mermaid
+flowchart TD
+    Day32["Day 32 Payroll Engine\n(proRatedBasicPaise, totalGrossEarningsPaise, otPayPaise, payableDays)"] --> Engine["StatutoryService.calculateEmployeeStatutory()"]
+    
+    subgraph PF["EPF Act 1952 Engine (calculatePf)"]
+        PFEligible{"PF Applicable?"}
+        PFWages["pfWagesPaise = min(proRatedBasicPaise, pfWageCeilingPaise)\n(Default ceiling: 1,500,000 paise / ₹15,000)"]
+        PFEmp["pfEmployeePaise = round(pfWagesPaise * 12%)"]
+        PFEmprTotal["pfEmployerPaise = round(pfWagesPaise * 12%)"]
+        PFEps["pfEpsPaise = min(125,000, round(epsWages * 25/300))\n(Statutory EPS ₹1,250 monthly cap)"]
+        PFEpf["pfEpfPaise = max(0, pfEmployerPaise - pfEpsPaise)"]
+        PFEdli["pfEdliPaise = round(epsWages * 0.50%)"]
+        PFAdmin["adminChargesPaise = round(pfWagesPaise * 0.50%)"]
+    end
+
+    subgraph ESIC["ESI Act 1948 Engine (calculateEsic)"]
+        ESICEligible{"ESIC Applicable?"}
+        ESIThreshold{"Gross without OT\n<= ₹21,000 ceiling?"}
+        ESICWages["esicWagesPaise = totalGrossEarningsPaise\n(Includes approved OT pay)"]
+        DailyWage{"Average Daily Wage\n<= ₹176 exemption limit?"}
+        ESICEmpZero["esicEmployeePaise = 0\n(Daily Wage Exemption)"]
+        ESICEmp["esicEmployeePaise = Rule 57 Round Up\nMath.ceil(rawPaise / 100) * 100"]
+        ESICEmpr["esicEmployerPaise = Rule 57 Round Up\nMath.ceil(rawPaise / 100) * 100"]
+    end
+
+    subgraph Persistence["Authoritative Persistence & Audit"]
+        NetSalary["netSalaryPaise = grossEarningsPaise - (pfEmp + esicEmp + pt)"]
+        D1Upsert["INSERT / UPDATE statutory_calculations\n(payroll_period_id, employee_id) UNIQUE"]
+        AuditLog["AuditService.log()\n(Statutory calculation tracked)"]
+    end
+
+    Engine --> PFEligible
+    PFEligible -->|Yes| PFWages --> PFEmp --> PFEmprTotal --> PFEps --> PFEpf --> PFEdli --> PFAdmin
+    PFEligible -->|No / Exempt| PFEmpZero["pfEmployee = 0, pfEmployer = 0"]
+
+    Engine --> ESICEligible
+    ESICEligible -->|Yes| ESIThreshold
+    ESIThreshold -->|Yes| ESICWages --> DailyWage
+    ESIThreshold -->|No: Exceeds ₹21k| ESICExempt["esicEmployee = 0, esicEmployer = 0\nReason: WAGE_CEILING_EXCEEDED"]
+    DailyWage -->|Yes: <= ₹176| ESICEmpZero --> ESICEmpr
+    DailyWage -->|No: > ₹176| ESICEmp --> ESICEmpr
+
+    PFAdmin --> NetSalary
+    PFEmpZero --> NetSalary
+    ESICEmpr --> NetSalary
+    ESICExempt --> NetSalary
+
+    NetSalary --> D1Upsert --> AuditLog
+```
+
+### 23.1 Statutory Invariants & Mathematical Rules
+1. **100% Integer Paise Math:** All earnings, thresholds, ceilings, contributions, and net payouts are calculated and persisted strictly as integer paise. Fractional paise from percentage multiplication are handled using explicit rounding policies before persisting.
+2. **Statutory EPS Ceiling Capping:** Pursuant to Paragraph 3(1) of the Employees' Pension Scheme, 1995, employer EPS contributions are strictly capped at ₹1,250 (125,000 paise) per month ($8 \frac{1}{3}\%$ of ₹15,000 wage ceiling). The remainder of the 12% employer share is credited to EPF.
+3. **ESIC Overtime Exclusion for Eligibility vs Wage Base:** Overtime pay is strictly excluded when evaluating the ₹21,000 gross wage threshold for statutory eligibility. For eligible employees, overtime pay is included in the wage base for the 0.75% employee and 3.25% employer contributions.
+4. **ESI Rule 57 Rounding:** Under statutory ESI Rule 57, contributions payable by employee and employer are rounded up to the next higher rupee (`Math.ceil(rawPaise / 100) * 100`). Standard round-half-up and exact nearest-paise rounding modes are configurable on a per-policy basis.
+5. **Daily Wage Exemption ($\le$ ₹176/day):** Employees whose average daily wage is $\le$ ₹176 (17,600 paise) are exempt from the 0.75% employee contribution. The employer remains obligated to remit the 3.25% employer contribution.
+6. **Compound Idempotency Guarantee:** A compound unique index `idx_statutory_calc_period_emp` on `(payroll_period_id, employee_id)` in SQLite/D1 prevents duplicate calculation records for the same payroll period and employee. Re-calculating updates the existing row in place and produces an audited revision.
+
 
 
 

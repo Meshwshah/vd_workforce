@@ -10,6 +10,7 @@ import { sql } from "drizzle-orm";
 import { employees } from "./employees";
 import { users } from "./users";
 import { documents } from "./documents";
+import { clientCompanies } from "./clients";
 
 export const salaryStructures = sqliteTable(
   "salary_structures",
@@ -174,6 +175,14 @@ export const payrollConfigurations = sqliteTable(
     esicEmployeePercent: real("esic_employee_percent").notNull().default(0.75),
     esicEmployerPercent: real("esic_employer_percent").notNull().default(3.25),
     esicWageCeilingPaise: integer("esic_wage_ceiling_paise").notNull().default(2100000), // ₹21,000
+    pfRestrictToCeiling: integer("pf_restrict_to_ceiling", { mode: "boolean" }).default(true),
+    pfEpsPercent: real("pf_eps_percent").notNull().default(8.33),
+    pfEdliPercent: real("pf_edli_percent").notNull().default(0.50),
+    pfAdminPercent: real("pf_admin_percent").notNull().default(0.50),
+    esicRoundingRule: text("esic_rounding_rule").notNull().default("ROUND_UP_RUPEE"), // 'ROUND_UP_RUPEE', 'NEAREST_PAISE'
+    esicDailyWageExemptionPaise: integer("esic_daily_wage_exemption_paise").notNull().default(17600), // ₹176.00 daily wage exemption limit
+    isLegallyApproved: integer("is_legally_approved", { mode: "boolean" }).default(false),
+    legalReferenceNotes: text("legal_reference_notes"),
     ptSlabsJson: text("pt_slabs_json").default("[]"),
     lwfSettingsJson: text("lwf_settings_json").default("{}"),
     isDefault: integer("is_default", { mode: "boolean" }).default(true),
@@ -192,6 +201,90 @@ export const payrollConfigurations = sqliteTable(
   ],
 );
 
+export const statutoryCalculations = sqliteTable(
+  "statutory_calculations",
+  {
+    id: text("id").primaryKey(), // UUID v4
+    payrollPeriodId: text("payroll_period_id")
+      .notNull()
+      .references(() => payrollPeriods.id, { onDelete: "restrict" }),
+    employeeId: text("employee_id")
+      .notNull()
+      .references(() => employees.id, { onDelete: "restrict" }),
+    payrollConfigId: text("payroll_config_id")
+      .notNull()
+      .references(() => payrollConfigurations.id, { onDelete: "restrict" }),
+    salaryStructureId: text("salary_structure_id")
+      .notNull()
+      .references(() => salaryStructures.id, { onDelete: "restrict" }),
+    clientCompanyId: text("client_company_id").references(
+      () => clientCompanies.id,
+      { onDelete: "set null" },
+    ),
+    periodMonth: integer("period_month").notNull(),
+    periodYear: integer("period_year").notNull(),
+    totalCalendarDays: integer("total_calendar_days").notNull(),
+    totalPayableDays: real("total_payable_days").notNull(),
+
+    // Wage inputs in integer paise
+    basicEarnedPaise: integer("basic_earned_paise").notNull(),
+    hraEarnedPaise: integer("hra_earned_paise").default(0),
+    conveyanceEarnedPaise: integer("conveyance_earned_paise").default(0),
+    specialAllowanceEarnedPaise: integer("special_allowance_earned_paise").default(0),
+    otPayPaise: integer("ot_pay_paise").default(0),
+    grossEarningsPaise: integer("gross_earnings_paise").notNull(),
+
+    // PF Breakdown in integer paise
+    pfEligible: integer("pf_eligible", { mode: "boolean" }).notNull().default(true),
+    pfIneligibilityReason: text("pf_ineligibility_reason"),
+    pfWagesPaise: integer("pf_wages_paise").notNull().default(0),
+    pfCappedAtCeiling: integer("pf_capped_at_ceiling", { mode: "boolean" }).notNull().default(false),
+    pfEmployeePercent: real("pf_employee_percent").notNull().default(12.0),
+    pfEmployeePaise: integer("pf_employee_paise").notNull().default(0),
+    pfEmployerPercent: real("pf_employer_percent").notNull().default(12.0),
+    pfEmployerPaise: integer("pf_employer_paise").notNull().default(0),
+    pfEmployerEpsPaise: integer("pf_employer_eps_paise").notNull().default(0),
+    pfEmployerEpfPaise: integer("pf_employer_epf_paise").notNull().default(0),
+    pfEmployerEdliPaise: integer("pf_employer_edli_paise").notNull().default(0),
+    pfAdminChargesPaise: integer("pf_admin_charges_paise").notNull().default(0),
+
+    // ESIC Breakdown in integer paise
+    esicEligible: integer("esic_eligible", { mode: "boolean" }).notNull().default(true),
+    esicIneligibilityReason: text("esic_ineligibility_reason"),
+    esicWagesPaise: integer("esic_wages_paise").notNull().default(0),
+    esicEmployeePercent: real("esic_employee_percent").notNull().default(0.75),
+    esicEmployeePaise: integer("esic_employee_paise").notNull().default(0),
+    esicEmployerPercent: real("esic_employer_percent").notNull().default(3.25),
+    esicEmployerPaise: integer("esic_employer_paise").notNull().default(0),
+
+    // Summary Totals in integer paise
+    totalEmployeeDeductionsPaise: integer("total_employee_deductions_paise").notNull().default(0),
+    totalEmployerContributionsPaise: integer("total_employer_contributions_paise").notNull().default(0),
+    netSalaryPaise: integer("net_salary_paise").notNull(),
+
+    status: text("status").notNull().default("CALCULATED"), // 'CALCULATED', 'FINALIZED', 'SUPERSEDED'
+    calculationDetailsJson: text("calculation_details_json"),
+    calculatedByUserId: text("calculated_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP)`),
+    updatedAt: text("updated_at")
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP)`),
+  },
+  (table) => [
+    uniqueIndex("idx_statutory_calc_period_emp").on(
+      table.payrollPeriodId,
+      table.employeeId,
+    ),
+    index("idx_statutory_calc_period").on(table.periodYear, table.periodMonth),
+    index("idx_statutory_calc_client").on(table.clientCompanyId),
+    index("idx_statutory_calc_emp").on(table.employeeId),
+  ],
+);
+
 export type SalaryStructure = typeof salaryStructures.$inferSelect;
 export type NewSalaryStructure = typeof salaryStructures.$inferInsert;
 export type PayrollPeriod = typeof payrollPeriods.$inferSelect;
@@ -202,3 +295,5 @@ export type Payslip = typeof payslips.$inferSelect;
 export type NewPayslip = typeof payslips.$inferInsert;
 export type PayrollConfiguration = typeof payrollConfigurations.$inferSelect;
 export type NewPayrollConfiguration = typeof payrollConfigurations.$inferInsert;
+export type StatutoryCalculation = typeof statutoryCalculations.$inferSelect;
+export type NewStatutoryCalculation = typeof statutoryCalculations.$inferInsert;

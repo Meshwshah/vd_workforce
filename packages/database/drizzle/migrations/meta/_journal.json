@@ -127,6 +127,13 @@
       "when": 1793050000000,
       "tag": "0017_attendance_supervisor_assignments",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1793100000000,
+      "tag": "0018_statutory_pf_esic_calculations",
+      "breakpoints": true
     }
   ]
 }

@@ -420,6 +420,25 @@
   5. Corrections to existing attendance records mandate an operational justification reason (minimum 5 characters) and write immutable audit records to `audit_logs`.
 - **Consequences:** Prevents client/supervisor device tampering with payable hours, guarantees centralized audit compliance, and preserves single-source overtime calculation logic.
 
+### ADR 038: Authoritative Statutory PF & ESIC Calculation Engine Architecture
+- **Date:** 21 October 2026 (Day 33)
+- **Status:** **Accepted & Enforced**
+- **Context:** Day 33 requires an authoritative backend calculation engine for statutory Provident Fund (PF) and Employees' State Insurance (ESIC), integrated with Day 32 payable-days gross wages and approved overtime pay.
+- **Decisions:**
+  1. **100% Integer Paise Architecture:** All contribution percentages, wage bases, and calculations are computed strictly in integer paise. Floating-point math is banned.
+  2. **EPF Act 1952 Statutory Math:**
+     - Employee PF contribution is 12.0% on basic wages capped at the ₹15,000 (1,500,000 paise) statutory ceiling.
+     - Employer PF contribution is 12.0% split into Pension Scheme (EPS) at $8 \frac{1}{3}\%$ capped at strictly ₹1,250 (125,000 paise), EPF balance ($12\% - \text{EPS}$), EDLI insurance (0.50%), and EPF Admin charges (0.50%).
+  3. **ESI Act 1948 Statutory Rules:**
+     - Overtime pay is strictly excluded when evaluating the ₹21,000 (2,100,000 paise) gross remuneration ceiling for eligibility.
+     - For eligible workers, overtime pay is included in the contribution wage base (0.75% employee, 3.25% employer).
+     - Statutory Rule 57 next-rupee rounding (`ROUND_UP_RUPEE`: `Math.ceil(rawPaise / 100) * 100`) is enforced by default.
+     - Daily wage exemption test ($\le$ ₹176/day) waives employee deductions (`0%`) while employer contributes 3.25%.
+  4. **Compound Idempotency & Tenant Scoping:**
+     - `statutory_calculations` has a compound unique index on `(payroll_period_id, employee_id)` to ensure zero duplicate records on repeated calculation runs.
+     - Client portal users can only query breakdown records for workers actively deployed to their client company.
+- **Consequences:** Strict legal compliance with EPFO and ESIC regulations, zero duplicate rows, complete mathematical audit traceability, and seamless integration with Day 32 earnings pipeline.
+
 ---
 
 ## 2. Critical Domain Invariants & Constants

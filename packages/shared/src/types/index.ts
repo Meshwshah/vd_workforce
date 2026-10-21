@@ -782,6 +782,14 @@ export interface PayrollConfigurationRecord {
   esicEmployeePercent: number;
   esicEmployerPercent: number;
   esicWageCeilingPaise: number;
+  pfRestrictToCeiling?: boolean;
+  pfEpsPercent?: number;
+  pfEdliPercent?: number;
+  pfAdminPercent?: number;
+  esicRoundingRule?: "ROUND_UP_RUPEE" | "ROUND_HALF_UP_RUPEE" | "NEAREST_PAISE";
+  esicDailyWageExemptionPaise?: number;
+  isLegallyApproved?: boolean;
+  legalReferenceNotes?: string | null;
   ptSlabsJson?: string | null;
   lwfSettingsJson?: string | null;
   isDefault?: boolean;
@@ -953,4 +961,120 @@ export interface SupervisorRosterResult {
   } | null;
   attendanceDate: string;
   workers: SupervisorRosterWorker[];
+}
+
+// ==============================================================================
+// DAY 33: STATUTORY PF / ESIC CALCULATION ENGINE DOMAIN TYPES
+// ==============================================================================
+
+export interface PfCalculationBreakdown {
+  eligible: boolean;
+  ineligibilityReason?: string | null;
+  baseSalaryPaise: number;
+  proRatedBasicPaise: number;
+  pfWageCeilingPaise: number;
+  pfWagesPaise: number;
+  cappedAtCeiling: boolean;
+  employeePercent: number;
+  employeePaise: number;
+  employerPercent: number;
+  employerPaise: number;
+  employerEpsPercent: number;
+  employerEpsPaise: number;
+  employerEpfPercent: number;
+  employerEpfPaise: number;
+  employerEdliPercent: number;
+  employerEdliPaise: number;
+  adminChargesPercent: number;
+  adminChargesPaise: number;
+  totalEmployerContributionPaise: number;
+}
+
+export interface EsicCalculationBreakdown {
+  eligible: boolean;
+  ineligibilityReason?: string | null;
+  grossRemunerationPaise: number;
+  grossWithoutOtPaise: number;
+  esicWageCeilingPaise: number;
+  esicWagesPaise: number;
+  employeePercent: number;
+  employeePaise: number;
+  employerPercent: number;
+  employerPaise: number;
+  isDailyWageExempt: boolean;
+  dailyWagePaise: number;
+  roundingRule: "ROUND_UP_RUPEE" | "ROUND_HALF_UP_RUPEE" | "NEAREST_PAISE";
+  totalContributionPaise: number;
+}
+
+export interface StatutoryCalculationRecord {
+  id: string;
+  payrollPeriodId: string;
+  employeeId: string;
+  employeeCode?: string;
+  fullName?: string;
+  trade?: string;
+  payrollConfigId: string;
+  salaryStructureId: string;
+  clientCompanyId?: string | null;
+  clientCompanyName?: string | null;
+  periodMonth: number;
+  periodYear: number;
+  totalCalendarDays: number;
+  totalPayableDays: number;
+  basicEarnedPaise: number;
+  hraEarnedPaise: number;
+  conveyanceEarnedPaise: number;
+  specialAllowanceEarnedPaise: number;
+  otPayPaise: number;
+  grossEarningsPaise: number;
+  pf: PfCalculationBreakdown;
+  esic: EsicCalculationBreakdown;
+  totalEmployeeDeductionsPaise: number;
+  totalEmployerContributionsPaise: number;
+  netSalaryPaise: number;
+  status: "CALCULATED" | "FINALIZED" | "SUPERSEDED";
+  calculationDetailsJson?: string | null;
+  calculatedByUserId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StatutoryPeriodSummary {
+  periodMonth: number;
+  periodYear: number;
+  totalEmployeesCalculated: number;
+  pf: {
+    totalEligibleEmployees: number;
+    totalExemptEmployees: number;
+    totalWagesPaise: number;
+    totalEmployeePaise: number;
+    totalEmployerPaise: number;
+    totalEmployerEpsPaise: number;
+    totalEmployerEpfPaise: number;
+    totalEmployerEdliPaise: number;
+    totalAdminChargesPaise: number;
+  };
+  esic: {
+    totalEligibleEmployees: number;
+    totalExemptEmployees: number;
+    totalWagesPaise: number;
+    totalEmployeePaise: number;
+    totalEmployerPaise: number;
+  };
+  totalEmployeeDeductionsPaise: number;
+  totalEmployerContributionsPaise: number;
+  totalGrossEarningsPaise: number;
+  totalNetSalaryPaise: number;
+}
+
+export interface StatutoryCalculateInput {
+  periodMonth: number;
+  periodYear: number;
+  employeeId?: string;
+  clientCompanyId?: string;
+  options?: {
+    forceRecalculate?: boolean;
+    roundingRule?: "ROUND_UP_RUPEE" | "ROUND_HALF_UP_RUPEE" | "NEAREST_PAISE";
+  };
 }

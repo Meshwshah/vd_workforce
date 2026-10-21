@@ -747,15 +747,41 @@ Across the first 8 days of the approved 60-day development plan, Foundation & Se
 
 ---
 
-## 3. Cumulative Metrics & System Health (As of Attendance Supervisor Milestone)
+### Day 33: Statutory PF & ESIC Calculation Engine
+- **Date:** 21 October 2026
+- **Scope:** Authoritative backend calculation engine for Provident Fund (PF) and Employees' State Insurance (ESIC) integrated with Day 32 payable-days gross earnings and approved overtime pay. Integer paise accuracy, EPS ₹1,250 statutory cap, ESIC ₹21,000 threshold test excluding overtime, ESI Rule 57 next-rupee rounding, daily wage exemption ($\le$ ₹176), idempotent batch calculations, multi-tenant breakdown and summary routes, and web breakdown dashboard.
+- **Key Deliverables:**
+  - **Database Migration (`0018_statutory_pf_esic_calculations.sql`):** Created `statutory_calculations` table with compound unique index `idx_statutory_calc_period_emp` on `(payroll_period_id, employee_id)` guaranteeing calculation idempotency and preventing duplicate records. Extended `payroll_configurations` with statutory parameters (`pf_restrict_to_ceiling`, `pf_eps_percent`, `pf_edli_percent`, `pf_admin_percent`, `esic_rounding_rule`, `esic_daily_wage_exemption_paise`, `is_legally_approved`, `legal_reference_notes`).
+  - **Shared Types & Validation (`@vd/shared`):** Defined domain types `PfCalculationBreakdown`, `EsicCalculationBreakdown`, `StatutoryCalculationRecord`, `StatutoryPeriodSummary`, and Zod validation schemas `StatutoryCalculateSchema` and `StatutoryQuerySchema`.
+  - **Authoritative Backend Statutory Engine (`StatutoryService`):**
+    - `calculatePf`: Computes 12.0% employee share, 12.0% employer total share, EPS (8.33% capped at ₹1,250 / 125,000 paise per month), EPF balance ($12\% - \text{EPS}$), EDLI insurance (0.50%), and EPF Admin charges (0.50%) on capped basic wages (₹15,000 / 1,500,000 paise).
+    - `calculateEsic`: Evaluates gross remuneration excluding overtime against the ₹21,000 (2,100,000 paise) statutory eligibility ceiling. If eligible, calculates 0.75% employee and 3.25% employer contributions on total gross earnings including overtime. Enforces ESI Rule 57 next-rupee rounding (`ROUND_UP_RUPEE`: `Math.ceil(rawPaise / 100) * 100`). Evaluates average daily wage against the ₹176 (17,600 paise) daily wage exemption limit, waiving employee contribution (`0%`) while retaining employer 3.25%.
+    - `calculateEmployeeStatutory`: End-to-end integration with Day 32 `PayrollEngineService`, pro-rating basic and gross wages, pulling approved overtime pay, and executing deterministic statutory calculations. Idempotently upserts into `statutory_calculations`.
+    - `calculatePeriodStatutory`: Batch execution across active period workers with optional client or employee filters.
+    - `listStatutoryCalculations`: Paginated list of calculation breakdowns with multi-tenant client company isolation.
+    - `getPeriodSummary`: Returns period aggregates for PF and ESIC employee and employer shares, total deductions, gross earnings, and net take-home pay.
+  - **API Routes (`apps/api/src/routes/statutory.ts` & `apps/api/src/index.ts`):**
+    - `POST /api/v1/ops/payroll/statutory/calculate` (RBAC: `PAYROLL_MANAGE`, `COMPLIANCE_MANAGE`)
+    - `GET /api/v1/ops/payroll/statutory/breakdown` (RBAC: `PAYROLL_READ`, `COMPLIANCE_READ`, `OWN_COMPLIANCE_READ`)
+    - `GET /api/v1/ops/payroll/statutory/summary` (RBAC: `PAYROLL_READ`, `COMPLIANCE_READ`, `OWN_COMPLIANCE_READ`)
+  - **Web UI Components (`apps/web/src/components/payroll.ts` & `preview.ts`):**
+    - `renderStatutoryBreakdownView`: Overview dashboard with statutory legal compliance notice (EPF Act 1952 & ESI Act 1948), 4 executive summary stat cards (PF Employee, Employer PF Split, ESIC Total, Total Net Disbursal), and authoritative employee calculation breakdown table with real-time currency formatting and status badges.
+    - Enhanced `renderPayrollConfigView` with editable statutory PF and ESIC controls.
+    - Interactive preview tab added under `/ops/payroll?tab=statutory`.
+  - **Automated Test Suite:** Created `tests/day33_statutory_pf_esic_engine.test.ts` (9 tests). 100% passing.
+  - **Visual Walkthrough & Headless Captures:** Captured desktop and mobile viewports for statutory breakdown view and configuration policy view.
+
+---
+
+## 3. Cumulative Metrics & System Health (As of Day 33 Milestone)
 
 | Metric | Current Count | Status |
 | :--- | :--- | :--- |
-| **Database Tables** | 42 Tables | Verified & Fully Relational |
-| **D1 SQL Migrations** | 18 Migrations (`0000` to `0017`) | Immutable & Applied Cleanly |
-| **Automated Backend Tests** | 547 Tests | 100% Passing (Vitest across 34 suites) |
+| **Database Tables** | 43 Tables | Verified & Fully Relational |
+| **D1 SQL Migrations** | 19 Migrations (`0000` to `0018`) | Immutable & Applied Cleanly |
+| **Automated Backend Tests** | 556 Tests | 100% Passing (Vitest across 35 suites) |
 | **Automated Mobile Tests** | 35 Tests | 100% Passing (Flutter test across 7 suites) |
-| **Total Automated Tests** | 582 Tests | 100% Passing across all stacks |
+| **Total Automated Tests** | 591 Tests | 100% Passing across all stacks |
 | **TypeScript Typecheck** | 0 Errors | Strict across all 4 packages (`pnpm typecheck`) |
 | **Flutter Analyzer** | 0 Issues | Strict analyze clean (`flutter analyze`) |
 | **Disaster Recovery Drill**| 100% Passing | Schema & rows restored with SHA-256 match |
@@ -767,19 +793,12 @@ Across the first 8 days of the approved 60-day development plan, Foundation & Se
 
 ---
 
-## 4. Next Milestone: Day 33 Readiness
+## 4. Next Milestone: Day 34 Readiness
 
-Days 26 through 32 and the priority Attendance Supervisor System milestone have reached 100% completion and verification:
-- **Day 26:** Client Portal Attendance View & Dashboard (COMPLETED).
-- **Day 27:** Client Portal Overtime Approval & Attendance E2E (COMPLETED).
-- **Day 28:** Leave Backend & Employee App Leave (COMPLETED).
-- **Day 29:** Operations Leave Queue & Attendance Integration (COMPLETED).
-- **Day 30:** Client Vacancy Requests & Operations Inbox Linked with Recruitment (COMPLETED).
-- **Day 31:** Editable Payroll Configuration & Salary Structure (COMPLETED).
-- **Day 32:** Payroll Payable-Days Engine & Gross Salary with Approved OT (COMPLETED).
-- **Post-Day 32 Priority Milestone:** Attendance Supervisor System with Central Calculation Authority (COMPLETED).
+Day 33 has reached 100% completion and verification:
+- **Day 33:** Statutory PF & ESIC Calculation Engine (COMPLETED).
 
-**Execution Boundary:** The batch stops strictly at the Attendance Supervisor System milestone. Day 33 (Statutory PF/ESIC Calculation Engine) is NOT started.
+**Execution Boundary:** The batch stops strictly at Day 33. Day 34 (Professional Tax and Labor Welfare Fund State Slabs) is NOT started.
 
 
 

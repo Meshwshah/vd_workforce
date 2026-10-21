@@ -25,7 +25,7 @@
 | **Phase 4** | Days 15–25 | Deployments, Sites, Geofencing, Biometrics & Shift Management | **100% Complete** (Days 15–25 Done) |
 | **Phase 5** | Days 26–32 | Client Portal Attendance/OT, Leaves, Vacancies, Payroll Config & Payable Days | **100% Complete** (Days 26–32 Done) |
 | **Priority Milestone** | Post-Day 32 | Attendance Supervisor System & Central Server Calculation Authority | **100% Complete** (Verified & Tested) |
-| **Phase 6** | Days 33–44 | Salary Structures, Statutory Compliance, EPF/ESIC & Payroll | Planned |
+| **Phase 6** | Days 33–44 | Salary Structures, Statutory Compliance, EPF/ESIC & Payroll | **In Progress** (Day 33 Completed) |
 | **Phase 7** | Days 45–54 | Client Portal, Attendance Verification, Invoicing & Billing | Planned |
 | **Phase 8** | Days 55–60 | E2E Integration, Load Testing, Disaster Recovery & Go-Live | Planned |
 
@@ -737,16 +737,24 @@
 - [x] 25 automated tests in `tests/attendance_supervisor_system.test.ts` passing 100%.
 
 ### Phase 6: Statutory Compliance & Payroll Engine (Days 33–44)
-- **Day 21:** Employee Salary Structure Master (Basic, HRA, DA, Allowances in paise).
-- **Day 22:** Statutory EPF Calculation Engine (Employee 12%, Employer contributions).
-- **Day 23:** Statutory ESIC Calculation Engine (Gross wage limits, employee 0.75%, employer 3.25%).
-- **Day 24:** Professional Tax (PT) & Labor Welfare Fund (LWF) State Slabs.
-- **Day 25:** Income Tax / TDS Deduction Rules.
-- **Day 26:** Payroll Period Master & Calculation Pipeline.
-- **Day 27:** Payroll Run Execution & Net Salary Computation (Integer paise guarantees).
-- **Day 28:** Payslip Generation (HTML to PDF via Cloudflare Browser Rendering / Workers).
-- **Day 29:** Statutory Compliance Filing Reports (ECR for PF, Monthly ESIC returns).
-- **Day 30:** Payroll Finalization & Locking Mechanism.
+- **Day 33:** Statutory PF & ESIC Calculation Engine (COMPLETED).
+  - [x] Forward database migration `0018_statutory_pf_esic_calculations.sql` registered in `_journal.json`.
+  - [x] Created `statutory_calculations` schema with compound unique index `idx_statutory_calc_period_emp` on `(payroll_period_id, employee_id)` guaranteeing calculation idempotency.
+  - [x] Extended `payroll_configurations` with statutory parameters (`pf_restrict_to_ceiling`, `pf_eps_percent`, `pf_edli_percent`, `pf_admin_percent`, `esic_rounding_rule`, `esic_daily_wage_exemption_paise`, `is_legally_approved`, `legal_reference_notes`).
+  - [x] Authoritative backend PF engine (`calculatePf`): 12% employee share, 12% employer total share, EPS (8.33% capped at ₹1,250 / 125,000 paise), EPF (3.67%), EDLI (0.50%), Admin charges (0.50%), and wage ceiling capping (₹15,000 / 1,500,000 paise).
+  - [x] Authoritative backend ESIC engine (`calculateEsic`): ₹21,000 (2,100,000 paise) gross threshold test excluding overtime, total gross wage base including overtime, ESI Rule 57 next-rupee rounding (`ROUND_UP_RUPEE`), and daily wage exemption limit ($\le$ ₹176/day).
+  - [x] Seamless integration with Day 32 payable-days engine and approved overtime pay.
+  - [x] Individual and batch calculation endpoints with RBAC protection (`POST /api/v1/ops/payroll/statutory/calculate`).
+  - [x] Multi-tenant client-isolated listing and summary endpoints (`GET /api/v1/ops/payroll/statutory/breakdown`, `GET /api/v1/ops/payroll/statutory/summary`).
+  - [x] Web UI component `renderStatutoryBreakdownView` and interactive preview tab at `/ops/payroll?tab=statutory`.
+  - [x] 9 automated tests in `tests/day33_statutory_pf_esic_engine.test.ts` passing 100%. Total suite: 556 tests passing.
+- **Day 34:** Professional Tax (PT) & Labor Welfare Fund (LWF) State Slabs. (STOPPED - Not started).
+- **Day 35:** Income Tax / TDS Deduction Rules.
+- **Day 36:** Payroll Period Master & Calculation Pipeline.
+- **Day 37:** Payroll Run Execution & Net Salary Computation (Integer paise guarantees).
+- **Day 38:** Payslip Generation (HTML to PDF via Cloudflare Browser Rendering / Workers).
+- **Day 39:** Statutory Compliance Filing Reports (ECR for PF, Monthly ESIC returns).
+- **Day 40:** Payroll Finalization & Locking Mechanism.
 
 ### Phase 5: Client Portal, Billing & Invoicing (Days 31–40)
 - **Day 31:** Client Portal Authentication & Scoped Dashboard.

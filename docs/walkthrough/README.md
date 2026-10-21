@@ -227,13 +227,46 @@ The local preview server is running as an active daemon task at **http://localho
 
 ---
 
-## 9. Network, Console & Automated Test Results
+## 9. Milestone G — Day 33: Statutory PF & ESIC Calculation Engine
+
+### Features Verified:
+1. **Operations Statutory PF & ESIC Engine (`/ops/payroll?tab=statutory`):**
+   - Authoritative backend calculation engine computing Provident Fund (PF) and Employees' State Insurance (ESIC) strictly in integer paise.
+   - **Employees' Provident Funds & Misc. Provisions Act 1952:**
+     - Pure integer paise calculation of 12.0% employee contribution on basic wages capped at the ₹15,000 (1,500,000 paise) statutory ceiling.
+     - Employer contribution split strictly into Pension Scheme (EPS) at 8.33% capped at ₹1,250 (125,000 paise), EPF balance (3.67%), EDLI insurance (0.50%), and EPF Admin charges (0.50%).
+   - **Employees' State Insurance Act 1948:**
+     - Statutory wage threshold of ₹21,000 (2,100,000 paise) evaluated strictly excluding overtime to determine coverage eligibility.
+     - Total gross earnings including approved overtime used as the contribution base for eligible employees.
+     - Statutory Rule 57 next-rupee rounding (`ROUND_UP_RUPEE`: `Math.ceil(rawPaise / 100) * 100`).
+     - Daily wage exemption test ($\le$ ₹176/day) waiving employee contribution (`0%`) while retaining 3.25% employer share.
+   - Multi-card summary overview displaying PF Employee & Employer totals, ESIC totals, and Net Disbursal.
+   - Interactive recalculation button with audit logging and database compound unique index `(payroll_period_id, employee_id)` preventing duplicate rows.
+2. **Operations Statutory Configuration Management (`/ops/payroll?tab=config`):**
+   - Editable statutory controls for PF wage ceiling, PF restrict to ceiling, EPS rate, EDLI rate, EPF admin rate.
+   - Editable ESIC controls for wage ceiling, daily wage exemption limit, and ESI Rule 57 rounding mode.
+   - Legal reference notes and statutory compliance indicators.
+
+### Visual Captures:
+
+#### Statutory PF & ESIC Engine Breakdown View (Desktop 1440×900)
+![Statutory PF & ESIC Engine Breakdown View Desktop](./day33-statutory-breakdown-desktop.png)
+
+#### Statutory PF & ESIC Engine Breakdown View (Mobile Viewport 375×812)
+![Statutory PF & ESIC Engine Breakdown View Mobile](./day33-statutory-breakdown-mobile.png)
+
+#### Operations Statutory Configuration Policy Settings (Desktop 1440×900)
+![Operations Statutory Configuration Policy Settings Desktop](./day33-statutory-config-desktop.png)
+
+---
+
+## 10. Network, Console & Automated Test Results
 
 - **Network Requests:** All assets (`/styles/theme.css`, Google Fonts, API endpoints) return `HTTP 200 OK`.
-- **404 / 500 Failures:** 0 failed requests across all tested pages and supervisor routes.
+- **404 / 500 Failures:** 0 failed requests across all tested pages, payroll tabs, and statutory routes.
 - **Console Errors:** 0 unhandled script exceptions in browser execution.
-- **Responsive Adaptability:** Tested down to 375px mobile viewport with zero horizontal overflow across supervisor assignment and roster views.
-- **Automated Vitest Tests:** 547 / 547 tests passing across all 34 test files (100% pass rate).
+- **Responsive Adaptability:** Tested down to 375px mobile viewport with zero horizontal overflow across statutory breakdown, configuration, supervisor assignment, and roster views.
+- **Automated Vitest Tests:** 556 / 556 tests passing across all 35 test files (100% pass rate).
 - **Automated Flutter Tests:** 35 / 35 tests passing across all mobile widget/unit tests (`flutter analyze` report: 0 issues).
 - **TypeScript Typecheck:** 0 errors across all monorepo workspaces (`packages/shared`, `packages/database`, `apps/api`, `apps/web`).
 

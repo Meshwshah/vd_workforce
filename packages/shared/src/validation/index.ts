@@ -1133,3 +1133,4 @@ export * from "./payroll";
 
 
 export * from "./supervisors";
+export * from "./statutory";

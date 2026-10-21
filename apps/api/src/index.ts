@@ -137,6 +137,11 @@ import {
   handleGetSupervisorRoster,
   handleSubmitSupervisorAttendance,
 } from "./routes/supervisors";
+import {
+  handleCalculateStatutory,
+  handleListStatutoryBreakdown,
+  handleGetStatutorySummary,
+} from "./routes/statutory";
 
 export * from "./types";
 export * from "./config";
@@ -162,6 +167,7 @@ export * from "./services/leave.service";
 export * from "./services/vacancy.service";
 export * from "./services/payroll.service";
 export * from "./services/payroll-engine.service";
+export * from "./services/statutory.service";
 export * from "./services/supervisor.service";
 export * from "./services/employee.service";
 export * from "./routes/health";
@@ -173,6 +179,7 @@ export * from "./routes/clients";
 export * from "./routes/candidates";
 export * from "./routes/sites";
 export * from "./routes/supervisors";
+export * from "./routes/statutory";
 export * from "./routes/shifts";
 export * from "./routes/deployments";
 export * from "./routes/employees";
@@ -1433,6 +1440,35 @@ export default {
         if (method === "POST" || method === "PUT") {
           return await handleAssignSalaryStructure(request, env, db, requestId, employeeId, allowedOrigins);
         }
+      }
+
+      // Day 33: Statutory PF & ESIC Calculation Engine Routes
+      if (
+        (path === "/api/v1/ops/payroll/statutory/calculate" ||
+          path === "/api/ops/payroll/statutory/calculate" ||
+          path === "/api/v1/ops/payroll/calculate-statutory") &&
+        method === "POST"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleCalculateStatutory(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/ops/payroll/statutory/breakdown" ||
+          path === "/api/ops/payroll/statutory/breakdown") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleListStatutoryBreakdown(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/ops/payroll/statutory/summary" ||
+          path === "/api/ops/payroll/statutory/summary") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleGetStatutorySummary(request, env, db, requestId, allowedOrigins);
       }
 
       // Attendance Supervisor System Milestone Routes

@@ -351,6 +351,33 @@ Before creating or transferring any deployment, the engine must verify:
 - Scheduled auto-absence marks deployed workers without attendance on a given shift day as `ABSENT`.
 - Manual attendance adjustments require a mandatory operational justification (minimum 5 characters) and write to the immutable central audit log (`ATTENDANCE_CORRECTED`).
 
+---
+
+## 15. Statutory PF & ESIC Calculation Engine Invariants (Day 33)
+
+### Rule 15.1: 100% Integer Paise Math & Precision Guarantees
+- All wage bases, gross pro-rations, statutory ceilings, deduction amounts, employer contributions, and net payouts must be represented and computed strictly in integer paise.
+- Floating-point representations for currency values are strictly prohibited in database schemas, domain models, calculation engines, and API contracts.
+
+### Rule 15.2: EPF Act 1952 Ceiling Capping & Statutory EPS Cap
+- Employee Provident Fund contribution is strictly 12.0% on basic wages (pro-rated to payable days).
+- When `pfRestrictToCeiling` is true, the PF wage base is capped at ₹15,000 (1,500,000 paise).
+- Employer EPS contribution is calculated at $8 \frac{1}{3}\%$ (one-twelfth, 25/300) capped at strictly ₹1,250 (125,000 paise) per month.
+- Employer EPF contribution is the balance of the 12.0% employer contribution (`employerPaise - employerEpsPaise`).
+- EDLI insurance (0.50%) and EPF Admin charges (0.50%) are calculated on the capped PF wage base.
+
+### Rule 15.3: ESI Act 1948 Remuneration Threshold & Overtime Treatment
+- Gross monthly remuneration strictly excludes overtime pay when determining coverage eligibility against the ₹21,000 (2,100,000 paise) statutory ceiling.
+- If eligible, the statutory contribution base includes total gross earnings (including approved overtime pay).
+
+### Rule 15.4: Statutory ESI Rule 57 Rounding & Exemption Thresholds
+- Contributions payable under the ESI Act 1948 follow ESI Rule 57: amounts are rounded up to the next higher rupee (`Math.ceil(rawPaise / 100) * 100`).
+- Employees earning an average daily wage $\le$ ₹176 (17,600 paise) are exempt from the 0.75% employee deduction (`employeePaise = 0`). The employer remains liable for the 3.25% contribution.
+
+### Rule 15.5: Idempotent Recalculation & Immutable Auditing
+- Statutory calculation runs for a payroll period must be strictly idempotent. The compound unique index on `(payroll_period_id, employee_id)` prevents duplicate records at the database level.
+- Re-calculating an employee or period updates the existing row and logs an audit trail event attributing the recalculation to the requesting operator.
+
 
 
 

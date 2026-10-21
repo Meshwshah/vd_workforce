@@ -328,6 +328,17 @@ const STATUS_VARIANTS = {
   - Worker Attendance Cards rendering Worker Name, Code, Trade, Status Pills (`PRESENT`, `HALF DAY`, `ABSENT`), Entry Source tagging (`SUPERVISOR`), IN/OUT datetime inputs, break interval deduction preview, and correction reason field (conditionally rendered for modifications).
   - Sticky bottom action bar with total worker count and "Submit to Central Server" button.
 
+### 4.14 Statutory PF & ESIC Calculation Engine UI Patterns (Day 33)
+- **Operations Statutory Breakdown & Compliance View (`renderStatutoryBreakdownView`):**
+  - Statutory Legal Baseline Callout Banner detailing EPF Act 1952 (EPS ₹1,250 monthly cap) and ESI Act 1948 (₹21,000 threshold excluding OT, Rule 57 next-rupee rounding, daily wage exemption $\le$ ₹176).
+  - 4 Executive Stat Cards: PF Employee (12% and base wages), Employer PF Split (total and EPS/EPF breakdown), ESIC Total (0.75% + 3.25% split), Total Net Disbursal (net take-home vs gross earnings).
+  - Authoritative Worker Breakdown Table displaying Worker Name & Code, Earned Gross & Approved OT, PF Wages & Employee 12%, Employer PF Split (EPS/EPF/EDLI/Admin), ESIC Status (Eligible, Wage Ceiling Exceeded, or Daily Wage Exempt), ESIC Employee & Employer shares, Net Take-Home Pay, and Status Badges.
+  - Recalculate Period button with idempotent execution and audit logging.
+- **Operations Statutory Configuration Management View (`renderPayrollConfigView`):**
+  - Dedicated EPF Act 1952 Section: Employee %, Employer %, Monthly Wage Ceiling, Pension Scheme (EPS) Share %, EDLI Insurance %, EPF Admin Charges %.
+  - Dedicated ESI Act 1948 Section: Employee %, Employer %, Monthly Wage Ceiling, Daily Wage Exemption Limit, Rounding Rule Selector (ESI Rule 57 next higher rupee, half-up to nearest rupee, exact nearest paise).
+  - Compliance indicators and legal reference notes.
+
 ---
 
 ## 5. Accessibility & Performance Standards

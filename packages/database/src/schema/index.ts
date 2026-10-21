@@ -20,6 +20,7 @@ import {
 import { overtimeRequests } from "./overtime";
 import { leaveRequests, employeeLeaveBalances } from "./leaves";
 import { attendanceSupervisorAssignments } from "./supervisors";
+import { statutoryCalculations } from "./payroll";
 import { vacancyRequests } from "./vacancies";
 import {
   salaryStructures,
@@ -485,6 +486,24 @@ export const payslipsRelations = relations(payslips, ({ one }) => ({
     references: [documents.id],
   }),
 }));
+
+export const statutoryCalculationsRelations = relations(
+  statutoryCalculations,
+  ({ one }) => ({
+    payrollPeriod: one(payrollPeriods, {
+      fields: [statutoryCalculations.payrollPeriodId],
+      references: [payrollPeriods.id],
+    }),
+    employee: one(employees, {
+      fields: [statutoryCalculations.employeeId],
+      references: [employees.id],
+    }),
+    clientCompany: one(clientCompanies, {
+      fields: [statutoryCalculations.clientCompanyId],
+      references: [clientCompanies.id],
+    }),
+  }),
+);
 
 export const complianceRecordsRelations = relations(
   complianceRecords,
