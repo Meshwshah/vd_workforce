@@ -419,6 +419,51 @@
   - [x] Flutter analyzer: 0 issues (`flutter analyze`).
   - [x] Database disaster recovery drill: 100% data integrity in 36ms across 34 tables (`pnpm run db:drill`).
 
+### Day 17: Overtime Calculation Engine & Eligibility Rules (21 Oct 2026) — `[x] Completed`
+- [x] Overtime Data Model & Forward-Only Migration (`packages/database`):
+  - [x] Evolved `overtimeRequests` table schema in `packages/database/src/schema/overtime.ts`: added `clientCompanyId`, `siteId`, `shiftId`, `otMinutes`, `hourlyRatePaise`, `rateMultiplier` (default 2.0), `estimatedPayPaise`, and `approvalChannel`.
+  - [x] Created unique index `idx_ot_attendance_record` on `attendance_record_id` for guaranteed idempotency.
+  - [x] Created forward-only migration `0012_overtime_engine_expansion.sql` and registered in journal `meta/_journal.json`.
+  - [x] Disaster recovery drill passed 100% data integrity in 31ms across 34 tables (`pnpm run db:drill`).
+- [x] Shared Domain Types & Mathematical Engine Validation (`@vd/shared`):
+  - [x] Defined `OvertimeRecord`, `OvertimeListResult`, `OvertimeCalculationBreakdown`, and `OvertimeSummaryMetrics` in `packages/shared/src/types/index.ts`.
+  - [x] Created Zod schemas in `packages/shared/src/validation/overtime.ts`: `OvertimeCalculateSchema`, `OvertimeQuerySchema`, `OvertimeApprovalSchema`, `OvertimeRejectionSchema`, `OvertimeBatchApprovalSchema`.
+- [x] Pure Calculation Engine & Idempotent Edge Service (`apps/api/src/services/overtime.service.ts`):
+  - [x] Implemented `calculateOvertime`: incorporates 30-minute statutory threshold (work under 30m over shift is 0 OT), 15-minute block rounding down (`Math.floor(excess / 15) * 15`), and statutory 2.0x multiplier.
+  - [x] Integer Paise Financial Guarantees: hourly wage derived from monthly rate (`Math.round(billingRate / (26 * 8))`) and total pay (`Math.round(hours * rate * multiplier)`); zero floating-point arithmetic.
+  - [x] Implemented `calculateAndRecordOvertime`: validates active employment status and active deployment, verifies shift/attendance records, and performs idempotent upsert on `attendance_record_id`.
+  - [x] Recorded immutable audit logs on calculation (`OVERTIME_CALCULATED`) and recalculation (`OVERTIME_RECALCULATED`).
+  - [x] Implemented route handlers (`apps/api/src/routes/overtime.ts`): `POST /api/v1/overtime/calculate`, `GET /api/v1/overtime`, `GET /api/v1/overtime/summary`, `GET /api/v1/overtime/:id`.
+- [x] Automated Test Suite & Acceptance Gate:
+  - [x] Created 21 automated tests in `tests/day17_overtime_calculation.test.ts`. All 21 passed 100%.
+
+### Day 18: Overtime Approval Workflow — Client Supervisor & Ops Queues (21 Oct 2026) — `[x] Completed`
+- [x] Dual-Channel Role-Based Approval Workflow (`apps/api/src/services/overtime.service.ts`, `apps/api/src/routes/overtime.ts`):
+  - [x] Implemented `approveOvertime`: supports Client Supervisor approval channel (`CLIENT_PORTAL`) with `OWN_OVERTIME_APPROVE` permission and Central Ops channel (`OPS_ADMIN`) with `OVERTIME_MANAGE` permission.
+  - [x] Client Perimeter IDOR Protection: strictly prevents client users from approving or inspecting records outside their registered `client_company_id`.
+  - [x] Implemented `rejectOvertime`: enforces mandatory rejection reason (minimum 3 characters) and prevents rejected records from entering payroll.
+  - [x] Implemented `batchApproveOvertime`: atomically transitions multiple verified overtime claims to `APPROVED` and generates individual audit log entries for each record.
+  - [x] Implemented client-scoped portal endpoint `GET /api/v1/client/overtime` for corporate supervisors.
+  - [x] Added `requireAnyPermission` RBAC helper in `apps/api/src/middleware/rbac.ts`.
+- [x] Web UI Overtime Hub & Workflow Modals (`apps/web`):
+  - [x] Implemented `renderOvertimeManagementView`: stat KPI cards (total, pending, approved hours, rupee pay in integer paise), search, client/status filters, responsive data table, and action buttons.
+  - [x] Implemented `renderCalculateOvertimeModal`: interactive form for manual overtime calculation with threshold and rate multiplier selection.
+  - [x] Implemented `renderOvertimeApprovalModal`: verification summary with confirmed OT hours.
+  - [x] Implemented `renderOvertimeRejectionModal`: requires explicit operational justification with validation.
+  - [x] Implemented `renderBatchOvertimeApprovalModal`: bulk approval across active worksites.
+  - [x] Updated web preview server (`apps/web/scripts/preview.ts`) with dedicated `/ops/overtime` route and client modal handlers.
+- [x] Automated Test Suite & Acceptance Gate:
+  - [x] Created 18 automated tests in `tests/day18_overtime_approval.test.ts`. All 18 passed 100%.
+- [x] Full Monorepo Regression Verification:
+  - [x] Vitest test suite: 430 / 430 tests passing across 19 suites (0 failures).
+  - [x] TypeScript typecheck: 0 errors across all workspace packages (`pnpm typecheck`).
+  - [x] Web production build: 0 errors (`pnpm --filter @vd/web run build`).
+  - [x] Disaster recovery drill: 100% data integrity in 31ms across 34 tables (`pnpm run db:drill`).
+  - [x] Lifelong Employee Master Invariant: PRAGMA table_info verifies zero `client_company_id` in `employees`.
+- [x] Visual UI Preview & Headless Browser Captures:
+  - [x] Captured 6 real screenshots from running preview server at `http://localhost:3000` (desktop, mobile, and 4 modal states).
+  - [x] Saved captures to `docs/walkthrough/` and conversation artifacts directory.
+
 ### Day 13: Candidate Screening, Trade-Specific Scoring and Interview Evaluation (21 Oct 2026) — `[x] Completed`
 - [x] Screening & Evaluation Data Model (Migration `0009_sparkling_assessment_interviews.sql`):
   - [x] Created `candidate_assessments` table with technical knowledge, practical skill, safety awareness, and reliability scores.
@@ -524,6 +569,51 @@
   - [x] Flutter analyzer: 0 issues (`flutter analyze`).
   - [x] Database disaster recovery drill: 100% data integrity in 36ms across 34 tables (`pnpm run db:drill`).
 
+### Day 17: Overtime Calculation Engine & Eligibility Rules (21 Oct 2026) — `[x] Completed`
+- [x] Overtime Data Model & Forward-Only Migration (`packages/database`):
+  - [x] Evolved `overtimeRequests` table schema in `packages/database/src/schema/overtime.ts`: added `clientCompanyId`, `siteId`, `shiftId`, `otMinutes`, `hourlyRatePaise`, `rateMultiplier` (default 2.0), `estimatedPayPaise`, and `approvalChannel`.
+  - [x] Created unique index `idx_ot_attendance_record` on `attendance_record_id` for guaranteed idempotency.
+  - [x] Created forward-only migration `0012_overtime_engine_expansion.sql` and registered in journal `meta/_journal.json`.
+  - [x] Disaster recovery drill passed 100% data integrity in 31ms across 34 tables (`pnpm run db:drill`).
+- [x] Shared Domain Types & Mathematical Engine Validation (`@vd/shared`):
+  - [x] Defined `OvertimeRecord`, `OvertimeListResult`, `OvertimeCalculationBreakdown`, and `OvertimeSummaryMetrics` in `packages/shared/src/types/index.ts`.
+  - [x] Created Zod schemas in `packages/shared/src/validation/overtime.ts`: `OvertimeCalculateSchema`, `OvertimeQuerySchema`, `OvertimeApprovalSchema`, `OvertimeRejectionSchema`, `OvertimeBatchApprovalSchema`.
+- [x] Pure Calculation Engine & Idempotent Edge Service (`apps/api/src/services/overtime.service.ts`):
+  - [x] Implemented `calculateOvertime`: incorporates 30-minute statutory threshold (work under 30m over shift is 0 OT), 15-minute block rounding down (`Math.floor(excess / 15) * 15`), and statutory 2.0x multiplier.
+  - [x] Integer Paise Financial Guarantees: hourly wage derived from monthly rate (`Math.round(billingRate / (26 * 8))`) and total pay (`Math.round(hours * rate * multiplier)`); zero floating-point arithmetic.
+  - [x] Implemented `calculateAndRecordOvertime`: validates active employment status and active deployment, verifies shift/attendance records, and performs idempotent upsert on `attendance_record_id`.
+  - [x] Recorded immutable audit logs on calculation (`OVERTIME_CALCULATED`) and recalculation (`OVERTIME_RECALCULATED`).
+  - [x] Implemented route handlers (`apps/api/src/routes/overtime.ts`): `POST /api/v1/overtime/calculate`, `GET /api/v1/overtime`, `GET /api/v1/overtime/summary`, `GET /api/v1/overtime/:id`.
+- [x] Automated Test Suite & Acceptance Gate:
+  - [x] Created 21 automated tests in `tests/day17_overtime_calculation.test.ts`. All 21 passed 100%.
+
+### Day 18: Overtime Approval Workflow — Client Supervisor & Ops Queues (21 Oct 2026) — `[x] Completed`
+- [x] Dual-Channel Role-Based Approval Workflow (`apps/api/src/services/overtime.service.ts`, `apps/api/src/routes/overtime.ts`):
+  - [x] Implemented `approveOvertime`: supports Client Supervisor approval channel (`CLIENT_PORTAL`) with `OWN_OVERTIME_APPROVE` permission and Central Ops channel (`OPS_ADMIN`) with `OVERTIME_MANAGE` permission.
+  - [x] Client Perimeter IDOR Protection: strictly prevents client users from approving or inspecting records outside their registered `client_company_id`.
+  - [x] Implemented `rejectOvertime`: enforces mandatory rejection reason (minimum 3 characters) and prevents rejected records from entering payroll.
+  - [x] Implemented `batchApproveOvertime`: atomically transitions multiple verified overtime claims to `APPROVED` and generates individual audit log entries for each record.
+  - [x] Implemented client-scoped portal endpoint `GET /api/v1/client/overtime` for corporate supervisors.
+  - [x] Added `requireAnyPermission` RBAC helper in `apps/api/src/middleware/rbac.ts`.
+- [x] Web UI Overtime Hub & Workflow Modals (`apps/web`):
+  - [x] Implemented `renderOvertimeManagementView`: stat KPI cards (total, pending, approved hours, rupee pay in integer paise), search, client/status filters, responsive data table, and action buttons.
+  - [x] Implemented `renderCalculateOvertimeModal`: interactive form for manual overtime calculation with threshold and rate multiplier selection.
+  - [x] Implemented `renderOvertimeApprovalModal`: verification summary with confirmed OT hours.
+  - [x] Implemented `renderOvertimeRejectionModal`: requires explicit operational justification with validation.
+  - [x] Implemented `renderBatchOvertimeApprovalModal`: bulk approval across active worksites.
+  - [x] Updated web preview server (`apps/web/scripts/preview.ts`) with dedicated `/ops/overtime` route and client modal handlers.
+- [x] Automated Test Suite & Acceptance Gate:
+  - [x] Created 18 automated tests in `tests/day18_overtime_approval.test.ts`. All 18 passed 100%.
+- [x] Full Monorepo Regression Verification:
+  - [x] Vitest test suite: 430 / 430 tests passing across 19 suites (0 failures).
+  - [x] TypeScript typecheck: 0 errors across all workspace packages (`pnpm typecheck`).
+  - [x] Web production build: 0 errors (`pnpm --filter @vd/web run build`).
+  - [x] Disaster recovery drill: 100% data integrity in 31ms across 34 tables (`pnpm run db:drill`).
+  - [x] Lifelong Employee Master Invariant: PRAGMA table_info verifies zero `client_company_id` in `employees`.
+- [x] Visual UI Preview & Headless Browser Captures:
+  - [x] Captured 6 real screenshots from running preview server at `http://localhost:3000` (desktop, mobile, and 4 modal states).
+  - [x] Saved captures to `docs/walkthrough/` and conversation artifacts directory.
+
 ---
 
 ## 3. High-Level Roadmap (Days 11 to 60)
@@ -535,11 +625,10 @@
 - **Day 14:** Pre-Onboarding KYC & Employee Master Conversion (COMPLETED).
 
 ### Phase 4: Deployments, Sites, Geofencing, Biometrics & Shift Management (Days 15–22)
-- **Day 15:** Deployment Engine Foundation & Client Worksites Management.
-- **Day 16:** Work Shifts Master, Shift Rotations & Deployment Assignments.
-- **Day 16:** Daily Attendance Consolidation & Status Computation (`PRESENT`, `ABSENT`, `HALF_DAY`).
-- **Day 17:** Overtime (OT) Calculation Engine & Eligibility Rules.
-- **Day 18:** Overtime Approval Workflow (Client Supervisor & Ops approval queues).
+- **Day 15:** Deployment Engine Foundation & Client Worksites Management (COMPLETED).
+- **Day 16:** Work Shifts Master, Shift Rotations & Deployment Assignments (COMPLETED).
+- **Day 17:** Overtime (OT) Calculation Engine & Eligibility Rules (COMPLETED).
+- **Day 18:** Overtime Approval Workflow (Client Supervisor & Ops approval queues) (COMPLETED).
 - **Day 19:** Leave Management Engine (Leave requests, balances, accruals).
 - **Day 20:** Attendance Reconciliation & Month-End Attendance Lock.
 

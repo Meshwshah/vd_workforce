@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Architecture:** Cloudflare-First / Cloudflare-Only Serverless Architecture  
 **Status:** Active Living Blueprint (Synchronized with Codebase)  
-**Last Updated:** 21 October 2026 (Day 15 & Day 16 Complete)  
+**Last Updated:** 21 October 2026 (Day 17 & Day 18 Complete)  
 
 ---
 
@@ -883,6 +883,55 @@ When a worker is transferred (`POST /api/v1/deployments/:id/transfer`):
 ### 20.2 Financial Integrity Guarantee
 - Every deployment records `billing_rate_paise` strictly as an integer in paise (e.g. ₹50,000/mo = `5000000`).
 - No floating-point rounding errors can ever occur in billing or payroll computations.
+
+---
+
+## 21. Overtime Calculation Engine & Approval Workflow (Day 17 & Day 18)
+
+The overtime subsystem establishes an automated, auditable pipeline from daily biometric attendance punches to payroll calculation and client billing.
+
+```mermaid
+flowchart TD
+    Attendance["Attendance Punch Pair\n(Actual Working Minutes)"] --> CalcEngine["Overtime Calculation Engine\nOvertimeService.calculateOvertime()"]
+    ShiftRules["Shift Scheduled Minutes\n(Net Working Duration)"] --> CalcEngine
+    
+    subgraph EngineRules["Statutory Calculation Rules"]
+        Diff["Excess = Actual - Scheduled"] --> Threshold{"Excess >= 30m?"}
+        Threshold -- No --> ZeroOT["OT Minutes = 0"]
+        Threshold -- Yes --> Rounding["15m Block Rounding Down\nfloor(Excess / 15) * 15"]
+        Rounding --> RateCalc["Derived Hourly Rate (Paise)\nround(MonthlyRate / (26 * 8))"]
+        RateCalc --> Multiplier["Statutory 2.0x Multiplier\n(Factories Act 1948)"]
+        Multiplier --> PayCalc["Estimated Pay (Paise)\nround((OT Mins / 60) * HourlyRate * Multiplier)"]
+    end
+    
+    CalcEngine --> EngineRules
+    PayCalc --> Record["Record Overtime Claim\n(overtime_requests: PENDING)"]
+    Record --> UniqueKey["Idempotency Protection\n(Unique index: attendance_record_id)"]
+    
+    subgraph Approvals["Dual-Channel Approval Queues"]
+        ClientQueue["Client Supervisor Portal\nPermission: OWN_OVERTIME_APPROVE\nChannel: CLIENT_PORTAL\nEnforces client_company_id boundary"]
+        OpsQueue["Central Operations Desk\nPermission: OVERTIME_MANAGE\nChannel: OPS_ADMIN\nPlatform-wide verification"]
+    end
+    
+    Record --> Approvals
+    Approvals --> Approved["APPROVED State\n(Locks OT for Payroll & Client Invoice)"]
+    Approvals --> Rejected["REJECTED State\n(Requires mandatory operational reason)"]
+```
+
+### 21.1 Mathematical Formulas & Financial Integrity
+1. **Statutory Threshold & Rounding:**
+   $$\text{Excess Minutes} = \text{Actual Work Minutes} - \text{Scheduled Work Minutes}$$
+   $$\text{Eligible OT Minutes} = \begin{cases} 0 & \text{if Excess Minutes} < 30 \\ \lfloor \frac{\text{Excess Minutes}}{15} \rfloor \times 15 & \text{if Excess Minutes} \ge 30 \end{cases}$$
+2. **Derived Hourly Rate:**
+   $$\text{Hourly Rate (Paise)} = \text{round}\left( \frac{\text{Monthly Billing Rate (Paise)}}{26 \times 8} \right)$$
+3. **Overtime Pay Computation:**
+   $$\text{Estimated Pay (Paise)} = \text{round}\left( \frac{\text{Eligible OT Minutes}}{60} \times \text{Hourly Rate (Paise)} \times \text{Multiplier} \right)$$
+   All monetary amounts are strictly persisted and computed in integer paise, eliminating rounding discrepancies.
+
+### 21.2 Idempotency & Tenant Isolation Guarantees
+- **Atomic Idempotency:** The `attendance_record_id` column in `overtime_requests` has a unique constraint. Recalculating overtime for the same attendance entry performs an in-place update and generates an `OVERTIME_RECALCULATED` audit log.
+- **Tenant IDOR Protection:** Client portal users can strictly only view and approve overtime claims within their assigned `client_company_id`. Attempts to approve records belonging to other tenants fail with HTTP 403 Forbidden.
+
 
 
 

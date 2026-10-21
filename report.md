@@ -516,32 +516,86 @@ Across the first 8 days of the approved 60-day development plan, Foundation & Se
 
 ---
 
-## 3. Cumulative Metrics & System Health (As of Day 16)
+### Day 17: Overtime Calculation Engine & Eligibility Rules
+- **Date:** 21 October 2026
+- **Scope:** Overtime data model expansion, pure calculation engine (actual vs scheduled hours, 30-minute statutory threshold, 15-minute block rounding down, overnight shift crossing, break deductions), integer paise monetary guarantees, eligibility validation (active employment/deployment), duplicate prevention/idempotency on `attendance_record_id`, overtime endpoints, and UI calculation modal.
+- **Key Deliverables:**
+  - **Overtime Data Model & Migration (`0012_overtime_engine_expansion.sql`):**
+    - Evolved `overtimeRequests` table in `packages/database/src/schema/overtime.ts`: added `clientCompanyId`, `siteId`, `shiftId`, `otMinutes`, `hourlyRatePaise`, `rateMultiplier` (default 2.0), `estimatedPayPaise`, and `approvalChannel`.
+    - Added unique index `idx_ot_attendance_record` on `attendanceRecordId` for atomic idempotency.
+    - Updated Drizzle relations in `packages/database/src/schema/index.ts`.
+    - Registered migration `0012` in `packages/database/drizzle/migrations/meta/_journal.json`.
+    - Database DR drill verified 100% data integrity in 31ms across 34 tables.
+  - **Shared Types & Validation (`@vd/shared`):**
+    - Added `OvertimeRecord`, `OvertimeListResult`, `OvertimeCalculationBreakdown`, and `OvertimeSummaryMetrics` in `packages/shared/src/types/index.ts`.
+    - Created Zod validation schemas in `packages/shared/src/validation/overtime.ts`: `OvertimeCalculateSchema`, `OvertimeQuerySchema`, `OvertimeApprovalSchema`, `OvertimeRejectionSchema`, `OvertimeBatchApprovalSchema`.
+  - **Pure Calculation Engine & Edge Service (`apps/api/src/services/overtime.service.ts`):**
+    - `calculateOvertime`: Pure deterministic function adhering to Indian Factories Act 1948 rules:
+      - 30-minute threshold: excess duration under 30 minutes yields 0 OT minutes.
+      - 15-minute block rounding: excess rounded down (`Math.floor(excess / 15) * 15`).
+      - 2.0x standard statutory multiplier.
+      - Derived hourly rate for monthly deployments: `Math.round(billingRatePaise / (26 * 8))`.
+      - Integer paise pay guarantee: `Math.round((otMinutes / 60) * hourlyRatePaise * rateMultiplier)`.
+    - `calculateAndRecordOvertime`: Validates active worker & deployment, links client/site/shift, prevents duplicates via idempotent upsert, and logs `OVERTIME_CALCULATED` / `OVERTIME_RECALCULATED`.
+    - Endpoints: `POST /api/v1/overtime/calculate`, `GET /api/v1/overtime`, `GET /api/v1/overtime/summary`, `GET /api/v1/overtime/:id`.
+  - **Web UI & Calculation Modal (`apps/web`):**
+    - `renderCalculateOvertimeModal`: Modal with worker selector, OT date, actual minutes, scheduled minutes, multiplier, and notes.
+  - **Automated Test Suite:** Created `tests/day17_overtime_calculation.test.ts` (21 tests covering threshold edge cases, 15m block rounding, 2.0x multiplier, monthly rate derivation, overnight shifts, break deductions, idempotency, and audit trails). All 21 passed 100%.
+
+---
+
+### Day 18: Overtime Approval Workflow — Client Supervisor & Ops Queues
+- **Date:** 21 October 2026
+- **Scope:** Dual-channel role-based overtime approval queues (Client Supervisor `OWN_OVERTIME_APPROVE` via Client Portal, Ops Admin `OVERTIME_MANAGE` via Central Ops Desk), tenant isolation IDOR defense, rejection with mandatory operational explanation, batch approval endpoint with granular audit logs, and interactive web approval/rejection modals.
+- **Key Deliverables:**
+  - **Dual-Channel Approval APIs (`apps/api/src/services/overtime.service.ts`, `apps/api/src/routes/overtime.ts`):
+    - `POST /api/v1/overtime/:id/approve`: Supports `CLIENT_PORTAL` and `OPS_ADMIN` approval channels, validates user permissions, enforces client perimeter isolation, and logs `OVERTIME_APPROVED`.
+    - `POST /api/v1/overtime/:id/reject`: Enforces mandatory rejection reason (min 3 chars), transitions status to `REJECTED`, and logs `OVERTIME_REJECTED`.
+    - `POST /api/v1/overtime/batch-approve`: Atomically updates multiple verified pending records and emits individual audit events.
+    - `GET /api/v1/client/overtime`: Client-scoped portal endpoint for corporate plant supervisors.
+    - Added `requireAnyPermission` RBAC helper in `apps/api/src/middleware/rbac.ts`.
+  - **Web UI Overtime Management Hub (`apps/web/src/components/overtime.ts`):**
+    - `renderOvertimeManagementView`: Complete management view with 4 KPI cards (Total Claims, Pending, Approved Hours, Rupee Billing in paise), search & filter toolbar, claim data table with status badges and action buttons.
+    - `renderOvertimeApprovalModal`: Modal with worker claim details, confirmed hours, and optional notes.
+    - `renderOvertimeRejectionModal`: Modal with disqualification warning and mandatory justification text area.
+    - `renderBatchOvertimeApprovalModal`: Modal for bulk supervisor sign-off across active worksites.
+    - Updated preview server (`apps/web/scripts/preview.ts`) with `/ops/overtime` route and client modal handlers.
+  - **Visual UI Preview & Headless Browser Captures:**
+    - Captured 6 real screenshots from running preview server at `http://localhost:3000` (desktop, mobile, calculate modal, approve modal, reject modal, batch modal).
+    - Saved captures to `docs/walkthrough/` and conversation artifacts directory.
+  - **Automated Test Suite:** Created `tests/day18_overtime_approval.test.ts` (18 tests covering client supervisor approval, ops approval, IDOR isolation rejection, mandatory rejection reasons, batch approvals, and UI components). All 18 passed 100%.
+
+---
+
+## 3. Cumulative Metrics & System Health (As of Day 18)
 
 | Metric | Current Count | Status |
 | :--- | :--- | :--- |
 | **Database Tables** | 34 Tables | Verified & Fully Relational |
-| **D1 SQL Migrations** | 12 Migrations (`0000` to `0011`) | Immutable & Applied Cleanly |
-| **Automated Backend Tests** | 391 Tests | 100% Passing (Vitest) |
+| **D1 SQL Migrations** | 13 Migrations (`0000` to `0012`) | Immutable & Applied Cleanly |
+| **Automated Backend Tests** | 430 Tests | 100% Passing (Vitest across 19 suites) |
 | **Automated Mobile Tests** | 29 Tests | 100% Passing (Flutter test) |
-| **Total Automated Tests** | 420 Tests | 100% Passing across all stacks |
-| **TypeScript Typecheck** | 0 Errors | Strict across all packages |
-| **Flutter Analyzer** | 0 Issues | Strict analyze clean |
-| **Disaster Recovery Drill**| 100% Passing (36ms) | Schema & rows restored with SHA-256 match across 34 tables |
-| **Web Build Status** | Passing (0 Errors) | Compiles with 0 errors |
+| **Total Automated Tests** | 459 Tests | 100% Passing across all stacks |
+| **TypeScript Typecheck** | 0 Errors | Strict across all packages (`pnpm typecheck`) |
+| **Flutter Analyzer** | 0 Issues | Strict analyze clean (`flutter analyze`) |
+| **Disaster Recovery Drill**| 100% Passing (31ms) | Schema & rows restored with SHA-256 match across 34 tables |
+| **Web Build Status** | Passing (0 Errors) | Compiles with 0 errors (`pnpm --filter @vd/web run build`) |
+| **Employee Master Invariant**| Verified | PRAGMA table_info confirms 0 `client_company_id` in `employees` |
 | **System Roles** | 14 Roles | Operations, Client, Institute, Field |
 | **Granular Permissions** | 53 Permissions | Strongly Typed String Literals |
 | **Living Documents** | 7 Root Documents | Fully Synchronized |
 
 ---
 
-## 4. Next Milestone: Day 17 Readiness
+## 4. Next Milestone: Day 19 Readiness
 
-Phase 4 (Deployments, Sites, Geofencing, Biometrics & Shift Management) is actively progressing:
+Phase 4 (Deployments, Sites, Geofencing, Biometrics & Shift Management) has completed up through Day 18:
 - **Day 15 (Worksites Management, Geofencing & Deployment Engine Foundation):** 100% Complete & Tested.
 - **Day 16 (Work Shifts Master, Deployment Lifecycle & Employee Master Dossier):** 100% Complete & Tested.
-- **Next Day 17 Objective:** Overtime (OT) Calculation Engine & Eligibility Rules (Phase 4).
-- **Execution Boundary:** The execution boundary for this prompt stops strictly after Day 16 verification, documentation, and safe synchronization. Day 17 is NOT started.
+- **Day 17 (Overtime Calculation Engine & Eligibility Rules):** 100% Complete & Tested.
+- **Day 18 (Overtime Approval Workflow — Client Supervisor & Ops Queues):** 100% Complete & Tested.
+- **Next Day 19 Objective:** Leave Management Engine (Leave requests, balances, accruals, statutory leave rules under Indian Factories Act).
+- **Execution Boundary:** The execution boundary for this prompt stops strictly after Day 18 verification, documentation, and safe synchronization. Day 19 is NOT started.
 
 
 

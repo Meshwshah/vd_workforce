@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Authority:** Project Lead Architect & Engineering Standards  
 **Status:** Mandatory Engineering Policy  
-**Last Updated:** 21 October 2026 (Day 15 & Day 16 Complete)  
+**Last Updated:** 21 October 2026 (Day 17 & Day 18 Complete)  
 
 ---
 
@@ -32,8 +32,8 @@ The platform is built strictly on the Cloudflare serverless edge ecosystem.
 
 ### Rule 2.1: Migration Immutability & Append-Only History
 1. Migrations already applied to source control are **immutable**.
-   - Migrations `0000_loving_unus.sql` through `0011_worksite_deployment_expansion.sql` must **never** be edited, deleted, re-ordered, or replaced.
-2. Any new database schema changes must be produced as new, forward-only migration scripts (`0007_...sql`).
+   - Migrations `0000_loving_unus.sql` through `0012_overtime_engine_expansion.sql` must **never** be edited, deleted, re-ordered, or replaced.
+2. Any new database schema changes must be produced as new, forward-only migration scripts (`0013_...sql`).
 3. Destructive schema alterations (e.g., `DROP TABLE`, `DROP COLUMN`, altering primary keys) are prohibited in single-step migrations. Any breaking changes must follow an expand-and-contract multi-phase strategy.
 
 ### Rule 2.2: Decoupling of Employee Master from Corporate Clients
@@ -58,6 +58,13 @@ The platform is built strictly on the Cloudflare serverless edge ecosystem.
 4. Converting a candidate to an Employee Master updates the candidate status to `HIRED` and onboarding status to `COMPLETED`.
 5. Duplicate conversion attempts must fail safely with HTTP 409 Conflict.
 6. The created Employee Master record must have zero client assignment. Client assignment is deferred strictly to `deployments`.
+
+### Rule 2.5: Overtime Calculation & Approval Invariants
+1. **Statutory Threshold & Rounding:** Overtime requires a minimum 30-minute threshold of excess work beyond net scheduled shift duration (break subtracted). Excess duration under 30 minutes yields 0 OT minutes. Eligible excess is rounded down to 15-minute blocks (`Math.floor(excess / 15) * 15`).
+2. **Double Rate Multiplier:** Overtime uses the standard $2.0\times$ multiplier under the Indian Factories Act 1948 unless custom SLA terms apply.
+3. **Integer Paise Financial Guarantee:** Derived hourly wage and overtime compensation must strictly use integer paise rounding (`Math.round(...)`), with zero floating-point currency calculations.
+4. **Idempotency on Attendance Record:** `overtime_requests` enforces a unique index on `attendance_record_id`. Recalculating overtime for the same attendance entry updates in place with an `OVERTIME_RECALCULATED` audit trail, preventing duplicate payroll liability.
+5. **Dual Approval Queues & Tenant Isolation:** Client supervisors can approve only claims within their client perimeter (`OWN_OVERTIME_APPROVE`). Ops admins possess platform-wide clearance (`OVERTIME_MANAGE`). Rejections require an explicit operational reason of at least 3 characters.
 
 ---
 

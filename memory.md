@@ -4,7 +4,7 @@
 **System:** VD Workforce ERP + Client Portal + Employee Mobile App + Institute Portal  
 **Maintainer:** Lead Software Architect & Core Engineering Team  
 **Status:** Living Architectural Memory & Decisions Repository  
-**Last Updated:** 21 October 2026 (Day 15 & Day 16 Complete)  
+**Last Updated:** 21 October 2026 (Day 17 & Day 18 Complete)  
 
 ---
 
@@ -290,6 +290,28 @@
   3. **Multi-Client History Aggregation:** `GET /api/v1/employees/:id/deployments` returns the complete chronological multi-client career history of a worker across all clients and sites.
   4. **Integer Paise Integrity:** All billing rates are persisted as integer paise (`billingRatePaise`), eliminating float rounding errors.
 - **Consequences:** Preserves lifelong worker history without duplicating Employee Master records or losing past billing/site assignment trails.
+
+### ADR 026: Overtime Calculation Engine & Integer Paise Financial Guarantees
+- **Date:** 21 October 2026 (Day 17)
+- **Status:** **Accepted & Enforced**
+- **Context:** Establishing deterministic overtime calculation rules across manufacturing and industrial worksites in compliance with Indian labor regulations.
+- **Decisions:**
+  1. **Statutory Threshold & Rounding:** Overtime requires a minimum 30-minute threshold of excess work beyond net scheduled shift duration (break subtracted). Excess duration under 30 minutes yields 0 OT minutes. Eligible excess is rounded down to 15-minute blocks (`Math.floor(excess / 15) * 15`).
+  2. **Double Rate Statutory Multiplier:** Overtime compensation uses the standard $2.0\times$ multiplier under the Indian Factories Act 1948 unless custom SLA terms apply.
+  3. **Strict Integer Paise Financial Integrity:** Monthly deployments derive the hourly rate as `Math.round(billingRatePaise / (26 * 8))`. Estimated overtime pay is computed as `Math.round((otMinutes / 60) * hourlyRatePaise * rateMultiplier)`. Floating-point currency amounts are strictly prohibited.
+  4. **Idempotency via Unique Attendance Binding:** `overtime_requests` maintains a unique index on `attendance_record_id`. Recalculating overtime for the same shift updates existing entries in place, preventing duplicate payroll liability.
+- **Consequences:** Overtime liability is 100% reproducible, prevents rounding drift, and maintains atomic idempotency.
+
+### ADR 027: Dual-Channel Overtime Approval Workflow & Client Isolation
+- **Date:** 21 October 2026 (Day 18)
+- **Status:** **Accepted & Enforced**
+- **Context:** Managing verification and sign-off of daily overtime claims between on-site client supervisors and central operations desk admins.
+- **Decisions:**
+  1. **Dual Approval Channels:** Client Portal approvals are tagged with `approval_channel = 'CLIENT_PORTAL'` requiring `OWN_OVERTIME_APPROVE` permission. Central Ops approvals are tagged with `approval_channel = 'OPS_ADMIN'` requiring `OVERTIME_MANAGE` permission.
+  2. **Strict Multi-Tenant Perimeter IDOR Protection:** Client supervisors can only approve or view overtime records where `client_company_id` matches their authenticated tenant context. Cross-client access attempts are rejected with HTTP 403 Forbidden.
+  3. **Mandatory Operational Justification on Rejection:** Rejecting an overtime claim requires a non-empty explanation (minimum 3 characters) recorded in audit logs to support labor dispute resolution.
+  4. **Atomic Batch Approvals:** Ops and client supervisors can batch-approve verified pending records across active sites in a single operation, producing discrete audit trails per record.
+- **Consequences:** Fully auditable pre-payroll overtime verification with robust tenant isolation and dispute protection.
 
 ---
 
