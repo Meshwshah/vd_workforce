@@ -56,7 +56,13 @@ export type LeaveStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
 export type PayrollPeriodStatus =
   "OPEN" | "PROCESSING" | "LOCKED" | "DISBURSED";
 export type PayrollRunStatus =
-  "DRAFT" | "PREVIEW" | "FINALIZED" | "SUPERSEDED" | "CANCELLED";
+  | "DRAFT"
+  | "PREVIEW"
+  | "PENDING_APPROVAL"
+  | "FINALIZED"
+  | "LOCKED"
+  | "SUPERSEDED"
+  | "CANCELLED";
 export type PaymentStatus = "UNPAID" | "PAID" | "ON_HOLD";
 export type ComplianceType =
   | "PF_CHALLAN"
@@ -792,6 +798,10 @@ export interface PayrollConfigurationRecord {
   legalReferenceNotes?: string | null;
   ptSlabsJson?: string | null;
   lwfSettingsJson?: string | null;
+  bonusApplicable?: boolean;
+  bonusPercent?: number;
+  bonusWageCeilingPaise?: number;
+  bonusMinWorkingDays?: number;
   isDefault?: boolean;
   updatedByUserId?: string | null;
   createdAt: string;
@@ -1030,6 +1040,13 @@ export interface StatutoryCalculationRecord {
   grossEarningsPaise: number;
   pf: PfCalculationBreakdown;
   esic: EsicCalculationBreakdown;
+  pt?: PtCalculationBreakdown;
+  lwf?: LwfCalculationBreakdown;
+  bonus?: BonusCalculationBreakdown;
+  ptPaise?: number;
+  lwfEmployeePaise?: number;
+  lwfEmployerPaise?: number;
+  bonusPaise?: number;
   totalEmployeeDeductionsPaise: number;
   totalEmployerContributionsPaise: number;
   netSalaryPaise: number;
@@ -1062,6 +1079,19 @@ export interface StatutoryPeriodSummary {
     totalEmployeePaise: number;
     totalEmployerPaise: number;
   };
+  pt?: {
+    totalEligibleEmployees: number;
+    totalDeductionPaise: number;
+  };
+  lwf?: {
+    totalEligibleEmployees: number;
+    totalEmployeePaise: number;
+    totalEmployerPaise: number;
+  };
+  bonus?: {
+    totalEligibleEmployees: number;
+    totalBonusPaise: number;
+  };
   totalEmployeeDeductionsPaise: number;
   totalEmployerContributionsPaise: number;
   totalGrossEarningsPaise: number;
@@ -1078,3 +1108,269 @@ export interface StatutoryCalculateInput {
     roundingRule?: "ROUND_UP_RUPEE" | "ROUND_HALF_UP_RUPEE" | "NEAREST_PAISE";
   };
 }
+
+// ==============================================================================
+// DAY 34: PT, LWF, STATUTORY BONUS DOMAIN TYPES
+// ==============================================================================
+
+export interface PtSlabItem {
+  id: string;
+  minGrossPaise: number;
+  maxGrossPaise: number | null; // null for unbounded max
+  ptPaise: number;
+  februaryPtPaise?: number; // e.g. MH Feb ₹300
+  gender?: "MALE" | "FEMALE" | "ALL";
+}
+
+export interface PtStateConfig {
+  state: string;
+  slabs: PtSlabItem[];
+  frequency?: "MONTHLY" | "HALF_YEARLY" | "ANNUALLY";
+}
+
+export interface PtCalculationBreakdown {
+  eligible: boolean;
+  state: string;
+  grossPaise: number;
+  slabApplied: PtSlabItem | null;
+  ptPaise: number;
+  notes?: string;
+}
+
+export interface LwfSettings {
+  state: string;
+  employeeContributionPaise: number;
+  employerContributionPaise: number;
+  frequency: "MONTHLY" | "HALF_YEARLY" | "ANNUALLY";
+  contributionMonths: number[]; // e.g. [6, 12] for June and Dec
+}
+
+export interface LwfCalculationBreakdown {
+  eligible: boolean;
+  state: string;
+  isContributionMonth: boolean;
+  employeePaise: number;
+  employerPaise: number;
+  totalContributionPaise: number;
+  notes?: string;
+}
+
+export interface BonusCalculationBreakdown {
+  eligible: boolean;
+  ineligibilityReason?: string | null;
+  annualWorkingDays: number;
+  bonusEligibleWagesPaise: number;
+  bonusPercent: number;
+  bonusPaise: number;
+  notes?: string;
+}
+
+// ==============================================================================
+// DAY 35: ADVANCES, DEDUCTIONS, NET PAY & SALARY LEDGER DOMAIN TYPES
+// ==============================================================================
+
+export type AdvanceStatus = "PENDING_APPROVAL" | "ACTIVE" | "PAUSED" | "FULLY_RECOVERED" | "CANCELLED";
+export type RecoveryScheduleStatus = "SCHEDULED" | "DEDUCTED" | "SKIPPED" | "WAIVED";
+export type DeductionCategory = "UNIFORM" | "PPE_SAFETY_GEAR" | "MESS_CANTEEN" | "ACCOMMODATION" | "TRANSPORT" | "DISCIPLINARY_FINE" | "OTHER";
+export type DeductionStatus = "PENDING" | "APPROVED" | "APPLIED" | "REJECTED";
+
+export interface EmployeeAdvanceRecord {
+  id: string;
+  employeeId: string;
+  employeeCode?: string;
+  employeeName?: string;
+  advanceAmountPaise: number;
+  disbursementDate: string;
+  purpose?: string | null;
+  installmentCount: number;
+  installmentAmountPaise: number;
+  totalRecoveredPaise: number;
+  remainingBalancePaise: number;
+  status: AdvanceStatus;
+  approvedByUserId?: string | null;
+  approvedByName?: string | null;
+  notes?: string | null;
+  schedules?: AdvanceRecoveryScheduleRecord[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdvanceRecoveryScheduleRecord {
+  id: string;
+  advanceId: string;
+  installmentNumber: number;
+  payrollPeriodId?: string | null;
+  scheduledAmountPaise: number;
+  recoveredAmountPaise: number;
+  recoveryDate?: string | null;
+  payrollRunId?: string | null;
+  status: RecoveryScheduleStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PayrollDeductionRecord {
+  id: string;
+  employeeId: string;
+  employeeCode?: string;
+  employeeName?: string;
+  deductionCategory: DeductionCategory;
+  title: string;
+  amountPaise: number;
+  effectivePeriodId?: string | null;
+  effectiveMonth?: number | null;
+  effectiveYear?: number | null;
+  status: DeductionStatus;
+  approvedByUserId?: string | null;
+  approvedByName?: string | null;
+  notes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type LedgerEntryType = "EARNING" | "STATUTORY_DEDUCTION" | "OTHER_DEDUCTION" | "EMPLOYER_CONTRIBUTION" | "NET_PAY";
+export type LedgerComponentType =
+  | "BASIC"
+  | "HRA"
+  | "CONVEYANCE"
+  | "SPECIAL_ALLOWANCE"
+  | "OVERTIME"
+  | "BONUS"
+  | "PF_EMPLOYEE"
+  | "ESIC_EMPLOYEE"
+  | "PT"
+  | "LWF_EMPLOYEE"
+  | "ADVANCE_RECOVERY"
+  | "UNIFORM_DEDUCTION"
+  | "MESS_DEDUCTION"
+  | "OTHER_DEDUCTION"
+  | "PF_EMPLOYER"
+  | "ESIC_EMPLOYER"
+  | "LWF_EMPLOYER"
+  | "NET_PAYABLE";
+
+export interface SalaryLedgerEntryRecord {
+  id: string;
+  payrollRunId: string;
+  payrollPeriodId: string;
+  employeeId: string;
+  employeeCode?: string;
+  employeeName?: string;
+  clientCompanyId?: string | null;
+  entryType: LedgerEntryType;
+  componentType: LedgerComponentType;
+  componentName: string;
+  amountPaise: number;
+  effectiveDate: string;
+  referenceId?: string | null;
+  notes?: string | null;
+  createdAt: string;
+}
+
+// ==============================================================================
+// DAY 36: PAYROLL RUN LIFECYCLE & VALIDATION DOMAIN TYPES
+// ==============================================================================
+
+export interface PayrollValidationIssue {
+  severity: "CRITICAL" | "WARNING" | "INFO";
+  code: string;
+  message: string;
+  employeeId?: string;
+  employeeName?: string;
+  details?: Record<string, any>;
+}
+
+export interface PayrollRunValidationReport {
+  passed: boolean;
+  totalIssues: number;
+  criticalCount: number;
+  warningCount: number;
+  issues: PayrollValidationIssue[];
+  validatedAt: string;
+}
+
+// ==============================================================================
+// DAY 37: BANK TRANSFER BATCH DOMAIN TYPES
+// ==============================================================================
+
+export interface BankTransferBatchRecord {
+  id: string;
+  payrollRunId: string;
+  batchNumber: string;
+  bankCode: string;
+  paymentMode: string;
+  totalRecords: number;
+  totalAmountPaise: number;
+  fileFormat: string;
+  fileContent?: string | null;
+  status: "GENERATED" | "EXPORTED" | "PROCESSED" | "RECONCILED";
+  generatedByUserId?: string | null;
+  exportedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BankTransferBeneficiaryItem {
+  beneficiaryName: string;
+  accountNumber: string;
+  ifscCode: string;
+  amountPaise: number;
+  amountRupees: number;
+  employeeCode: string;
+  narration: string;
+}
+
+// ==============================================================================
+// DAY 40: COMPLIANCE & LABOUR LICENCES DOMAIN TYPES
+// ==============================================================================
+
+export type LabourLicenceType = "CLRA_PRINCIPAL" | "CLRA_CONTRACTOR" | "FACTORY_ACT" | "INTERSTATE_MIGRANT" | "SHOP_ESTABLISHMENT";
+export type LabourLicenceStatus = "ACTIVE" | "EXPIRING_SOON" | "EXPIRED" | "RENEWAL_SUBMITTED";
+
+export interface LabourLicenceRecord {
+  id: string;
+  licenceNumber: string;
+  licenceType: LabourLicenceType;
+  issuingAuthority: string;
+  clientCompanyId?: string | null;
+  clientCompanyName?: string | null;
+  siteId?: string | null;
+  siteName?: string | null;
+  maxWorkersPermitted: number;
+  validFrom: string;
+  validTo: string;
+  renewalDueDate: string;
+  status: LabourLicenceStatus;
+  documentId?: string | null;
+  notes?: string | null;
+  daysUntilExpiry?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ComplianceTaskType = "EPF_ECR" | "ESIC_MONTHLY" | "BONUS_FORM_C" | "CLRA_RETURN" | "PT_RETURN" | "LWF_RETURN";
+export type ComplianceTaskStatus = "PENDING" | "GENERATED" | "SUBMITTED" | "COMPLIED" | "OVERDUE";
+
+export interface ComplianceTaskRecord {
+  id: string;
+  complianceType: ComplianceTaskType;
+  title: string;
+  periodMonth: number;
+  periodYear: number;
+  clientCompanyId?: string | null;
+  clientCompanyName?: string | null;
+  jurisdictionState: string;
+  dueDate: string;
+  status: ComplianceTaskStatus;
+  totalAmountPaise: number;
+  employeeCount: number;
+  payrollPeriodId?: string | null;
+  payrollRunId?: string | null;
+  generatedFileData?: string | null;
+  challanReference?: string | null;
+  filedDate?: string | null;
+  assignedUserId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+

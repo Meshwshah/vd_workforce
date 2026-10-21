@@ -13,6 +13,11 @@ import {
   PayrollConfigurationRecord,
   PfCalculationBreakdown,
   EsicCalculationBreakdown,
+  PtCalculationBreakdown,
+  PtSlabItem,
+  LwfCalculationBreakdown,
+  LwfSettings,
+  BonusCalculationBreakdown,
   StatutoryCalculationRecord,
   StatutoryPeriodSummary,
   StatutoryCalculateSchema,
@@ -283,6 +288,282 @@ export class StatutoryService {
     };
   }
 
+  // ==============================================================================
+  // DAY 34: PT, LWF & STATUTORY BONUS ENGINES
+  // ==============================================================================
+
+  public static readonly DEFAULT_PT_SLABS: Record<string, PtSlabItem[]> = {
+    GUJARAT: [
+      { id: "GJ_1", minGrossPaise: 0, maxGrossPaise: 1200000, ptPaise: 0 },
+      { id: "GJ_2", minGrossPaise: 1200001, maxGrossPaise: null, ptPaise: 20000 },
+    ],
+    MAHARASHTRA: [
+      { id: "MH_1", minGrossPaise: 0, maxGrossPaise: 750000, ptPaise: 0 },
+      { id: "MH_2", minGrossPaise: 750001, maxGrossPaise: 1000000, ptPaise: 17500 },
+      { id: "MH_3", minGrossPaise: 1000001, maxGrossPaise: null, ptPaise: 20000, februaryPtPaise: 30000 },
+    ],
+    KARNATAKA: [
+      { id: "KA_1", minGrossPaise: 0, maxGrossPaise: 1499999, ptPaise: 0 },
+      { id: "KA_2", minGrossPaise: 1500000, maxGrossPaise: null, ptPaise: 20000 },
+    ],
+  };
+
+  public static readonly DEFAULT_LWF_SETTINGS: Record<string, LwfSettings> = {
+    GUJARAT: {
+      state: "GUJARAT",
+      employeeContributionPaise: 600, // ₹6.00
+      employerContributionPaise: 1200, // ₹12.00
+      frequency: "HALF_YEARLY",
+      contributionMonths: [6, 12], // June & December
+    },
+    MAHARASHTRA: {
+      state: "MAHARASHTRA",
+      employeeContributionPaise: 1200, // ₹12.00
+      employerContributionPaise: 3600, // ₹36.00
+      frequency: "HALF_YEARLY",
+      contributionMonths: [6, 12],
+    },
+  };
+
+  /**
+   * Pure, deterministic Professional Tax (PT) calculation engine.
+   * Statutory baseline: Article 276(2) of the Constitution of India and State PT Acts.
+   */
+  public static calculatePt(params: {
+    ptApplicable: boolean;
+    grossEarningsPaise: number;
+    periodMonth: number;
+    state?: string;
+    gender?: "MALE" | "FEMALE" | "ALL";
+    config?: PayrollConfigurationRecord;
+  }): PtCalculationBreakdown {
+    const { ptApplicable, grossEarningsPaise, periodMonth, config } = params;
+    const state = (params.state || "GUJARAT").toUpperCase();
+    const gender = params.gender || "ALL";
+
+    if (!ptApplicable) {
+      return {
+        eligible: false,
+        state,
+        grossPaise: grossEarningsPaise,
+        slabApplied: null,
+        ptPaise: 0,
+        notes: "PT marked not applicable in salary structure",
+      };
+    }
+
+    // Resolve state slabs from configuration or defaults
+    let slabs: PtSlabItem[] = [];
+    if (config?.ptSlabsJson) {
+      try {
+        const parsed = JSON.parse(config.ptSlabsJson);
+        if (Array.isArray(parsed)) {
+          slabs = parsed;
+        }
+      } catch {
+        // Fallback to default
+      }
+    } else if (!config) {
+      // Direct call without config: fallback to state defaults
+      slabs = this.DEFAULT_PT_SLABS[state] || this.DEFAULT_PT_SLABS["GUJARAT"] || [];
+    }
+
+    if (slabs.length === 0) {
+      return {
+        eligible: false,
+        state,
+        grossPaise: grossEarningsPaise,
+        slabApplied: null,
+        ptPaise: 0,
+        notes: "No PT slabs configured for this payroll policy",
+      };
+    }
+
+    // Maharashtra female concession: women earning up to ₹25,000/month (2,500,000 paise) are exempt
+    if (state === "MAHARASHTRA" && gender === "FEMALE" && grossEarningsPaise <= 2500000) {
+      return {
+        eligible: true,
+        state,
+        grossPaise: grossEarningsPaise,
+        slabApplied: null,
+        ptPaise: 0,
+        notes: "Maharashtra female wage earner exemption (gross <= ₹25,000)",
+      };
+    }
+
+    // Find applicable slab
+    const slabApplied =
+      slabs.find(
+        (s) =>
+          grossEarningsPaise >= s.minGrossPaise &&
+          (s.maxGrossPaise === null || grossEarningsPaise <= s.maxGrossPaise),
+      ) || null;
+
+    if (!slabApplied) {
+      return {
+        eligible: true,
+        state,
+        grossPaise: grossEarningsPaise,
+        slabApplied: null,
+        ptPaise: 0,
+        notes: "No matching PT slab found",
+      };
+    }
+
+    // Apply February adjustment if defined (e.g. Maharashtra ₹300 in Feb to hit ₹2,500 annual limit)
+    let ptPaise = slabApplied.ptPaise;
+    if (periodMonth === 2 && slabApplied.februaryPtPaise !== undefined) {
+      ptPaise = slabApplied.februaryPtPaise;
+    }
+
+    return {
+      eligible: true,
+      state,
+      grossPaise: grossEarningsPaise,
+      slabApplied,
+      ptPaise,
+    };
+  }
+
+  /**
+   * Pure, deterministic Labour Welfare Fund (LWF) calculation engine.
+   * State statutory rates and periodicity (June & December standard half-yearly).
+   */
+  public static calculateLwf(params: {
+    lwfApplicable: boolean;
+    grossEarningsPaise: number;
+    periodMonth: number;
+    state?: string;
+    config?: PayrollConfigurationRecord;
+  }): LwfCalculationBreakdown {
+    const { lwfApplicable, grossEarningsPaise, periodMonth, config } = params;
+    const state = (params.state || "GUJARAT").toUpperCase();
+
+    if (!lwfApplicable) {
+      return {
+        eligible: false,
+        state,
+        isContributionMonth: false,
+        employeePaise: 0,
+        employerPaise: 0,
+        totalContributionPaise: 0,
+        notes: "LWF marked not applicable",
+      };
+    }
+
+    // Resolve LWF settings
+    let parsedSettings: LwfSettings | undefined;
+    if (config?.lwfSettingsJson) {
+      try {
+        const parsed = JSON.parse(config.lwfSettingsJson);
+        if (parsed && parsed.frequency && parsed.contributionMonths) {
+          parsedSettings = parsed;
+        }
+      } catch {
+        // Fallback
+      }
+    } else if (!config) {
+      parsedSettings = this.DEFAULT_LWF_SETTINGS[state] || this.DEFAULT_LWF_SETTINGS["GUJARAT"];
+    }
+
+    if (!parsedSettings) {
+      return {
+        eligible: false,
+        state,
+        isContributionMonth: false,
+        employeePaise: 0,
+        employerPaise: 0,
+        totalContributionPaise: 0,
+        notes: "No LWF settings configured for this payroll policy",
+      };
+    }
+
+    const settings: LwfSettings = parsedSettings;
+
+    const isContributionMonth = settings.contributionMonths.includes(periodMonth);
+    if (!isContributionMonth) {
+      return {
+        eligible: true,
+        state,
+        isContributionMonth: false,
+        employeePaise: 0,
+        employerPaise: 0,
+        totalContributionPaise: 0,
+        notes: `Non-contribution month for ${state} LWF (due in months ${settings.contributionMonths.join(", ")})`,
+      };
+    }
+
+    // Standard rate or Maharashtra slab adjustment if gross <= ₹3,000
+    let employeePaise = settings.employeeContributionPaise;
+    let employerPaise = settings.employerContributionPaise;
+    if (state === "MAHARASHTRA" && grossEarningsPaise <= 300000) {
+      employeePaise = 600; // ₹6
+      employerPaise = 1800; // ₹18
+    }
+
+    return {
+      eligible: true,
+      state,
+      isContributionMonth: true,
+      employeePaise,
+      employerPaise,
+      totalContributionPaise: employeePaise + employerPaise,
+    };
+  }
+
+  /**
+   * Pure, deterministic Statutory Bonus calculation engine.
+   * Statutory legal baseline: Payment of Bonus Act, 1965 (Section 10 & 12).
+   */
+  public static calculateBonus(params: {
+    bonusApplicable: boolean;
+    proRatedBasicPaise: number;
+    workingDays: number;
+    config?: PayrollConfigurationRecord;
+  }): BonusCalculationBreakdown {
+    const { bonusApplicable, proRatedBasicPaise, workingDays, config } = params;
+
+    const minWorkingDays = config?.bonusMinWorkingDays ?? 30;
+    const bonusWageCeilingPaise = config?.bonusWageCeilingPaise ?? 700000; // ₹7,000 statutory ceiling
+    const bonusPercent = config?.bonusPercent ?? 8.33; // 8.33% statutory minimum
+
+    if (!bonusApplicable) {
+      return {
+        eligible: false,
+        ineligibilityReason: "Bonus marked not applicable in configuration",
+        annualWorkingDays: workingDays,
+        bonusEligibleWagesPaise: 0,
+        bonusPercent,
+        bonusPaise: 0,
+      };
+    }
+
+    // Eligibility condition: worked minimum 30 days
+    if (workingDays < minWorkingDays) {
+      return {
+        eligible: false,
+        ineligibilityReason: `Worked ${workingDays} days, below statutory minimum threshold of ${minWorkingDays} days`,
+        annualWorkingDays: workingDays,
+        bonusEligibleWagesPaise: 0,
+        bonusPercent,
+        bonusPaise: 0,
+      };
+    }
+
+    // Calculation wage is capped at statutory ceiling
+    const bonusEligibleWagesPaise = Math.min(proRatedBasicPaise, bonusWageCeilingPaise);
+    const bonusPaise = Math.round(bonusEligibleWagesPaise * (bonusPercent / 100));
+
+    return {
+      eligible: true,
+      ineligibilityReason: null,
+      annualWorkingDays: workingDays,
+      bonusEligibleWagesPaise,
+      bonusPercent,
+      bonusPaise,
+    };
+  }
+
   /**
    * Authoritative calculation and persistence of statutory deductions for a single employee.
    * Gathers attendance, payable-days, gross earnings, active salary structure, and applies PF/ESIC rules.
@@ -371,17 +652,52 @@ export class StatutoryService {
       roundingOverride: options?.roundingRule,
     });
 
-    // 7. Sum Totals & Net Pay
-    const totalEmployeeDeductionsPaise = pf.employeePaise + esic.employeePaise;
+    // 7. Calculate PT Breakdown (Day 34)
+    const empGender = (emp as any).gender === "FEMALE" ? "FEMALE" : (emp as any).gender === "MALE" ? "MALE" : "ALL";
+    const pt = this.calculatePt({
+      ptApplicable: Boolean(salaryStructure.ptApplicable),
+      grossEarningsPaise,
+      periodMonth,
+      state: "GUJARAT",
+      gender: empGender,
+      config,
+    });
+
+    // 8. Calculate LWF Breakdown (Day 34)
+    const lwf = this.calculateLwf({
+      lwfApplicable: Boolean(salaryStructure.ptApplicable), // standard binding
+      grossEarningsPaise,
+      periodMonth,
+      state: "GUJARAT",
+      config,
+    });
+
+    // 9. Calculate Statutory Bonus Breakdown (Day 34)
+    const bonus = this.calculateBonus({
+      bonusApplicable: Boolean(config.bonusApplicable ?? true),
+      proRatedBasicPaise,
+      workingDays: payableDays,
+      config,
+    });
+
+    // 10. Sum Totals & Net Pay
+    const totalEmployeeDeductionsPaise =
+      pf.employeePaise + esic.employeePaise + pt.ptPaise + lwf.employeePaise;
     const totalEmployerContributionsPaise =
-      pf.totalEmployerContributionPaise + esic.employerPaise;
-    const netSalaryPaise = Math.max(0, grossEarningsPaise - totalEmployeeDeductionsPaise);
+      pf.totalEmployerContributionPaise + esic.employerPaise + lwf.employerPaise;
+    const netSalaryPaise = Math.max(
+      0,
+      grossEarningsPaise - totalEmployeeDeductionsPaise,
+    );
 
     const calculationDetailsJson = JSON.stringify({
-      version: "STATUTORY_ENGINE_V1_DAY33",
+      version: "STATUTORY_ENGINE_V2_DAY34",
       legalBaseline: {
         epfAct: "Employees' Provident Funds and Miscellaneous Provisions Act, 1952",
         esiAct: "Employees' State Insurance Act, 1948 (Rule 57)",
+        ptAct: "Gujarat State Tax on Professions, Trades, Callings and Employments Act, 1976 / State Acts",
+        lwfAct: "Labour Welfare Fund Act",
+        bonusAct: "Payment of Bonus Act, 1965",
         isLegallyApproved: Boolean(config.isLegallyApproved),
         legalReferenceNotes: config.legalReferenceNotes || null,
       },
@@ -409,6 +725,26 @@ export class StatutoryService {
         roundingRule: esic.roundingRule,
         employeeContributionPaise: esic.employeePaise,
         employerContributionPaise: esic.employerPaise,
+      },
+      ptDetails: {
+        eligible: pt.eligible,
+        state: pt.state,
+        slabId: pt.slabApplied?.id || null,
+        ptPaise: pt.ptPaise,
+      },
+      lwfDetails: {
+        eligible: lwf.eligible,
+        state: lwf.state,
+        isContributionMonth: lwf.isContributionMonth,
+        employeePaise: lwf.employeePaise,
+        employerPaise: lwf.employerPaise,
+      },
+      bonusDetails: {
+        eligible: bonus.eligible,
+        annualWorkingDays: bonus.annualWorkingDays,
+        bonusEligibleWagesPaise: bonus.bonusEligibleWagesPaise,
+        bonusPercent: bonus.bonusPercent,
+        bonusPaise: bonus.bonusPaise,
       },
     });
 
@@ -462,6 +798,16 @@ export class StatutoryService {
       esicEmployeePaise: esic.employeePaise,
       esicEmployerPercent: esic.employerPercent,
       esicEmployerPaise: esic.employerPaise,
+      ptEligible: pt.eligible,
+      ptState: pt.state,
+      ptSlabId: pt.slabApplied?.id || null,
+      ptPaise: pt.ptPaise,
+      lwfEligible: lwf.eligible,
+      lwfState: lwf.state,
+      lwfEmployeePaise: lwf.employeePaise,
+      lwfEmployerPaise: lwf.employerPaise,
+      bonusEligible: bonus.eligible,
+      bonusPaise: bonus.bonusPaise,
       totalEmployeeDeductionsPaise,
       totalEmployerContributionsPaise,
       netSalaryPaise,
@@ -485,16 +831,20 @@ export class StatutoryService {
         entityType: "STATUTORY_CALCULATION",
         entityId: calculationId,
         clientCompanyId: activeDeployment?.clientCompanyId || undefined,
-        reason: `Recalculated PF/ESIC for employee ${emp.employeeCode} (${periodYear}-${periodMonth}): PF ₹${(pf.employeePaise / 100).toFixed(2)}, ESIC ₹${(esic.employeePaise / 100).toFixed(2)}`,
+        reason: `Recalculated PF/ESIC/PT/LWF for employee ${emp.employeeCode} (${periodYear}-${periodMonth}): PF ₹${(pf.employeePaise / 100).toFixed(2)}, ESIC ₹${(esic.employeePaise / 100).toFixed(2)}, PT ₹${(pt.ptPaise / 100).toFixed(2)}, LWF ₹${(lwf.employeePaise / 100).toFixed(2)}`,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
         beforeState: {
           pfEmployeePaise: existingCalc.pfEmployeePaise,
           esicEmployeePaise: existingCalc.esicEmployeePaise,
+          ptPaise: existingCalc.ptPaise,
+          lwfEmployeePaise: existingCalc.lwfEmployeePaise,
         },
         afterState: {
           pfEmployeePaise: pf.employeePaise,
           esicEmployeePaise: esic.employeePaise,
+          ptPaise: pt.ptPaise,
+          lwfEmployeePaise: lwf.employeePaise,
         },
       });
     } else {
@@ -512,7 +862,7 @@ export class StatutoryService {
         entityType: "STATUTORY_CALCULATION",
         entityId: calculationId,
         clientCompanyId: activeDeployment?.clientCompanyId || undefined,
-        reason: `Calculated PF/ESIC for employee ${emp.employeeCode} (${periodYear}-${periodMonth}): PF ₹${(pf.employeePaise / 100).toFixed(2)}, ESIC ₹${(esic.employeePaise / 100).toFixed(2)}`,
+        reason: `Calculated PF/ESIC/PT/LWF for employee ${emp.employeeCode} (${periodYear}-${periodMonth}): PF ₹${(pf.employeePaise / 100).toFixed(2)}, ESIC ₹${(esic.employeePaise / 100).toFixed(2)}, PT ₹${(pt.ptPaise / 100).toFixed(2)}, LWF ₹${(lwf.employeePaise / 100).toFixed(2)}`,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
         afterState: {
@@ -548,6 +898,13 @@ export class StatutoryService {
       grossEarningsPaise,
       pf,
       esic,
+      pt,
+      lwf,
+      bonus,
+      ptPaise: pt.ptPaise,
+      lwfEmployeePaise: lwf.employeePaise,
+      lwfEmployerPaise: lwf.employerPaise,
+      bonusPaise: bonus.bonusPaise,
       totalEmployeeDeductionsPaise,
       totalEmployerContributionsPaise,
       netSalaryPaise,
@@ -765,6 +1122,32 @@ export class StatutoryService {
           roundingRule: "ROUND_UP_RUPEE",
           totalContributionPaise: c.esicEmployeePaise + c.esicEmployerPaise,
         },
+        pt: {
+          eligible: Boolean(c.ptEligible),
+          state: c.ptState || "GUJARAT",
+          grossPaise: c.grossEarningsPaise,
+          slabApplied: null,
+          ptPaise: c.ptPaise || 0,
+        },
+        lwf: {
+          eligible: Boolean(c.lwfEligible),
+          state: c.lwfState || "GUJARAT",
+          isContributionMonth: (c.lwfEmployeePaise || 0) > 0,
+          employeePaise: c.lwfEmployeePaise || 0,
+          employerPaise: c.lwfEmployerPaise || 0,
+          totalContributionPaise: (c.lwfEmployeePaise || 0) + (c.lwfEmployerPaise || 0),
+        },
+        bonus: {
+          eligible: Boolean(c.bonusEligible),
+          annualWorkingDays: c.totalPayableDays,
+          bonusEligibleWagesPaise: Math.min(c.basicEarnedPaise, 700000),
+          bonusPercent: 8.33,
+          bonusPaise: c.bonusPaise || 0,
+        },
+        ptPaise: c.ptPaise || 0,
+        lwfEmployeePaise: c.lwfEmployeePaise || 0,
+        lwfEmployerPaise: c.lwfEmployerPaise || 0,
+        bonusPaise: c.bonusPaise || 0,
         totalEmployeeDeductionsPaise: c.totalEmployeeDeductionsPaise,
         totalEmployerContributionsPaise: c.totalEmployerContributionsPaise,
         netSalaryPaise: c.netSalaryPaise,
@@ -812,6 +1195,16 @@ export class StatutoryService {
     let esicEmployeeTotal = 0;
     let esicEmployerTotal = 0;
 
+    let ptEligibleCount = 0;
+    let ptDeductionTotal = 0;
+
+    let lwfEligibleCount = 0;
+    let lwfEmployeeTotal = 0;
+    let lwfEmployerTotal = 0;
+
+    let bonusEligibleCount = 0;
+    let bonusTotal = 0;
+
     let totalEmployeeDeductions = 0;
     let totalEmployerContributions = 0;
     let totalGrossEarnings = 0;
@@ -841,6 +1234,22 @@ export class StatutoryService {
         esicExemptCount += 1;
       }
 
+      if (r.pt?.eligible) {
+        ptEligibleCount += 1;
+        ptDeductionTotal += r.pt.ptPaise || 0;
+      }
+
+      if (r.lwf?.eligible) {
+        lwfEligibleCount += 1;
+        lwfEmployeeTotal += r.lwf.employeePaise || 0;
+        lwfEmployerTotal += r.lwf.employerPaise || 0;
+      }
+
+      if (r.bonus?.eligible) {
+        bonusEligibleCount += 1;
+        bonusTotal += r.bonus.bonusPaise || 0;
+      }
+
       totalEmployeeDeductions += r.totalEmployeeDeductionsPaise;
       totalEmployerContributions += r.totalEmployerContributionsPaise;
       totalNetSalary += r.netSalaryPaise;
@@ -867,6 +1276,19 @@ export class StatutoryService {
         totalWagesPaise: esicWagesTotal,
         totalEmployeePaise: esicEmployeeTotal,
         totalEmployerPaise: esicEmployerTotal,
+      },
+      pt: {
+        totalEligibleEmployees: ptEligibleCount,
+        totalDeductionPaise: ptDeductionTotal,
+      },
+      lwf: {
+        totalEligibleEmployees: lwfEligibleCount,
+        totalEmployeePaise: lwfEmployeeTotal,
+        totalEmployerPaise: lwfEmployerTotal,
+      },
+      bonus: {
+        totalEligibleEmployees: bonusEligibleCount,
+        totalBonusPaise: bonusTotal,
       },
       totalEmployeeDeductionsPaise: totalEmployeeDeductions,
       totalEmployerContributionsPaise: totalEmployerContributions,

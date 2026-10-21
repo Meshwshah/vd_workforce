@@ -339,6 +339,24 @@ const STATUS_VARIANTS = {
   - Dedicated ESI Act 1948 Section: Employee %, Employer %, Monthly Wage Ceiling, Daily Wage Exemption Limit, Rounding Rule Selector (ESI Rule 57 next higher rupee, half-up to nearest rupee, exact nearest paise).
   - Compliance indicators and legal reference notes.
 
+### 4.15 Payroll Register, Payslips & Statutory Compliance Tracker UI Patterns (Days 34–40)
+- **Authoritative Payroll Register & Audit Ledger View (`renderPayrollRegisterView`):**
+  - Header with lifecycle badge (`DRAFT`, `PENDING_APPROVAL`, `FINALIZED`, `LOCKED`, `REJECTED`) and period details.
+  - Checker Rejection Alert: Conditionally renders rejection reason banner when a run was rejected by a checker.
+  - Maker-Checker Action Bar: "Submit for Checker Approval" (Maker), "Approve & Finalize" (Checker), "Reject Run" (Checker with reason modal), "Lock Payroll" (after finalization), and "Export NEFT CSV".
+  - 4 Executive KPI Cards: Total Headcount, Total Gross Wages, Total Deductions, and Total Net Payout.
+  - Comprehensive Data Table: Employee details, Bank & IFSC, Payable Days, Gross Pay, PF (12%), ESIC (0.75%), PT, Advances Deduction, Total Deductions, Net Pay, Employer Liabilities, and Payslip Link.
+  - Client Scoping: Client Portal users view strictly their own deployed workers with masked bank accounts (`XXXXXXXX5544`) and masked PAN (`XXXXXX234A`).
+- **Print-Ready Payslip Generator (`renderPayslipHtml`):**
+  - Dual-column layout: Gross Earnings Breakdown (Basic, HRA, Conveyance, Allowances, OT, Bonus) on left; Employee Deductions (PF, ESIC, PT, LWF, Advances, Other Deductions) on right.
+  - Employer Header with Establishment Details, Worker Trade, UAN, ESIC Number, PAN, and Bank Details.
+  - Net Payable Callout with Indian Numbering System formatting and Currency in Words ("Rupees ... Only").
+  - Statutory compliance footer and computer-generated non-signature notice.
+- **Operations Statutory Compliance Tracker (`renderComplianceTrackerView`):**
+  - Summary KPI Cards: Active Licences (Green), Expiring Soon Licences (Amber), Pending Returns (Blue), Overdue Filings (Red), and Complied Items (Green).
+  - Labour Licences Table: Licence Number, Licence Type (CLRA Contractor, Factory Act, etc.), Issuing Authority, Worker Capacity, Validity Period, Status pill (`ACTIVE`, `EXPIRING_SOON`, `EXPIRED`), and Countdown ("25 days left").
+  - Statutory Returns Table: Obligation Title, Period, Due Date, Status pill (`PENDING`, `SUBMITTED`, `COMPLIED`, `OVERDUE`), Challan Reference Number, and Action Buttons ("Download ECR Text", "Download ESIC CSV", "Download Form C").
+
 ---
 
 ## 5. Accessibility & Performance Standards

@@ -773,32 +773,66 @@ Across the first 8 days of the approved 60-day development plan, Foundation & Se
 
 ---
 
-## 3. Cumulative Metrics & System Health (As of Day 33 Milestone)
+### Days 34–40: Payroll Completion, Advances, Salary Ledger, Lifecycle, Bank Export & Compliance Tracker
+- **Date:** 21 October 2026
+- **Scope:** Combined milestone covering:
+  - **Day 34:** Professional Tax (PT), Labour Welfare Fund (LWF) state slabs & Statutory Bonus (Payment of Bonus Act, 1965).
+  - **Day 35:** Advances management, recovery schedules, non-statutory deductions, net pay computation & per-component salary ledger (`salary_ledger_entries`).
+  - **Day 36:** Payroll run lifecycle (`DRAFT` $\to$ `PENDING_APPROVAL` $\to$ `FINALIZED` $\to$ `LOCKED`), pre-run validation report, Maker-Checker separation, and controlled rerun.
+  - **Day 37:** Payslip generator (individual & batch print-ready HTML), currency in words, masked PII; bank salary-transfer export adapter (NEFT / RTGS standard layout & batch reconciliation).
+  - **Day 38:** Hand-calculated accuracy verification (mid-month joining/exit, ESIC ceilings, daily wage exemption, advance partitioning remainder) and multi-layer financial reconciliation across services, ledger, payslips, and bank export.
+  - **Day 39:** Payroll history register, client billing cost summaries with tenant isolation, worker YTD history, and Maker-Checker rejection workflow.
+  - **Day 40:** Statutory compliance backend (EPFO ECR text format with `#~#` delimiter, ESIC monthly return, Payment of Bonus Act Form C, Labour Licences registry with dynamic expiry status) and Ops Compliance Tracker UI.
+- **Key Deliverables:**
+  - **Database Migration (`0019_payroll_advances_ledger_compliance.sql`):** Added tables `employee_advances`, `advance_recovery_schedules`, `payroll_deductions`, `salary_ledger_entries`, `bank_transfer_batches`, `labour_licences`, `compliance_tasks`. Added lifecycle and rejection columns to `payroll_runs` and `payslips`.
+  - **Backend Services (`apps/api/src/services`):**
+    - `advance.service.ts`: Advance disbursement, integer division remainder partitioning on final schedule, recovery schedule retrieval, deduction limits.
+    - `salary-ledger.service.ts`: Immutable per-component double-entry ledger with automated balance reconciliation.
+    - `payroll-run.service.ts`: Validation engine, draft creation, submit for approval, checker approve/finalize, lock, rejection with audit reason, controlled rerun.
+    - `payslip.service.ts`: Data model extraction, number to words in Indian Rupees, sensitive PII masking, individual & batch print-ready HTML.
+    - `bank-transfer.service.ts`: NEFT CSV and TXT layout generation, batch checksum and amount reconciliation.
+    - `payroll-history.service.ts`: Paginated history, register with tenant isolation, client billing summaries, worker YTD records.
+    - `compliance.service.ts`: Labour Licences registry, EPFO ECR `#~#` text generator, ESIC return, Bonus Form C, recurring task workflow with challan verification.
+  - **Web Components (`apps/web`):**
+    - `renderPayrollRegisterView` in `apps/web/src/components/payroll.ts`: Ops & Client register view with status badges, action controls, and summary cards.
+    - `renderComplianceTrackerView` in `apps/web/src/components/compliance.ts`: Labour Licences & Statutory Deadlines tracking dashboard.
+  - **Automated Tests:** 35 new automated tests across 7 test suites (`day34` to `day40`), all passing 100%. Total repository test suite: 591 Vitest tests + 35 Flutter tests passing with 0 failures.
+  - **Visual Walkthrough & Headless Captures:** Captured high-resolution desktop and mobile viewports for the Payroll Register and Compliance Tracker.
+
+---
+
+## 3. Cumulative Metrics & System Health (As of Day 40 Milestone)
 
 | Metric | Current Count | Status |
 | :--- | :--- | :--- |
-| **Database Tables** | 43 Tables | Verified & Fully Relational |
-| **D1 SQL Migrations** | 19 Migrations (`0000` to `0018`) | Immutable & Applied Cleanly |
-| **Automated Backend Tests** | 556 Tests | 100% Passing (Vitest across 35 suites) |
+| **Database Tables** | 50 Tables | Verified & Fully Relational |
+| **D1 SQL Migrations** | 20 Migrations (`0000` to `0019`) | Immutable & Applied Cleanly |
+| **Automated Backend Tests** | 591 Tests | 100% Passing (Vitest across 42 suites) |
 | **Automated Mobile Tests** | 35 Tests | 100% Passing (Flutter test across 7 suites) |
-| **Total Automated Tests** | 591 Tests | 100% Passing across all stacks |
-| **TypeScript Typecheck** | 0 Errors | Strict across all 4 packages (`pnpm typecheck`) |
-| **Flutter Analyzer** | 0 Issues | Strict analyze clean (`flutter analyze`) |
-| **Disaster Recovery Drill**| 100% Passing | Schema & rows restored with SHA-256 match |
-| **Web Build Status** | Passing (0 Errors) | Compiles with 0 errors (`pnpm --filter @vd/web run build`) |
+| **Total Automated Tests** | 626 Tests | 100% Passing across all stacks |
+| **TypeScript Typecheck** | 0 Errors | Strict across all monorepo packages (`pnpm typecheck`) |
+| **Flutter Analyzer** | 0 Issues | Strict analyze clean (`flutter analyze`: 0 errors/warnings/lints) |
+| **Web Build Status** | Passing (0 Errors) | Compiles cleanly (`pnpm --filter @vd/web run build`) |
 | **Employee Master Invariant**| Verified | PRAGMA table_info confirms 0 `client_company_id` in `employees` |
 | **Financial Standard** | Enforced | 100% integer paise monetary calculations across all models |
-| **System Roles** | 14 Roles | Operations, Client, Institute, Field Employee |
+| **Maker-Checker Separation**| Enforced | Backend strictly blocks self-approval by run creator |
 | **Living Documents** | All Core Documents | Fully Synchronized |
 
 ---
 
-## 4. Next Milestone: Day 34 Readiness
+## 4. Next Milestone: Phase Boundary Pause (Awaiting Day 41 Authorization)
 
-Day 33 has reached 100% completion and verification:
-- **Day 33:** Statutory PF & ESIC Calculation Engine (COMPLETED).
+Days 34–40 have reached 100% completion and verification:
+- **Day 34:** Professional Tax, LWF & Statutory Bonus Engine (COMPLETED).
+- **Day 35:** Advances Management, Deductions & Salary Ledger (COMPLETED).
+- **Day 36:** Payroll Run Lifecycle, Pre-run Validation & Locking (COMPLETED).
+- **Day 37:** Payslip PDF Generator & Bank Transfer Export (COMPLETED).
+- **Day 38:** Hand-Calculated Accuracy & Multi-Layer Reconciliation (COMPLETED).
+- **Day 39:** Payroll History Register, Client Summaries & Maker-Checker (COMPLETED).
+- **Day 40:** Compliance Backend & Ops Compliance Tracker UI (COMPLETED).
 
-**Execution Boundary:** The batch stops strictly at Day 33. Day 34 (Professional Tax and Labor Welfare Fund State Slabs) is NOT started.
+**STRICT FINAL EXECUTION BOUNDARY:** The milestone is complete and stopped strictly after Day 40. Day 41 (Mobile App Authentication with Mobile OTP & PIN) is NOT started. Awaiting explicit user authorization before proceeding.
+
 
 
 

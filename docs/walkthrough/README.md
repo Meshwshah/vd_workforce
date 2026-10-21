@@ -260,13 +260,71 @@ The local preview server is running as an active daemon task at **http://localho
 
 ---
 
-## 10. Network, Console & Automated Test Results
+## 10. Milestone H — Days 34–38: PT, LWF, Bonus, Advances, Lifecycle & Multi-layer Reconciliation
+
+### Features Verified:
+1. **Day 34 Statutory Expansions:**
+   - **Professional Tax (PT):** State-specific slabs for Gujarat (₹200 for gross > ₹12k), Maharashtra (with statutory February ₹300 adjustment reconciling to ₹2,500 annual cap, and female ₹25,000 exemption), and Karnataka.
+   - **Labour Welfare Fund (LWF):** Semi-annual statutory deductions (June & December cycles) with exact employee/employer contributions.
+   - **Statutory Bonus (Payment of Bonus Act, 1965):** 8.33% statutory accrual with ₹7,000 / minimum wage ceiling and 30 working days threshold.
+2. **Day 35 Advances, Deductions & Salary Ledger:**
+   - `employee_advances` and `advance_recovery_schedules` with exact integer division remainder partitioning (zero-leakage).
+   - Non-statutory deductions (PPE, uniform, canteen/mess, disciplinary).
+   - Net pay computation protected against negative salary.
+   - Per-component `salary_ledger_entries` recording EARNING, STATUTORY_DEDUCTION, OTHER_DEDUCTION, EMPLOYER_CONTRIBUTION, and NET_PAY.
+3. **Day 36 Payroll Run Lifecycle & Locking:**
+   - Full lifecycle: `DRAFT` $\to$ `PENDING_APPROVAL` $\to$ `FINALIZED` $\to$ `LOCKED`.
+   - Pre-run validation report flagging negative net pay, missing bank/IFSC, and missing PAN.
+   - Controlled rerun strictly prohibited once finalized or locked.
+4. **Day 37 Payslips & Bank Transfer Export:**
+   - Authoritative payslip data model with amount in words ("Rupees ... Only") and masked PII.
+   - Print-ready individual and batch HTML payslips with dual earnings/deductions columns.
+   - Bank salary-transfer export adapter (NEFT / RTGS standard layout) with batch checksum reconciliation.
+5. **Day 38 Accuracy Verification & Multi-Layer Reconciliation:**
+   - Hand-calculated tests for mid-month joining, mid-month exit, ESIC ceiling boundary (₹21,000 vs ₹21,001), and ESIC daily wage exemption ($\le$ ₹176).
+   - Zero-difference financial reconciliation across Payslips, Salary Ledger, and Bank Transfer Batches.
+
+---
+
+## 11. Milestone I — Days 39 & 40: Payroll Register, Maker-Checker & Statutory Compliance Tracker
+
+### Features Verified:
+1. **Day 39 Authoritative Payroll Register & Maker-Checker Separation (`/ops/payroll?tab=register`):**
+   - Full register view with employee-level earnings, employee deductions, net pay, employer liabilities, and CTC.
+   - Client Portal tenant isolation: Client users see only workers deployed to their company with bank account numbers and PAN strictly masked.
+   - Client billing summary reconciling direct employment costs, statutory liabilities, 8.5% agency management margin, and GST estimation.
+   - Strict Maker-Checker enforcement: The initiator who submitted the draft cannot approve or finalize the run (`initiatedByUserId !== approvedByUserId`). Checker can approve or reject with a mandatory audit reason.
+2. **Day 40 Statutory Compliance Backend & Ops Tracker (`/ops/compliance`):**
+   - **Labour Licences Registry:** CLRA Contractor, Factory Act, Shop & Establishment licences with dynamic status (`ACTIVE`, `EXPIRING_SOON`, `EXPIRED`) based on validity and renewal dates, worker capacity tracking.
+   - **EPFO Electronic Challan cum Return (ECR):** Official `#~#` delimited text file generator derived from finalized payroll runs.
+   - **ESIC Monthly Return:** CSV filing return with IP numbers, days worked, and contribution wages.
+   - **Payment of Bonus Act (Form C):** Official annual bonus register with 30-day working threshold.
+   - **Compliance Tasks Workflow:** Automatic generation of recurring statutory tasks with due-date countdowns and strict integrity preventing `SUBMITTED` or `COMPLIED` status without verified challan reference.
+
+### Visual Captures:
+
+#### Authoritative Payroll Register View (Desktop 1440×900)
+![Day 39 Payroll Register Desktop](./day39-payroll-register-desktop.png)
+
+#### Authoritative Payroll Register View (Mobile Viewport 375×812)
+![Day 39 Payroll Register Mobile](./day39-payroll-register-mobile.png)
+
+#### Ops Statutory Compliance Tracker & Labour Licences (Desktop 1440×900)
+![Day 40 Compliance Tracker Desktop](./day40-compliance-tracker-desktop.png)
+
+#### Ops Statutory Compliance Tracker & Labour Licences (Mobile Viewport 375×812)
+![Day 40 Compliance Tracker Mobile](./day40-compliance-tracker-mobile.png)
+
+---
+
+## 12. Network, Console & Automated Test Results
 
 - **Network Requests:** All assets (`/styles/theme.css`, Google Fonts, API endpoints) return `HTTP 200 OK`.
-- **404 / 500 Failures:** 0 failed requests across all tested pages, payroll tabs, and statutory routes.
+- **404 / 500 Failures:** 0 failed requests across all tested pages, payroll tabs, register, and compliance tracker routes.
 - **Console Errors:** 0 unhandled script exceptions in browser execution.
-- **Responsive Adaptability:** Tested down to 375px mobile viewport with zero horizontal overflow across statutory breakdown, configuration, supervisor assignment, and roster views.
-- **Automated Vitest Tests:** 556 / 556 tests passing across all 35 test files (100% pass rate).
-- **Automated Flutter Tests:** 35 / 35 tests passing across all mobile widget/unit tests (`flutter analyze` report: 0 issues).
+- **Responsive Adaptability:** Tested down to 375px mobile viewport with zero horizontal overflow across payroll register and compliance tracker.
+- **Automated Vitest Tests:** 591 / 591 tests passing across all 42 test files (100% pass rate).
+- **Automated Flutter Tests:** 35 / 35 tests passing across all mobile widget/unit tests (`flutter analyze` report: 0 issues, 0 warnings).
 - **TypeScript Typecheck:** 0 errors across all monorepo workspaces (`packages/shared`, `packages/database`, `apps/api`, `apps/web`).
+
 

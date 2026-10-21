@@ -1043,6 +1043,42 @@ flowchart TD
 5. **Daily Wage Exemption ($\le$ ₹176/day):** Employees whose average daily wage is $\le$ ₹176 (17,600 paise) are exempt from the 0.75% employee contribution. The employer remains obligated to remit the 3.25% employer contribution.
 6. **Compound Idempotency Guarantee:** A compound unique index `idx_statutory_calc_period_emp` on `(payroll_period_id, employee_id)` in SQLite/D1 prevents duplicate calculation records for the same payroll period and employee. Re-calculating updates the existing row in place and produces an audited revision.
 
+---
+
+## 24. Days 34–40: Advances, Salary Ledger, Lifecycle, Bank Export & Compliance Architecture
+
+### 24.1 Advances & Recovery Partitioning
+- **Zero-Leakage Integer Partitioning:** When disbursing employee advances in installments (e.g. ₹10,000 in 3 installments), integer division remainder (`advanceAmount % installments`) is absorbed onto the final installment schedule (`scheduledAmount = i === count ? remaining : Math.min(amt, remaining)`), guaranteeing $\sum \text{Installments} \equiv \text{Principal}$.
+- **Net Pay Protection:** Deductions cannot reduce take-home pay below zero (`netPay = Math.max(0, gross - totalDeductions)`). Advance recoveries are paused/capped if available earnings are insufficient.
+
+### 24.2 Per-Component Salary Ledger (`salary_ledger_entries`)
+- Every payroll run records double-sided immutable ledger rows for audit reconciliation:
+  - `EARNING`: Basic, HRA, Conveyance, Special Allowance, Overtime, Bonus.
+  - `STATUTORY_DEDUCTION`: PF Employee, ESIC Employee, Professional Tax (PT), Labour Welfare Fund (LWF).
+  - `OTHER_DEDUCTION`: Advance Recovery, Uniform, PPE, Mess/Canteen.
+  - `EMPLOYER_CONTRIBUTION`: PF Employer, ESIC Employer, LWF Employer.
+  - `NET_PAY`: Authoritative Net Payable Amount.
+- Ledger reconciliation verifies: $\text{Total Earnings} - \text{Total Employee Deductions} \equiv \text{Total Net Pay}$ with 0 paise variance.
+
+### 24.3 Payroll Run Lifecycle & Strict Maker-Checker
+- State transitions: `DRAFT` $\to$ `PENDING_APPROVAL` $\to$ `FINALIZED` $\to$ `LOCKED`.
+- **Maker-Checker Separation:** The user who created the draft (`initiatedByUserId`) is strictly forbidden by the server from approving or finalizing the run (`initiatedByUserId !== approvedByUserId`).
+- **Rejection Workflow:** Authorized checkers can reject a run with a mandatory reason, resetting the status to `REJECTED` and auditing the rejection reason.
+- **Controlled Rerun:** Re-running a payroll run recalculates earnings and deductions only if the run is in `DRAFT` or `PENDING_APPROVAL`. Once `FINALIZED` or `LOCKED`, records are completely immutable.
+
+### 24.4 Bank Salary-Transfer Adapter & Payslips
+- **NEFT/RTGS CSV & TXT Export:** Standard corporate layout with Beneficiary Name, Account Number, IFSC, Net Amount (Rupees), and Reference ID.
+- **Batch Reconciliation:** Automatically verifies that batch total equals the sum of payslips' net pay before allowing export.
+- **Payslips:** Rendered as print-ready HTML with amount in words and masked PII (Bank account, PAN).
+
+### 24.5 Statutory Compliance Backend & Labour Licences
+- **Labour Licences (`labour_licences`):** Manages CLRA Principal, CLRA Contractor, Factory Act, and Shop & Establishment licences. Status is dynamically computed (`ACTIVE`, `EXPIRING_SOON` if $\le$ 30 days, `EXPIRED` if past `validTo`).
+- **EPFO Electronic Challan cum Return (ECR):** Official `#~#` delimited text file generator.
+- **ESIC Monthly Return:** CSV format return with IP Numbers and Gross Wages.
+- **Payment of Bonus Act, 1965 (Form C):** Annual register of bonus paid with 30-day working threshold.
+- **Compliance Tasks Workflow:** Automatic generation of recurring statutory tasks with due-date tracking and strict integrity (cannot mark `SUBMITTED` or `COMPLIED` without verified challan reference).
+
+
 
 
 

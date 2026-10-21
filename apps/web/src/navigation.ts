@@ -94,8 +94,8 @@ export const OPS_NAVIGATION: readonly NavItem[] = [
     label: "Statutory Compliance",
     icon: "shield-check",
     path: "/ops/compliance",
-    isComingSoon: true,
-    scheduledPhase: "Phase 4 / Day 29",
+    isComingSoon: false,
+    scheduledPhase: "Day 40",
   },
   {
     id: "ops-billing",

@@ -662,6 +662,45 @@ export function renderStatutoryBreakdownView(options: StatutoryBreakdownViewOpti
           `;
         }
 
+        const ptHtml = c.pt?.eligible
+          ? `
+            <div>
+              <div style="font-weight: 700; color: #4338ca;">
+                ${formatPaiseToRupees(c.ptPaise || 0)}
+              </div>
+              <div style="font-size: 11px; color: var(--text-secondary);">
+                ${c.pt.state || "GUJARAT"}
+              </div>
+            </div>
+          `
+          : `<span class="vd-badge" style="font-size: 10px;">EXEMPT</span>`;
+
+        const lwfHtml = c.lwf?.eligible
+          ? `
+            <div>
+              <div style="font-weight: 700; color: #0284c7;">
+                ${formatPaiseToRupees(c.lwfEmployeePaise || 0)}
+              </div>
+              <div style="font-size: 10px; color: var(--text-secondary);">
+                Empr: ${formatPaiseToRupees(c.lwfEmployerPaise || 0)}
+              </div>
+            </div>
+          `
+          : `<span class="vd-badge" style="font-size: 10px;">EXEMPT</span>`;
+
+        const bonusHtml = c.bonus?.eligible
+          ? `
+            <div>
+              <div style="font-weight: 700; color: #059669;">
+                +${formatPaiseToRupees(c.bonusPaise || 0)}
+              </div>
+              <div style="font-size: 10px; color: var(--text-secondary);">
+                ${c.bonus.bonusPercent}% statutory
+              </div>
+            </div>
+          `
+          : `<span style="font-size: 11px; color: var(--text-secondary);">&mdash;</span>`;
+
         return `
           <tr style="border-bottom: 1px solid var(--border-default);">
             <td style="padding: 12px 14px;">
@@ -688,6 +727,15 @@ export function renderStatutoryBreakdownView(options: StatutoryBreakdownViewOpti
               ${esicEmployerHtml}
             </td>
             <td style="padding: 12px 14px;">
+              ${ptHtml}
+            </td>
+            <td style="padding: 12px 14px;">
+              ${lwfHtml}
+            </td>
+            <td style="padding: 12px 14px;">
+              ${bonusHtml}
+            </td>
+            <td style="padding: 12px 14px;">
               <div style="font-size: 14px; font-weight: 800; color: #15803d;">
                 ${formatPaiseToRupees(c.netSalaryPaise)}
               </div>
@@ -711,7 +759,7 @@ export function renderStatutoryBreakdownView(options: StatutoryBreakdownViewOpti
             Statutory PF & ESIC Engine: ${monthName} ${period.periodYear}
           </h1>
           <p style="margin: 0; color: var(--text-secondary); font-size: 14px;">
-            Authoritative computation for ${period.startDate} to ${period.endDate}. Integer paise precision, EPS statutory cap, and Rule 57 rounding.
+            Authoritative computation for ${period.startDate} to ${period.endDate}. Integer paise precision, PF, ESIC, State PT Slabs, LWF, and Bonus Act 1965.
           </p>
         </div>
         <div style="display: flex; gap: 8px;">
@@ -726,54 +774,66 @@ export function renderStatutoryBreakdownView(options: StatutoryBreakdownViewOpti
         <span style="font-size: 24px; line-height: 1;">⚖️</span>
         <div>
           <div style="font-weight: 800; font-size: 14px; color: #1e40af; margin-bottom: 4px;">
-            Statutory Compliance Baselines &bull; Ministry of Labour & Employment Rules
+            Statutory Compliance Baselines &bull; Central & State Acts
           </div>
           <div style="font-size: 12px; color: #1e3a8a; line-height: 1.5;">
-            <strong>EPF Act 1952:</strong> Employee contribution is strictly 12.0% on basic wages (capped at ₹15,000 / 1,500,000 paise). Employer contribution is 12.0% with Pension Scheme (EPS) capped at ₹1,250 / 125,000 paise (8.33% of ₹15,000 ceiling), EPF balance (3.67%), EDLI (0.50%), and EPF Admin charges (0.50%).<br/>
-            <strong>ESI Act 1948:</strong> Remuneration threshold of ₹21,000 / 2,100,000 paise strictly excludes overtime when evaluating eligibility. If eligible, contribution is 0.75% (employee) and 3.25% (employer) computed on total gross including overtime, rounded up to the next higher rupee pursuant to ESI Rule 57. Average daily wage &le; ₹176 is exempt from employee deduction.
+            <strong>EPF Act 1952:</strong> 12.0% employee share on basic wages (capped at ₹15,000 / 1,500,000 paise). Employer contribution 12.0% (EPS capped at ₹1,250, EPF balance, EDLI 0.50%, Admin 0.50%).<br/>
+            <strong>ESI Act 1948:</strong> Threshold ₹21,000 strictly excludes overtime. 0.75% employee + 3.25% employer, rounded up under Rule 57.<br/>
+            <strong>Professional Tax (PT):</strong> State slab evaluations (Gujarat ₹200 > ₹12k; Maharashtra ₹175/₹200 with Feb ₹300 adjustment; Karnataka ₹200 &ge; ₹15k).<br/>
+            <strong>Labour Welfare Fund & Bonus:</strong> LWF half-yearly rates (June/Dec) + Payment of Bonus Act 1965 (8.33% on min ₹7,000 wage ceiling with 30-day eligibility).
           </div>
         </div>
       </div>
 
       <!-- Stat Cards -->
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
         <div style="background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 16px;">
           <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--primary);">PF Employee (12%)</div>
-          <div style="font-size: 24px; font-weight: 800; margin-top: 4px; color: var(--primary);">
+          <div style="font-size: 22px; font-weight: 800; margin-top: 4px; color: var(--primary);">
             ${formatPaiseToRupees(summary.pf.totalEmployeePaise)}
           </div>
           <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">
-            Base Wages: ${formatPaiseToRupees(summary.pf.totalWagesPaise)}
+            Base: ${formatPaiseToRupees(summary.pf.totalWagesPaise)}
           </div>
         </div>
 
         <div style="background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 16px;">
-          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #1e293b;">Employer PF Split</div>
-          <div style="font-size: 24px; font-weight: 800; margin-top: 4px; color: #1e293b;">
-            ${formatPaiseToRupees(summary.pf.totalEmployerPaise)}
-          </div>
-          <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">
-            EPS: ${formatPaiseToRupees(summary.pf.totalEmployerEpsPaise)} &bull; EPF: ${formatPaiseToRupees(summary.pf.totalEmployerEpfPaise)}
-          </div>
-        </div>
-
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 16px;">
-          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #b45309;">ESIC Total (0.75% + 3.25%)</div>
-          <div style="font-size: 24px; font-weight: 800; margin-top: 4px; color: #b45309;">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #b45309;">ESIC Total</div>
+          <div style="font-size: 22px; font-weight: 800; margin-top: 4px; color: #b45309;">
             ${formatPaiseToRupees(summary.esic.totalEmployeePaise + summary.esic.totalEmployerPaise)}
           </div>
           <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">
-            Emp: ${formatPaiseToRupees(summary.esic.totalEmployeePaise)} &bull; Empr: ${formatPaiseToRupees(summary.esic.totalEmployerPaise)}
+            Emp: ${formatPaiseToRupees(summary.esic.totalEmployeePaise)}
+          </div>
+        </div>
+
+        <div style="background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 16px;">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #4338ca;">Professional Tax (PT)</div>
+          <div style="font-size: 22px; font-weight: 800; margin-top: 4px; color: #4338ca;">
+            ${formatPaiseToRupees(summary.pt?.totalDeductionPaise || 0)}
+          </div>
+          <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">
+            ${summary.pt?.totalEligibleEmployees || 0} Eligible Workers
+          </div>
+        </div>
+
+        <div style="background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 16px;">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #0284c7;">Labour Welfare Fund</div>
+          <div style="font-size: 22px; font-weight: 800; margin-top: 4px; color: #0284c7;">
+            ${formatPaiseToRupees((summary.lwf?.totalEmployeePaise || 0) + (summary.lwf?.totalEmployerPaise || 0))}
+          </div>
+          <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">
+            Emp: ${formatPaiseToRupees(summary.lwf?.totalEmployeePaise || 0)}
           </div>
         </div>
 
         <div style="background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 16px;">
           <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #15803d;">Total Net Disbursal</div>
-          <div style="font-size: 24px; font-weight: 900; margin-top: 4px; color: #15803d;">
+          <div style="font-size: 22px; font-weight: 900; margin-top: 4px; color: #15803d;">
             ${formatPaiseToRupees(summary.totalNetSalaryPaise)}
           </div>
           <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">
-            Total Gross: ${formatPaiseToRupees(summary.totalGrossEarningsPaise)} (${summary.totalEmployeesCalculated} Workers)
+            ${summary.totalEmployeesCalculated} Workers Processed
           </div>
         </div>
       </div>
@@ -785,11 +845,14 @@ export function renderStatutoryBreakdownView(options: StatutoryBreakdownViewOpti
             <tr style="background: #f8fafc; border-bottom: 2px solid var(--border-default); font-size: 11px; text-transform: uppercase; color: var(--text-secondary); font-weight: 700;">
               <th style="padding: 12px 14px;">Employee</th>
               <th style="padding: 12px 14px;">Earned Gross</th>
-              <th style="padding: 12px 14px;">PF Employee (12%)</th>
-              <th style="padding: 12px 14px;">PF Employer Split</th>
-              <th style="padding: 12px 14px;">ESIC Employee (0.75%)</th>
-              <th style="padding: 12px 14px;">ESIC Employer (3.25%)</th>
-              <th style="padding: 12px 14px;">Net Take-Home Pay</th>
+              <th style="padding: 12px 14px;">PF Emp (12%)</th>
+              <th style="padding: 12px 14px;">PF Empr Split</th>
+              <th style="padding: 12px 14px;">ESIC Emp (0.75%)</th>
+              <th style="padding: 12px 14px;">ESIC Empr (3.25%)</th>
+              <th style="padding: 12px 14px;">PT Deduct</th>
+              <th style="padding: 12px 14px;">LWF (Emp/Empr)</th>
+              <th style="padding: 12px 14px;">Bonus Accrual</th>
+              <th style="padding: 12px 14px;">Net Take-Home</th>
               <th style="padding: 12px 14px;">Status</th>
             </tr>
           </thead>
@@ -801,3 +864,214 @@ export function renderStatutoryBreakdownView(options: StatutoryBreakdownViewOpti
     </div>
   `;
 }
+
+export interface PayrollRegisterViewOptions {
+  run: {
+    id: string;
+    status: string;
+    periodMonth: number;
+    periodYear: number;
+    startDate: string;
+    endDate: string;
+    totalEmployees?: number | null;
+    totalGrossPaise?: number | null;
+    totalDeductionsPaise?: number | null;
+    totalNetPaise?: number | null;
+    initiatedByUserId?: string | null;
+    approvedByUserId?: string | null;
+    rejectionReason?: string | null;
+  };
+  entries: Array<{
+    payslipId: string;
+    employeeCode: string;
+    fullName: string;
+    trade: string;
+    bankAccountNumber: string;
+    bankIfscCode: string | null;
+    pan: string;
+    uan: string;
+    payableDays: number;
+    basicEarnedPaise: number;
+    hraEarnedPaise: number;
+    otPayPaise: number;
+    bonusPaise: number;
+    grossEarningsPaise: number;
+    pfEmployeePaise: number;
+    esicEmployeePaise: number;
+    ptPaise: number;
+    lwfEmployeePaise: number;
+    advancesDeductionPaise: number;
+    otherDeductionsPaise: number;
+    totalDeductionsPaise: number;
+    netPayablePaise: number;
+    pfEmployerPaise: number;
+    esicEmployerPaise: number;
+    lwfEmployerPaise: number;
+    totalEmployerCostPaise: number;
+    totalCtcPaise: number;
+  }>;
+  isOpsUser: boolean;
+}
+
+/**
+ * Renders the authoritative Ops/Client Payroll Register View
+ */
+export function renderPayrollRegisterView(options: PayrollRegisterViewOptions): string {
+  const { run, entries, isOpsUser } = options;
+
+  const statusBadge =
+    run.status === "LOCKED"
+      ? `<span class="vd-badge" style="background: #166534; color: #fff; padding: 4px 10px; border-radius: 9999px; font-weight: 700; font-size: 11px;">🔒 LOCKED</span>`
+      : run.status === "FINALIZED"
+      ? `<span class="vd-badge" style="background: #1e40af; color: #fff; padding: 4px 10px; border-radius: 9999px; font-weight: 700; font-size: 11px;">✓ FINALIZED</span>`
+      : run.status === "PENDING_APPROVAL"
+      ? `<span class="vd-badge" style="background: #b45309; color: #fff; padding: 4px 10px; border-radius: 9999px; font-weight: 700; font-size: 11px;">⏳ PENDING CHECKER APPROVAL</span>`
+      : run.status === "REJECTED"
+      ? `<span class="vd-badge" style="background: #991b1b; color: #fff; padding: 4px 10px; border-radius: 9999px; font-weight: 700; font-size: 11px;">✕ REJECTED</span>`
+      : `<span class="vd-badge" style="background: #4b5563; color: #fff; padding: 4px 10px; border-radius: 9999px; font-weight: 700; font-size: 11px;">📝 DRAFT</span>`;
+
+  const rejectionAlert = run.rejectionReason
+    ? `<div style="margin-bottom: 20px; padding: 14px 18px; background: #fef2f2; border: 1px solid #fecaca; border-radius: var(--radius-md); color: #991b1b; font-size: 13px;">
+        <strong>Checker Rejection Reason:</strong> ${run.rejectionReason}
+       </div>`
+    : "";
+
+  let actionButtonsHtml = "";
+  if (isOpsUser) {
+    if (run.status === "DRAFT") {
+      actionButtonsHtml = `
+        <button onclick="window.submitForApproval('${run.id}')" class="vd-button vd-button-primary" style="padding: 8px 16px; font-weight: 700;">
+          Submit for Checker Approval
+        </button>
+      `;
+    } else if (run.status === "PENDING_APPROVAL") {
+      actionButtonsHtml = `
+        <button onclick="window.approveAndFinalize('${run.id}')" class="vd-button vd-button-success" style="padding: 8px 16px; font-weight: 700; background: #15803d; color: white;">
+          ✓ Approve & Finalize (Checker)
+        </button>
+        <button onclick="window.promptRejectRun('${run.id}')" class="vd-button" style="padding: 8px 16px; font-weight: 700; background: #dc2626; color: white; margin-left: 8px;">
+          ✕ Reject Run
+        </button>
+      `;
+    } else if (run.status === "FINALIZED") {
+      actionButtonsHtml = `
+        <button onclick="window.lockRun('${run.id}')" class="vd-button" style="padding: 8px 16px; font-weight: 700; background: #0f172a; color: white;">
+          🔒 Lock Payroll
+        </button>
+        <a href="/api/v1/payroll/runs/${run.id}/bank-export" class="vd-button vd-button-secondary" style="padding: 8px 16px; font-weight: 700; margin-left: 8px; text-decoration: none;">
+          Export NEFT CSV
+        </a>
+      `;
+    }
+  }
+
+  const rowsHtml = entries.map((e) => `
+    <tr style="border-bottom: 1px solid var(--border-default); hover: background: #f8fafc;">
+      <td style="padding: 10px 14px;">
+        <div style="font-weight: 700;">${e.fullName}</div>
+        <div style="font-size: 11px; color: var(--text-secondary);">${e.employeeCode} · ${e.trade}</div>
+      </td>
+      <td style="padding: 10px 14px; font-family: monospace; font-size: 11px;">
+        <div>${e.bankAccountNumber}</div>
+        <div style="color: var(--text-secondary);">${e.bankIfscCode || "—"}</div>
+      </td>
+      <td style="padding: 10px 14px; text-align: center; font-weight: 700;">${e.payableDays}</td>
+      <td style="padding: 10px 14px; text-align: right; font-weight: 700; color: #1e40af;">
+        ${formatPaiseToRupees(e.grossEarningsPaise)}
+      </td>
+      <td style="padding: 10px 14px; text-align: right;">${formatPaiseToRupees(e.pfEmployeePaise)}</td>
+      <td style="padding: 10px 14px; text-align: right;">${formatPaiseToRupees(e.esicEmployeePaise)}</td>
+      <td style="padding: 10px 14px; text-align: right;">${formatPaiseToRupees(e.ptPaise)}</td>
+      <td style="padding: 10px 14px; text-align: right;">${formatPaiseToRupees(e.advancesDeductionPaise)}</td>
+      <td style="padding: 10px 14px; text-align: right; font-weight: 700; color: #b91c1c;">
+        ${formatPaiseToRupees(e.totalDeductionsPaise)}
+      </td>
+      <td style="padding: 10px 14px; text-align: right; font-weight: 800; color: #15803d; font-size: 14px;">
+        ${formatPaiseToRupees(e.netPayablePaise)}
+      </td>
+      <td style="padding: 10px 14px; text-align: right; color: var(--text-secondary);">
+        ${formatPaiseToRupees(e.totalEmployerCostPaise)}
+      </td>
+      <td style="padding: 10px 14px; text-align: center;">
+        <a href="/api/v1/payroll/payslips/${e.payslipId}/html" target="_blank" class="vd-link" style="font-size: 11px; font-weight: 700;">
+          Payslip ↗
+        </a>
+      </td>
+    </tr>
+  `).join("");
+
+  return `
+    <div class="vd-page-container" style="padding: 24px; max-width: 1400px; margin: 0 auto;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <h1 style="font-size: 24px; font-weight: 800; margin: 0; color: var(--text-primary);">
+              Payroll Register & Audit Ledger
+            </h1>
+            ${statusBadge}
+          </div>
+          <p style="margin: 4px 0 0 0; color: var(--text-secondary); font-size: 14px;">
+            Period: ${run.periodMonth}/${run.periodYear} (${run.startDate} to ${run.endDate}) · Authoritative Backend Records
+          </p>
+        </div>
+        <div>
+          ${actionButtonsHtml}
+        </div>
+      </div>
+
+      ${rejectionAlert}
+
+      <!-- KPI Summary Cards -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px;">
+        <div style="background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 16px;">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary);">Headcount</div>
+          <div style="font-size: 24px; font-weight: 800; margin-top: 4px;">${entries.length} Workers</div>
+        </div>
+        <div style="background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 16px;">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #1e40af;">Total Gross Wages</div>
+          <div style="font-size: 24px; font-weight: 800; margin-top: 4px; color: #1e40af;">
+            ${formatPaiseToRupees(run.totalGrossPaise || 0)}
+          </div>
+        </div>
+        <div style="background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 16px;">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #b91c1c;">Total Deductions</div>
+          <div style="font-size: 24px; font-weight: 800; margin-top: 4px; color: #b91c1c;">
+            ${formatPaiseToRupees(run.totalDeductionsPaise || 0)}
+          </div>
+        </div>
+        <div style="background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 16px;">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #15803d;">Total Net Payout</div>
+          <div style="font-size: 24px; font-weight: 900; margin-top: 4px; color: #15803d;">
+            ${formatPaiseToRupees(run.totalNetPaise || 0)}
+          </div>
+        </div>
+      </div>
+
+      <!-- Full Table -->
+      <div style="background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+          <thead>
+            <tr style="background: #f8fafc; border-bottom: 2px solid var(--border-default); font-size: 11px; text-transform: uppercase; color: var(--text-secondary); font-weight: 700;">
+              <th style="padding: 12px 14px;">Employee</th>
+              <th style="padding: 12px 14px;">Bank & IFSC</th>
+              <th style="padding: 12px 14px; text-align: center;">Days</th>
+              <th style="padding: 12px 14px; text-align: right;">Gross Pay</th>
+              <th style="padding: 12px 14px; text-align: right;">PF (12%)</th>
+              <th style="padding: 12px 14px; text-align: right;">ESIC (0.75%)</th>
+              <th style="padding: 12px 14px; text-align: right;">PT</th>
+              <th style="padding: 12px 14px; text-align: right;">Advances</th>
+              <th style="padding: 12px 14px; text-align: right;">Total Deduct</th>
+              <th style="padding: 12px 14px; text-align: right;">Net Pay</th>
+              <th style="padding: 12px 14px; text-align: right;">ER Liab</th>
+              <th style="padding: 12px 14px; text-align: center;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+

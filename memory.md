@@ -439,6 +439,19 @@
      - Client portal users can only query breakdown records for workers actively deployed to their client company.
 - **Consequences:** Strict legal compliance with EPFO and ESIC regulations, zero duplicate rows, complete mathematical audit traceability, and seamless integration with Day 32 earnings pipeline.
 
+### ADR 039: Full Payroll Lifecycle, Ledger Rebalancing, Maker-Checker & Statutory Compliance (Days 34–40)
+- **Date:** 21 October 2026 (Days 34–40 Combined Milestone)
+- **Status:** **Accepted & Enforced**
+- **Context:** Delivering an end-to-end usable payroll and compliance system with mathematical financial integrity, statutory state slabs (PT, LWF, Bonus), advances, per-component ledger, lifecycle states, bank transfers, payslips, and compliance reporting.
+- **Decisions:**
+  1. **Dual-Entry Salary Ledger (`salary_ledger_entries`):** Every payroll run produces an immutable ledger capturing EARNING, STATUTORY_DEDUCTION, OTHER_DEDUCTION, EMPLOYER_CONTRIBUTION, and NET_PAY with zero paise variance across layers.
+  2. **Advance Recovery Remainder Partitioning:** When dividing an advance amount into installments, division remainder is absorbed on the final installment schedule, eliminating floating point loss.
+  3. **Strict Maker-Checker Separation:** `initiatedByUserId` is permanently stored on `payroll_runs`. The creator is barred from self-approving or finalizing the run. A separately authenticated checker must review and approve or reject with reason.
+  4. **Run Immutability:** Once a run reaches `FINALIZED` or `LOCKED`, controlled rerun is strictly forbidden.
+  5. **Official EPFO Delimited Format (#~#):** ECR generation adheres strictly to the official EPFO delimited format with integer rupee rounding.
+  6. **Compliance Filing Integrity:** Compliance tasks cannot transition to `SUBMITTED` or `COMPLIED` without an authoritative challan receipt reference and filing date.
+- **Consequences:** Flawless financial auditability, zero leakages, compliance with Indian statutory bodies, and complete prevention of unauthorized self-approvals.
+
 ---
 
 ## 2. Critical Domain Invariants & Constants

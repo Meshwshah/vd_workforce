@@ -25,7 +25,7 @@
 | **Phase 4** | Days 15–25 | Deployments, Sites, Geofencing, Biometrics & Shift Management | **100% Complete** (Days 15–25 Done) |
 | **Phase 5** | Days 26–32 | Client Portal Attendance/OT, Leaves, Vacancies, Payroll Config & Payable Days | **100% Complete** (Days 26–32 Done) |
 | **Priority Milestone** | Post-Day 32 | Attendance Supervisor System & Central Server Calculation Authority | **100% Complete** (Verified & Tested) |
-| **Phase 6** | Days 33–44 | Salary Structures, Statutory Compliance, EPF/ESIC & Payroll | **In Progress** (Day 33 Completed) |
+| **Phase 6** | Days 33–40 | Statutory Compliance, Advances, Net Pay, Ledger, Run Lifecycle, Payslips, History & Compliance Tracker | **100% Complete** (Days 33–40 Done) |
 | **Phase 7** | Days 45–54 | Client Portal, Attendance Verification, Invoicing & Billing | Planned |
 | **Phase 8** | Days 55–60 | E2E Integration, Load Testing, Disaster Recovery & Go-Live | Planned |
 
@@ -748,13 +748,59 @@
   - [x] Multi-tenant client-isolated listing and summary endpoints (`GET /api/v1/ops/payroll/statutory/breakdown`, `GET /api/v1/ops/payroll/statutory/summary`).
   - [x] Web UI component `renderStatutoryBreakdownView` and interactive preview tab at `/ops/payroll?tab=statutory`.
   - [x] 9 automated tests in `tests/day33_statutory_pf_esic_engine.test.ts` passing 100%. Total suite: 556 tests passing.
-- **Day 34:** Professional Tax (PT) & Labor Welfare Fund (LWF) State Slabs. (STOPPED - Not started).
-- **Day 35:** Income Tax / TDS Deduction Rules.
-- **Day 36:** Payroll Period Master & Calculation Pipeline.
-- **Day 37:** Payroll Run Execution & Net Salary Computation (Integer paise guarantees).
-- **Day 38:** Payslip Generation (HTML to PDF via Cloudflare Browser Rendering / Workers).
-- **Day 39:** Statutory Compliance Filing Reports (ECR for PF, Monthly ESIC returns).
-- **Day 40:** Payroll Finalization & Locking Mechanism.
+- **Day 34:** Professional Tax (PT), Labour Welfare Fund (LWF) & Statutory Bonus (COMPLETED).
+  - [x] Forward database migration `0019_payroll_advances_ledger_compliance.sql`.
+  - [x] Professional Tax (PT) state-specific calculation engine (`calculatePt`): Gujarat (gross > ₹12k → ₹200), Maharashtra (Feb ₹300 adjustment reconciling to ₹2,500 annual cap, female ₹25,000 exemption), Karnataka slabs.
+  - [x] Labour Welfare Fund (LWF) calculation engine (`calculateLwf`): Semi-annual June/Dec statutory deduction schedules.
+  - [x] Payment of Bonus Act, 1965 engine (`calculateBonus`): 8.33% statutory accrual with ₹7,000 ceiling and 30 working days threshold.
+  - [x] 10 automated tests in `tests/day34_pt_lwf_bonus.test.ts` passing 100%.
+
+- **Day 35:** Advances Management, Other Deductions, Net Pay & Component Salary Ledger (COMPLETED).
+  - [x] Employee advances disbursement service (`AdvanceService.createAdvance`): exact integer division with remainder absorbing onto final installment (zero-leakage guarantee).
+  - [x] Advance recovery schedules (`advance_recovery_schedules`) and non-statutory deductions (`payroll_deductions`) for PPE, uniform, canteen/mess.
+  - [x] Net pay computation protected against negative salary.
+  - [x] Per-component salary ledger (`salary_ledger_entries`) recording EARNING, STATUTORY_DEDUCTION, OTHER_DEDUCTION, EMPLOYER_CONTRIBUTION, and NET_PAY.
+  - [x] 4 automated tests in `tests/day35_advances_deductions_net_pay_ledger.test.ts` passing 100%.
+
+- **Day 36:** Payroll Run Lifecycle, Pre-run Validation & Controlled Rerun (COMPLETED).
+  - [x] Full payroll run lifecycle engine (`PayrollRunService`): `DRAFT` → `PENDING_APPROVAL` → `FINALIZED` → `LOCKED`.
+  - [x] Pre-run validation report checking for negative net pay, missing bank/IFSC details, missing PAN, and unapproved overtime claims.
+  - [x] Strict Maker-Checker separation: The run creator cannot approve their own run (`initiatedByUserId !== approvedByUserId`).
+  - [x] Controlled rerun permitted only while in `DRAFT` or `PENDING_APPROVAL`; strictly forbidden once `FINALIZED` or `LOCKED`.
+  - [x] 5 automated tests in `tests/day36_payroll_run_lifecycle_locking.test.ts` passing 100%.
+
+- **Day 37:** Payslip Generator & Bank Salary-Transfer Export (COMPLETED).
+  - [x] Payslip generator (`PayslipService`): Currency formatting, amount in words ("Rupees ... Only"), PII masking.
+  - [x] Individual and batch print-ready HTML payslips with dual earnings/deductions tables and employer header.
+  - [x] Bank salary-transfer export adapter (`BankTransferService`): NEFT/RTGS standard CSV and fixed-width TXT layouts.
+  - [x] Batch checksum and total amount reconciliation verifying zero discrepancy between bank export and run net pay.
+  - [x] 5 automated tests in `tests/day37_payslips_bank_transfer_export.test.ts` passing 100%.
+
+- **Day 38:** Payroll Accuracy Verification & Multi-layer Reconciliation (COMPLETED).
+  - [x] Hand-calculated edge cases: Mid-month joining (15/30 days), mid-month exit (10/31 days), Maharashtra Feb ₹300 PT cap, ESIC wage ceiling boundary (₹21,000 eligible vs ₹21,001 exempt), ESIC daily wage exemption ($\le$ ₹176/day).
+  - [x] Advance remainder partitioning verification: ₹10,000 in 3 installments = 333,333 + 333,333 + 333,334 paise.
+  - [x] Multi-layer financial reconciliation across Services, Ledger, Payslips, and Bank Transfer Batches with zero difference.
+  - [x] 7 automated tests in `tests/day38_payroll_reconciliation_accuracy.test.ts` passing 100%.
+
+- **Day 39:** Payroll History Register, Client Summaries & Maker-Checker Approval (COMPLETED).
+  - [x] Authoritative Ops payroll history and employee register service (`PayrollHistoryService.getPayrollHistory`, `getPayrollRegister`).
+  - [x] Checker rejection workflow (`rejectRun`) with mandatory rejection reason and audit trail.
+  - [x] Client Portal tenant isolation: Client users see only workers deployed to their company; bank accounts and PAN strictly masked.
+  - [x] Client billing cost summary with 8.5% management margin and GST estimation.
+  - [x] Worker YTD historical summary (`getWorkerPayrollSummary`).
+  - [x] UI component `renderPayrollRegisterView` in `apps/web/src/components/payroll.ts`.
+  - [x] 2 automated tests in `tests/day39_payroll_history_maker_checker.test.ts` passing 100%.
+
+- **Day 40:** Compliance Backend & Ops Tracker UI (COMPLETED).
+  - [x] Labour Licences registry (`labour_licences`) supporting CLRA Contractor, Factory Act, and Shop & Establishment licences with worker capacity tracking and dynamic expiry calculation (`ACTIVE`, `EXPIRING_SOON`, `EXPIRED`).
+  - [x] EPFO Electronic Challan cum Return (ECR) text file generator with `#~#` delimited layout.
+  - [x] ESIC monthly contribution return generator (CSV format).
+  - [x] Payment of Bonus Act, 1965 Form C annual bonus register generator with 30-day working threshold.
+  - [x] Compliance task workflow (`compliance_tasks`) with recurrence, due-date reminders, duplicate prevention, and strict validation preventing `SUBMITTED` or `COMPLIED` status without verified challan receipts.
+  - [x] Ops Compliance Tracker UI component `renderComplianceTrackerView` in `apps/web/src/components/compliance.ts` and preview route `/ops/compliance`.
+  - [x] 2 automated tests in `tests/day40_compliance_backend_tracker.test.ts` passing 100%.
+
+> **[MANDATORY EXECUTION BOUNDARY]** Days 34–40 milestone completed and verified. Stopped strictly after Day 40. Days 41+ are NOT started. Total automated tests passing: 591 Vitest + 35 Flutter tests. Zero TypeScript errors. Zero Flutter analyze issues.
 
 ### Phase 5: Client Portal, Billing & Invoicing (Days 31–40)
 - **Day 31:** Client Portal Authentication & Scoped Dashboard.

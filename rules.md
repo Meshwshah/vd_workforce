@@ -378,6 +378,44 @@ Before creating or transferring any deployment, the engine must verify:
 - Statutory calculation runs for a payroll period must be strictly idempotent. The compound unique index on `(payroll_period_id, employee_id)` prevents duplicate records at the database level.
 - Re-calculating an employee or period updates the existing row and logs an audit trail event attributing the recalculation to the requesting operator.
 
+---
+
+## 16. Payroll Completion, Maker-Checker, and Compliance Invariants (Days 34–40)
+
+### Rule 16.1: Professional Tax & LWF State Slabs
+- Professional Tax (PT) calculations must adhere to state-specific legislative schedules:
+  - Gujarat: Gross > ₹12,000 $\implies$ ₹200/month.
+  - Maharashtra: Gross ₹7,501–₹10,000 $\implies$ ₹175/month; Gross > ₹10,000 $\implies$ ₹200/month for March–January, and ₹300 for February (reconciling to exact ₹2,500 statutory annual cap); female employees earning $\le$ ₹25,000 are completely exempt.
+  - Karnataka: Gross $\ge$ ₹15,000 $\implies$ ₹200/month.
+- Labour Welfare Fund (LWF) is collected semi-annually (June & December payroll runs) with exact state-specific employer/employee splits.
+
+### Rule 16.2: Payment of Bonus Act, 1965 Invariants
+- Statutory bonus is accrued at 8.33% (up to 20%) on Basic+DA, capped at ₹7,000 (700,000 paise) or the state minimum wage (whichever is higher).
+- Eligibility requires a minimum of 30 working days in the accounting year.
+- Bonus accrual is tracked in `bonus_paise` and reported on Form C; it is not distributed as regular monthly take-home salary unless explicitly disbursed as an annual festival bonus.
+
+### Rule 16.3: Advances Partitioning & Net Pay Protection
+- Advance disbursement installments must use integer division remainder absorption on the final installment (`i === count ? remaining : Math.min(amt, remaining)`), guaranteeing zero lost paise across installments.
+- Net pay must never be negative (`netPay = Math.max(0, gross - totalDeductions)`). If earnings are insufficient, scheduled deductions must be paused or pro-rated.
+
+### Rule 16.4: Per-Component Salary Ledger Reconciliation
+- Every payroll run must generate double-sided ledger entries (`salary_ledger_entries`) across all five component types: `EARNING`, `STATUTORY_DEDUCTION`, `OTHER_DEDUCTION`, `EMPLOYER_CONTRIBUTION`, and `NET_PAY`.
+- Financial balance invariant: $\sum \text{Earnings} - \sum \text{Employee Deductions} \equiv \sum \text{Net Pay}$ with zero variance.
+
+### Rule 16.5: Strict Maker-Checker Separation & Controlled Rerun
+- The user who created/submitted the payroll run draft (`initiatedByUserId`) is strictly forbidden by the server from approving or finalizing the run (`initiatedByUserId !== approvedByUserId`). An independent checker must approve.
+- Rejection requires a mandatory reason (non-empty string) recorded in the central audit log.
+- Controlled rerun is permitted only while the run is in `DRAFT` or `PENDING_APPROVAL`. Once `FINALIZED` or `LOCKED`, the records are immutable.
+
+### Rule 16.6: Bank Export Reconciliation Invariant
+- Bank transfer batches must verify that total batch amount equals the exact sum of approved employee net pay amounts before generating NEFT/RTGS files. Discrepancies block export generation.
+
+### Rule 16.7: Statutory Compliance Filing Integrity
+- Compliance tasks must never be marked `SUBMITTED` or `COMPLIED` without a verified government challan receipt reference and filing date.
+- EPFO ECR text files must strictly adhere to the official `#~#` delimited layout with integer rupee rounding.
+- Labour Licence statuses must dynamically reflect expiry dates: `ACTIVE` if $> 30$ days to renewal/validity, `EXPIRING_SOON` if $\le 30$ days, and `EXPIRED` if past `validTo`.
+
+
 
 
 

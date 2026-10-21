@@ -86,6 +86,8 @@ import {
   renderAssignSalaryStructureModal,
   renderPayrollRunPreviewView,
   renderStatutoryBreakdownView,
+  renderPayrollRegisterView,
+  renderComplianceTrackerView,
   renderSupervisorAssignmentsView,
   renderSupervisorAttendanceView,
 } from "../src/index";
@@ -107,7 +109,8 @@ function renderPreviewBanner(currentPath: string): string {
     { label: "📋 Attendance & Bio", path: "/ops/attendance" },
     { label: "🌴 Leave Queue", path: "/ops/leaves" },
     { label: "📥 Vacancy Inbox", path: "/ops/vacancies" },
-    { label: "💰 Payroll Config", path: "/ops/payroll" },
+    { label: "💰 Payroll & Register", path: "/ops/payroll" },
+    { label: "⚖️ Compliance & Licences", path: "/ops/compliance" },
     { label: "👷 Supervisors", path: "/ops/supervisors" },
     { label: "📱 Supervisor Roster", path: "/supervisor/attendance" },
     { label: "🎯 Recruitment", path: "/ops/recruitment" },
@@ -1544,6 +1547,9 @@ function buildOpsPayroll(urlParams?: URLSearchParams): string {
       <a href="/ops/payroll?tab=statutory" class="vd-btn ${activeTab === 'statutory' ? 'vd-btn-primary' : 'vd-btn-secondary'}" style="padding: 7px 16px; font-size: 13px;">
         🏛️ Statutory PF & ESIC Engine (Day 33)
       </a>
+      <a href="/ops/payroll?tab=register" class="vd-btn ${activeTab === 'register' ? 'vd-btn-primary' : 'vd-btn-secondary'}" style="padding: 7px 16px; font-size: 13px;">
+        📜 Payroll Register & Audit Ledger (Days 36-39)
+      </a>
     </div>
   `;
 
@@ -1794,6 +1800,122 @@ function buildOpsPayroll(urlParams?: URLSearchParams): string {
       "Statutory PF & ESIC Engine",
       ["Home", "Payroll Engine", "Statutory Breakdown (Day 33)"],
       tabsHtml + statutoryContent + statutoryScript,
+    );
+  }
+
+  if (activeTab === "register") {
+    const registerContent = renderPayrollRegisterView({
+      run: {
+        id: "run-2026-10-01",
+        status: "FINALIZED",
+        periodMonth: 10,
+        periodYear: 2026,
+        startDate: "2026-10-01",
+        endDate: "2026-10-31",
+        totalEmployees: 3,
+        totalGrossPaise: 4957077,
+        totalDeductionsPaise: 426800,
+        totalNetPaise: 4530277,
+        initiatedByUserId: "usr-maker-ops",
+        approvedByUserId: "usr-checker-admin",
+      },
+      entries: [
+        {
+          payslipId: "ps-001",
+          employeeCode: "VDWF-2026-0001",
+          fullName: "Anand Verma",
+          trade: "CNC Operator",
+          bankAccountNumber: "987654321001",
+          bankIfscCode: "HDFC0001111",
+          pan: "ABCDE1111A",
+          uan: "101234567890",
+          payableDays: 30,
+          basicEarnedPaise: 1935484,
+          hraEarnedPaise: 483871,
+          otPayPaise: 177400,
+          bonusPaise: 58310,
+          grossEarningsPaise: 2887077,
+          pfEmployeePaise: 180000,
+          esicEmployeePaise: 0,
+          ptPaise: 20000,
+          lwfEmployeePaise: 0,
+          advancesDeductionPaise: 0,
+          otherDeductionsPaise: 0,
+          totalDeductionsPaise: 200000,
+          netPayablePaise: 2687077,
+          pfEmployerPaise: 180000,
+          esicEmployerPaise: 0,
+          lwfEmployerPaise: 0,
+          totalEmployerCostPaise: 195000,
+          totalCtcPaise: 3082077,
+        },
+        {
+          payslipId: "ps-002",
+          employeeCode: "VDWF-2026-0002",
+          fullName: "Pooja Sharma",
+          trade: "Quality Inspector",
+          bankAccountNumber: "987654321002",
+          bankIfscCode: "HDFC0002222",
+          pan: "ABCDE2222B",
+          uan: "101234567891",
+          payableDays: 31,
+          basicEarnedPaise: 1200000,
+          hraEarnedPaise: 300000,
+          otPayPaise: 50000,
+          bonusPaise: 58310,
+          grossEarningsPaise: 1650000,
+          pfEmployeePaise: 144000,
+          esicEmployeePaise: 12400,
+          ptPaise: 20000,
+          lwfEmployeePaise: 0,
+          advancesDeductionPaise: 0,
+          otherDeductionsPaise: 0,
+          totalDeductionsPaise: 176400,
+          netPayablePaise: 1473600,
+          pfEmployerPaise: 144000,
+          esicEmployerPaise: 53700,
+          lwfEmployerPaise: 0,
+          totalEmployerCostPaise: 209700,
+          totalCtcPaise: 1859700,
+        },
+        {
+          payslipId: "ps-003",
+          employeeCode: "VDWF-2026-0003",
+          fullName: "Rajesh Kumar",
+          trade: "Trainee Helper",
+          bankAccountNumber: "987654321003",
+          bankIfscCode: "SBIN0003333",
+          pan: "ABCDE3333C",
+          uan: "101234567892",
+          payableDays: 25,
+          basicEarnedPaise: 420000,
+          hraEarnedPaise: 0,
+          otPayPaise: 0,
+          bonusPaise: 34986,
+          grossEarningsPaise: 420000,
+          pfEmployeePaise: 50400,
+          esicEmployeePaise: 0,
+          ptPaise: 0,
+          lwfEmployeePaise: 0,
+          advancesDeductionPaise: 0,
+          otherDeductionsPaise: 0,
+          totalDeductionsPaise: 50400,
+          netPayablePaise: 369600,
+          pfEmployerPaise: 50400,
+          esicEmployerPaise: 13700,
+          lwfEmployerPaise: 0,
+          totalEmployerCostPaise: 68300,
+          totalCtcPaise: 488300,
+        },
+      ],
+      isOpsUser: true,
+    });
+
+    return renderAppShell(
+      { ...mockOpsContext, activePath: "/ops/payroll" },
+      "Payroll Register & Ledger",
+      ["Home", "Payroll Engine", "Authoritative Register (Days 36-39)"],
+      tabsHtml + registerContent,
     );
   }
 
@@ -2771,6 +2893,146 @@ function buildInstitutePortal(): string {
 // HTTP REQUEST ROUTING
 // ==============================================================================
 
+function buildOpsCompliance(): string {
+  const content = renderComplianceTrackerView({
+    summary: {
+      totalTasks: 4,
+      overdueTasks: 0,
+      pendingTasks: 2,
+      compliedTasks: 2,
+      activeLicences: 3,
+      expiringLicences: 1,
+      expiredLicences: 0,
+    },
+    licences: [
+      {
+        id: "lic-001",
+        licenceNumber: "CLRA-GJ-2026-0091",
+        licenceType: "CLRA_CONTRACTOR",
+        issuingAuthority: "Labour Commissioner Office, Vadodara",
+        clientCompanyId: "cli-001",
+        clientCompanyName: "L&T Heavy Engineering",
+        siteId: "site-001",
+        maxWorkersPermitted: 250,
+        validFrom: "2026-01-01",
+        validTo: "2027-12-31",
+        renewalDueDate: "2027-11-30",
+        status: "ACTIVE",
+        documentId: null,
+        notes: "Heavy engineering site deployment licence",
+        daysUntilExpiry: 436,
+        createdAt: "2026-01-01T00:00:00Z",
+        updatedAt: "2026-01-01T00:00:00Z",
+      },
+      {
+        id: "lic-002",
+        licenceNumber: "FAC-GJ-2026-1142",
+        licenceType: "FACTORY_ACT",
+        issuingAuthority: "Directorate of Industrial Safety & Health (DISH)",
+        clientCompanyId: "cli-002",
+        clientCompanyName: "Tata Motors Commercial",
+        siteId: "site-002",
+        maxWorkersPermitted: 100,
+        validFrom: "2025-11-01",
+        validTo: "2026-11-15",
+        renewalDueDate: "2026-10-31",
+        status: "EXPIRING_SOON",
+        documentId: null,
+        notes: "Factory assembly zone 2 licence",
+        daysUntilExpiry: 25,
+        createdAt: "2025-11-01T00:00:00Z",
+        updatedAt: "2026-10-21T00:00:00Z",
+      },
+    ],
+    tasks: [
+      {
+        id: "task-001",
+        complianceType: "EPF_ECR",
+        title: "EPFO Electronic Challan cum Return (ECR) — 09/2026",
+        periodMonth: 9,
+        periodYear: 2026,
+        clientCompanyId: null,
+        jurisdictionState: "GUJARAT",
+        dueDate: "2026-10-15",
+        status: "COMPLIED",
+        totalAmountPaise: 42500000,
+        employeeCount: 250,
+        payrollRunId: "run-2026-09",
+        challanReference: "TRRN-EPFO-2026-908122",
+        filedDate: "2026-10-14",
+        createdAt: "2026-10-01T00:00:00Z",
+        updatedAt: "2026-10-14T00:00:00Z",
+        isOverdue: false,
+        daysUntilDue: 0,
+      },
+      {
+        id: "task-002",
+        complianceType: "ESIC_MONTHLY",
+        title: "ESIC Monthly Contribution Return — 09/2026",
+        periodMonth: 9,
+        periodYear: 2026,
+        clientCompanyId: null,
+        jurisdictionState: "GUJARAT",
+        dueDate: "2026-10-15",
+        status: "COMPLIED",
+        totalAmountPaise: 8400000,
+        employeeCount: 140,
+        payrollRunId: "run-2026-09",
+        challanReference: "ESIC-CH-2026-443311",
+        filedDate: "2026-10-14",
+        createdAt: "2026-10-01T00:00:00Z",
+        updatedAt: "2026-10-14T00:00:00Z",
+        isOverdue: false,
+        daysUntilDue: 0,
+      },
+      {
+        id: "task-003",
+        complianceType: "EPF_ECR",
+        title: "EPFO Electronic Challan cum Return (ECR) — 10/2026",
+        periodMonth: 10,
+        periodYear: 2026,
+        clientCompanyId: null,
+        jurisdictionState: "GUJARAT",
+        dueDate: "2026-11-15",
+        status: "PENDING",
+        totalAmountPaise: 0,
+        employeeCount: 250,
+        payrollRunId: "run-2026-10-01",
+        createdAt: "2026-10-21T00:00:00Z",
+        updatedAt: "2026-10-21T00:00:00Z",
+        isOverdue: false,
+        daysUntilDue: 25,
+      },
+      {
+        id: "task-004",
+        complianceType: "BONUS_FORM_C",
+        title: "Payment of Bonus Act (Form C) Annual Return — 2026",
+        periodMonth: 10,
+        periodYear: 2026,
+        clientCompanyId: null,
+        jurisdictionState: "GUJARAT",
+        dueDate: "2026-11-30",
+        status: "PENDING",
+        totalAmountPaise: 0,
+        employeeCount: 250,
+        payrollRunId: "run-2026-10-01",
+        createdAt: "2026-10-21T00:00:00Z",
+        updatedAt: "2026-10-21T00:00:00Z",
+        isOverdue: false,
+        daysUntilDue: 40,
+      },
+    ],
+    isOpsUser: true,
+  });
+
+  return renderAppShell(
+    { ...mockOpsContext, activePath: "/ops/compliance" },
+    "Statutory Compliance Tracker",
+    ["Home", "Statutory Compliance", "Licences & Filings"],
+    content,
+  );
+}
+
 const server = http.createServer((req: http.IncomingMessage, res: http.ServerResponse) => {
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost:3000"}`);
   const pathname = url.pathname;
@@ -2867,6 +3129,14 @@ const server = http.createServer((req: http.IncomingMessage, res: http.ServerRes
         "Payroll Engine",
         "/ops/payroll",
         buildOpsPayroll(url.searchParams),
+      );
+      break;
+
+    case "/ops/compliance":
+      pageHtml = wrapHtmlDocument(
+        "Statutory Compliance Tracker",
+        "/ops/compliance",
+        buildOpsCompliance(),
       );
       break;
 

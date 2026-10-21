@@ -88,6 +88,19 @@ export const payrollRuns = sqliteTable(
       onDelete: "set null",
     }),
     finalizedAt: text("finalized_at"),
+    initiatedByUserId: text("initiated_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    approvedByUserId: text("approved_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    approvedAt: text("approved_at"),
+    rejectionReason: text("rejection_reason"),
+    lockedAt: text("locked_at"),
+    lockedByUserId: text("locked_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    validationReportJson: text("validation_report_json"),
     createdAt: text("created_at")
       .notNull()
       .default(sql`(CURRENT_TIMESTAMP)`),
@@ -124,7 +137,10 @@ export const payslips = sqliteTable(
     // Earnings in integer paise
     basicEarnedPaise: integer("basic_earned_paise").notNull(),
     hraEarnedPaise: integer("hra_earned_paise").default(0),
+    conveyanceEarnedPaise: integer("conveyance_earned_paise").default(0),
+    specialAllowanceEarnedPaise: integer("special_allowance_earned_paise").default(0),
     otPayPaise: integer("ot_pay_paise").default(0),
+    bonusPaise: integer("bonus_paise").default(0),
     grossEarningsPaise: integer("gross_earnings_paise").notNull(),
 
     // Statutory deductions in integer paise
@@ -134,7 +150,9 @@ export const payslips = sqliteTable(
     esicEmployerPaise: integer("esic_employer_paise").default(0),
     ptPaise: integer("pt_paise").default(0),
     lwfPaise: integer("lwf_paise").default(0),
+    lwfEmployerPaise: integer("lwf_employer_paise").default(0),
     advancesDeductionPaise: integer("advances_deduction_paise").default(0),
+    otherDeductionsPaise: integer("other_deductions_paise").default(0),
     totalDeductionsPaise: integer("total_deductions_paise").notNull(),
 
     // Final Net Pay
@@ -143,6 +161,7 @@ export const payslips = sqliteTable(
     documentId: text("document_id").references(() => documents.id, {
       onDelete: "set null",
     }), // PDF in R2
+    breakdownJson: text("breakdown_json"),
     createdAt: text("created_at")
       .notNull()
       .default(sql`(CURRENT_TIMESTAMP)`),
@@ -185,6 +204,10 @@ export const payrollConfigurations = sqliteTable(
     legalReferenceNotes: text("legal_reference_notes"),
     ptSlabsJson: text("pt_slabs_json").default("[]"),
     lwfSettingsJson: text("lwf_settings_json").default("{}"),
+    bonusApplicable: integer("bonus_applicable", { mode: "boolean" }).default(true),
+    bonusPercent: real("bonus_percent").notNull().default(8.33),
+    bonusWageCeilingPaise: integer("bonus_wage_ceiling_paise").notNull().default(700000), // ₹7,000 ceiling
+    bonusMinWorkingDays: integer("bonus_min_working_days").notNull().default(30),
     isDefault: integer("is_default", { mode: "boolean" }).default(true),
     updatedByUserId: text("updated_by_user_id").references(() => users.id, {
       onDelete: "set null",
@@ -257,6 +280,26 @@ export const statutoryCalculations = sqliteTable(
     esicEmployerPercent: real("esic_employer_percent").notNull().default(3.25),
     esicEmployerPaise: integer("esic_employer_paise").notNull().default(0),
 
+    // PT Breakdown in integer paise
+    ptEligible: integer("pt_eligible", { mode: "boolean" }).notNull().default(true),
+    ptState: text("pt_state").default("GUJARAT"),
+    ptSlabId: text("pt_slab_id"),
+    ptPaise: integer("pt_paise").notNull().default(0),
+
+    // LWF Breakdown in integer paise
+    lwfEligible: integer("lwf_eligible", { mode: "boolean" }).notNull().default(true),
+    lwfState: text("lwf_state").default("GUJARAT"),
+    lwfEmployeePaise: integer("lwf_employee_paise").notNull().default(0),
+    lwfEmployerPaise: integer("lwf_employer_paise").notNull().default(0),
+
+    // Bonus in integer paise
+    bonusEligible: integer("bonus_eligible", { mode: "boolean" }).notNull().default(false),
+    bonusPaise: integer("bonus_paise").notNull().default(0),
+
+    // Non-statutory / advances in integer paise
+    advanceRecoveryPaise: integer("advance_recovery_paise").notNull().default(0),
+    otherDeductionsPaise: integer("other_deductions_paise").notNull().default(0),
+
     // Summary Totals in integer paise
     totalEmployeeDeductionsPaise: integer("total_employee_deductions_paise").notNull().default(0),
     totalEmployerContributionsPaise: integer("total_employer_contributions_paise").notNull().default(0),
@@ -285,6 +328,174 @@ export const statutoryCalculations = sqliteTable(
   ],
 );
 
+export const employeeAdvances = sqliteTable(
+  "employee_advances",
+  {
+    id: text("id").primaryKey(), // UUID v4
+    employeeId: text("employee_id")
+      .notNull()
+      .references(() => employees.id, { onDelete: "restrict" }),
+    advanceAmountPaise: integer("advance_amount_paise").notNull(),
+    disbursementDate: text("disbursement_date").notNull(), // 'YYYY-MM-DD'
+    purpose: text("purpose"),
+    installmentCount: integer("installment_count").notNull().default(1),
+    installmentAmountPaise: integer("installment_amount_paise").notNull(),
+    totalRecoveredPaise: integer("total_recovered_paise").notNull().default(0),
+    remainingBalancePaise: integer("remaining_balance_paise").notNull(),
+    status: text("status").notNull().default("ACTIVE"), // 'PENDING_APPROVAL', 'ACTIVE', 'PAUSED', 'FULLY_RECOVERED', 'CANCELLED'
+    approvedByUserId: text("approved_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    notes: text("notes"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP)`),
+    updatedAt: text("updated_at")
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP)`),
+  },
+  (table) => [
+    index("idx_employee_advances_emp").on(table.employeeId),
+    index("idx_employee_advances_status").on(table.status),
+  ],
+);
+
+export const advanceRecoverySchedules = sqliteTable(
+  "advance_recovery_schedules",
+  {
+    id: text("id").primaryKey(), // UUID v4
+    advanceId: text("advance_id")
+      .notNull()
+      .references(() => employeeAdvances.id, { onDelete: "cascade" }),
+    installmentNumber: integer("installment_number").notNull(),
+    payrollPeriodId: text("payroll_period_id").references(
+      () => payrollPeriods.id,
+      { onDelete: "set null" },
+    ),
+    scheduledAmountPaise: integer("scheduled_amount_paise").notNull(),
+    recoveredAmountPaise: integer("recovered_amount_paise").notNull().default(0),
+    recoveryDate: text("recovery_date"), // 'YYYY-MM-DD'
+    payrollRunId: text("payroll_run_id").references(() => payrollRuns.id, {
+      onDelete: "set null",
+    }),
+    status: text("status").notNull().default("SCHEDULED"), // 'SCHEDULED', 'DEDUCTED', 'SKIPPED', 'WAIVED'
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP)`),
+    updatedAt: text("updated_at")
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP)`),
+  },
+  (table) => [
+    index("idx_recovery_sched_advance").on(table.advanceId),
+    index("idx_recovery_sched_period").on(table.payrollPeriodId),
+    index("idx_recovery_sched_status").on(table.status),
+  ],
+);
+
+export const payrollDeductions = sqliteTable(
+  "payroll_deductions",
+  {
+    id: text("id").primaryKey(), // UUID v4
+    employeeId: text("employee_id")
+      .notNull()
+      .references(() => employees.id, { onDelete: "restrict" }),
+    deductionCategory: text("deduction_category").notNull(), // 'UNIFORM', 'PPE_SAFETY_GEAR', 'MESS_CANTEEN', 'ACCOMMODATION', 'TRANSPORT', 'DISCIPLINARY_FINE', 'OTHER'
+    title: text("title").notNull(),
+    amountPaise: integer("amount_paise").notNull(),
+    effectivePeriodId: text("effective_period_id").references(
+      () => payrollPeriods.id,
+      { onDelete: "set null" },
+    ),
+    effectiveMonth: integer("effective_month"),
+    effectiveYear: integer("effective_year"),
+    status: text("status").notNull().default("APPROVED"), // 'PENDING', 'APPROVED', 'APPLIED', 'REJECTED'
+    approvedByUserId: text("approved_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    notes: text("notes"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP)`),
+    updatedAt: text("updated_at")
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP)`),
+  },
+  (table) => [
+    index("idx_payroll_deductions_emp").on(table.employeeId),
+    index("idx_payroll_deductions_period").on(table.effectivePeriodId),
+    index("idx_payroll_deductions_category").on(table.deductionCategory),
+  ],
+);
+
+export const salaryLedgerEntries = sqliteTable(
+  "salary_ledger_entries",
+  {
+    id: text("id").primaryKey(), // UUID v4
+    payrollRunId: text("payroll_run_id")
+      .notNull()
+      .references(() => payrollRuns.id, { onDelete: "restrict" }),
+    payrollPeriodId: text("payroll_period_id")
+      .notNull()
+      .references(() => payrollPeriods.id, { onDelete: "restrict" }),
+    employeeId: text("employee_id")
+      .notNull()
+      .references(() => employees.id, { onDelete: "restrict" }),
+    clientCompanyId: text("client_company_id").references(
+      () => clientCompanies.id,
+      { onDelete: "set null" },
+    ),
+    entryType: text("entry_type").notNull(), // 'EARNING', 'STATUTORY_DEDUCTION', 'OTHER_DEDUCTION', 'EMPLOYER_CONTRIBUTION', 'NET_PAY'
+    componentType: text("component_type").notNull(), // 'BASIC', 'HRA', 'CONVEYANCE', 'SPECIAL_ALLOWANCE', 'OVERTIME', 'BONUS', 'PF_EMPLOYEE', 'ESIC_EMPLOYEE', 'PT', 'LWF_EMPLOYEE', 'ADVANCE_RECOVERY', 'UNIFORM_DEDUCTION', 'MESS_DEDUCTION', 'OTHER_DEDUCTION', 'PF_EMPLOYER', 'ESIC_EMPLOYER', 'LWF_EMPLOYER', 'NET_PAYABLE'
+    componentName: text("component_name").notNull(),
+    amountPaise: integer("amount_paise").notNull(),
+    effectiveDate: text("effective_date").notNull(), // 'YYYY-MM-DD'
+    referenceId: text("reference_id"),
+    notes: text("notes"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP)`),
+  },
+  (table) => [
+    index("idx_ledger_run_emp").on(table.payrollRunId, table.employeeId),
+    index("idx_ledger_period").on(table.payrollPeriodId),
+    index("idx_ledger_type").on(table.entryType, table.componentType),
+    index("idx_ledger_client").on(table.clientCompanyId),
+  ],
+);
+
+export const bankTransferBatches = sqliteTable(
+  "bank_transfer_batches",
+  {
+    id: text("id").primaryKey(), // UUID v4
+    payrollRunId: text("payroll_run_id")
+      .notNull()
+      .references(() => payrollRuns.id, { onDelete: "restrict" }),
+    batchNumber: text("batch_number").notNull().unique(),
+    bankCode: text("bank_code").notNull().default("HDFC"), // 'HDFC', 'ICICI', 'SBI', 'GENERIC_NEFT'
+    paymentMode: text("payment_mode").notNull().default("NEFT"), // 'NEFT', 'RTGS', 'INTERNAL_TRANSFER'
+    totalRecords: integer("total_records").notNull(),
+    totalAmountPaise: integer("total_amount_paise").notNull(),
+    fileFormat: text("file_format").notNull().default("CSV"), // 'CSV', 'TXT', 'EXCEL'
+    fileContent: text("file_content"),
+    status: text("status").notNull().default("GENERATED"), // 'GENERATED', 'EXPORTED', 'PROCESSED', 'RECONCILED'
+    generatedByUserId: text("generated_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    exportedAt: text("exported_at"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP)`),
+    updatedAt: text("updated_at")
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP)`),
+  },
+  (table) => [
+    index("idx_bank_batches_run").on(table.payrollRunId),
+    index("idx_bank_batches_status").on(table.status),
+  ],
+);
+
 export type SalaryStructure = typeof salaryStructures.$inferSelect;
 export type NewSalaryStructure = typeof salaryStructures.$inferInsert;
 export type PayrollPeriod = typeof payrollPeriods.$inferSelect;
@@ -297,3 +508,13 @@ export type PayrollConfiguration = typeof payrollConfigurations.$inferSelect;
 export type NewPayrollConfiguration = typeof payrollConfigurations.$inferInsert;
 export type StatutoryCalculation = typeof statutoryCalculations.$inferSelect;
 export type NewStatutoryCalculation = typeof statutoryCalculations.$inferInsert;
+export type EmployeeAdvance = typeof employeeAdvances.$inferSelect;
+export type NewEmployeeAdvance = typeof employeeAdvances.$inferInsert;
+export type AdvanceRecoverySchedule = typeof advanceRecoverySchedules.$inferSelect;
+export type NewAdvanceRecoverySchedule = typeof advanceRecoverySchedules.$inferInsert;
+export type PayrollDeduction = typeof payrollDeductions.$inferSelect;
+export type NewPayrollDeduction = typeof payrollDeductions.$inferInsert;
+export type SalaryLedgerEntry = typeof salaryLedgerEntries.$inferSelect;
+export type NewSalaryLedgerEntry = typeof salaryLedgerEntries.$inferInsert;
+export type BankTransferBatch = typeof bankTransferBatches.$inferSelect;
+export type NewBankTransferBatch = typeof bankTransferBatches.$inferInsert;
