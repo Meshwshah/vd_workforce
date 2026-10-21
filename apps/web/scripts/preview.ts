@@ -6,7 +6,15 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import { SystemRole, ClientCompanyRecord, CandidateRecord } from "@vd/shared";
+import {
+  SystemRole,
+  ClientCompanyRecord,
+  CandidateRecord,
+  SiteRecord,
+  ShiftRecord,
+  DeploymentRecord,
+  OvertimeRecord,
+} from "@vd/shared";
 import {
   WebAppContext,
   renderAppShell,
@@ -56,6 +64,10 @@ import {
   renderClientDashboardView,
   renderProvisionClientUserModal,
   renderCandidateManagementView,
+  renderSiteManagementView,
+  renderShiftManagementView,
+  renderDeploymentManagementView,
+  renderOvertimeManagementView,
 } from "../src/index";
 
 const PORT = parseInt(process.env.PORT || "3000", 10);
@@ -71,6 +83,7 @@ function renderPreviewBanner(currentPath: string): string {
     { label: "📍 Worksites", path: "/ops/sites" },
     { label: "⏰ Shifts", path: "/ops/shifts" },
     { label: "📋 Deployments", path: "/ops/deployments" },
+    { label: "⏱️ Overtime Hub", path: "/ops/overtime" },
     { label: "🎯 Recruitment", path: "/ops/recruitment" },
     { label: "📇 Employees", path: "/ops/employees" },
     { label: "📁 Documents", path: "/ops/documents" },
@@ -149,10 +162,166 @@ function wrapHtmlDocument(title: string, currentPath: string, bodyHtml: string):
           span.style.color = '#2563EB';
           btn.innerText = '🔒';
           btn.title = 'Audit Logged: PII Revealed at ' + new Date().toLocaleTimeString();
-          alert('AUDIT LOG GENERATED:\\nAction: PII_REVEAL\\nField: ' + field + '\\nActor: OPS_ADMIN\\nStatus: SUCCESS');
+          alert('AUDIT LOG GENERATED:\nAction: PII_REVEAL\nField: ' + field + '\nActor: OPS_ADMIN\nStatus: SUCCESS');
         }
       }
     });
+
+    // Modal dialog shims for backdrop divs
+    if (typeof HTMLDivElement !== 'undefined') {
+      HTMLDivElement.prototype.close = function() { this.style.display = 'none'; };
+      HTMLDivElement.prototype.showModal = function() { this.style.display = 'flex'; };
+    }
+
+    // Worksite Management handlers
+    window.vdSites = {
+      openAddModal: function() {
+        const m = document.getElementById('vd-modal-add-site');
+        if (m) m.style.display = 'flex';
+      },
+      closeModal: function() {
+        const m = document.getElementById('vd-modal-add-site');
+        if (m) m.style.display = 'none';
+      },
+      submitAddForm: function() {
+        alert('Worksite registered successfully! Geofence boundary and punch policy validated.');
+        const m = document.getElementById('vd-modal-add-site');
+        if (m) m.style.display = 'none';
+      }
+    };
+
+    // Work Shifts Master handlers
+    window.vdShifts = {
+      openCreateModal: function() {
+        const m = document.getElementById('vd-modal-create-shift');
+        if (m) m.style.display = 'flex';
+      },
+      closeModal: function() {
+        const m = document.getElementById('vd-modal-create-shift');
+        if (m) m.style.display = 'none';
+      },
+      submitCreateForm: function() {
+        alert('Work shift registered successfully! Timings, breaks, and overnight calculations saved.');
+        const m = document.getElementById('vd-modal-create-shift');
+        if (m) m.style.display = 'none';
+      },
+      onClientChange: function(clientId) {}
+    };
+
+    // Deployments Lifecycle handlers
+    window.vdDeployments = {
+      openAssignModal: function() {
+        const m = document.getElementById('vd-modal-assign-deployment');
+        if (m) m.style.display = 'flex';
+      },
+      closeModal: function() {
+        const m = document.getElementById('vd-modal-assign-deployment');
+        if (m) m.style.display = 'none';
+      },
+      submitAssignForm: function() {
+        alert('Employee deployed successfully! Client-site-shift bindings verified with integer paise billing rate.');
+        const m = document.getElementById('vd-modal-assign-deployment');
+        if (m) m.style.display = 'none';
+      }
+    };
+
+    // Overtime Calculation & Approval Hub handlers (Day 17 & 18)
+    window.vdOvertime = {
+      openCalculateModal: function() {
+        const m = document.getElementById('vd-modal-calculate-ot');
+        if (m) m.style.display = 'flex';
+      },
+      closeCalculateModal: function() {
+        const m = document.getElementById('vd-modal-calculate-ot');
+        if (m) m.style.display = 'none';
+      },
+      submitCalculateForm: function() {
+        alert('Overtime calculated successfully! 30m threshold, 15m block rounding, and statutory 2.0x integer paise pay verified.');
+        const m = document.getElementById('vd-modal-calculate-ot');
+        if (m) m.style.display = 'none';
+      },
+      openApproveModal: function(id, name, hours, date) {
+        const m = document.getElementById('vd-modal-approve-ot');
+        if (m) {
+          m.style.display = 'flex';
+          const input = document.getElementById('vd-approve-ot-id');
+          if (input) input.value = id;
+          const info = document.getElementById('vd-approve-ot-worker-title');
+          if (info) info.innerText = name;
+          const meta = document.getElementById('vd-approve-ot-meta');
+          if (meta) meta.innerText = hours + ' hrs on ' + date;
+        }
+      },
+      closeApproveModal: function() {
+        const m = document.getElementById('vd-modal-approve-ot');
+        if (m) m.style.display = 'none';
+      },
+      submitApproveForm: function() {
+        alert('Overtime request approved! Audit log generated and status updated to APPROVED.');
+        const m = document.getElementById('vd-modal-approve-ot');
+        if (m) m.style.display = 'none';
+      },
+      openRejectModal: function(id, name) {
+        const m = document.getElementById('vd-modal-reject-ot');
+        if (m) {
+          m.style.display = 'flex';
+          const input = document.getElementById('vd-reject-ot-id');
+          if (input) input.value = id;
+          const info = document.getElementById('vd-reject-ot-worker-title');
+          if (info) info.innerText = 'Reject Claim for ' + name;
+        }
+      },
+      closeRejectModal: function() {
+        const m = document.getElementById('vd-modal-reject-ot');
+        if (m) m.style.display = 'none';
+      },
+      submitRejectForm: function() {
+        alert('Overtime request rejected with mandatory reason! Audit log generated.');
+        const m = document.getElementById('vd-modal-reject-ot');
+        if (m) m.style.display = 'none';
+      },
+      openBatchModal: function() {
+        const m = document.getElementById('vd-modal-batch-approve-ot');
+        if (m) m.style.display = 'flex';
+      },
+      closeBatchModal: function() {
+        const m = document.getElementById('vd-modal-batch-approve-ot');
+        if (m) m.style.display = 'none';
+      },
+      submitBatchForm: function() {
+        alert('Batch approval completed! All selected pending records transitioned.');
+        const m = document.getElementById('vd-modal-batch-approve-ot');
+        if (m) m.style.display = 'none';
+      }
+    };
+
+    // Auto-open modal if specified in URL query for preview inspection
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const requestedModal = urlParams.get('modal');
+      if (requestedModal === 'add-site' || requestedModal === 'site') {
+        const m = document.getElementById('vd-modal-add-site');
+        if (m) m.style.display = 'flex';
+      } else if (requestedModal === 'create-shift' || requestedModal === 'shift') {
+        const m = document.getElementById('vd-modal-create-shift');
+        if (m) m.style.display = 'flex';
+      } else if (requestedModal === 'assign-deployment' || requestedModal === 'deployment') {
+        const m = document.getElementById('vd-modal-assign-deployment');
+        if (m) m.style.display = 'flex';
+      } else if (requestedModal === 'calculate-overtime' || requestedModal === 'calculate' || requestedModal === 'calculate-ot') {
+        const m = document.getElementById('vd-modal-calculate-ot');
+        if (m) m.style.display = 'flex';
+      } else if (requestedModal === 'approve-overtime' || requestedModal === 'approve' || requestedModal === 'approve-ot') {
+        const m = document.getElementById('vd-modal-approve-ot');
+        if (m) m.style.display = 'flex';
+      } else if (requestedModal === 'reject-overtime' || requestedModal === 'reject' || requestedModal === 'reject-ot') {
+        const m = document.getElementById('vd-modal-reject-ot');
+        if (m) m.style.display = 'flex';
+      } else if (requestedModal === 'batch-approve-overtime' || requestedModal === 'batch' || requestedModal === 'batch-approve-ot') {
+        const m = document.getElementById('vd-modal-batch-approve-ot');
+        if (m) m.style.display = 'flex';
+      }
+    } catch (e) {}
   </script>
 </body>
 </html>`;
@@ -521,6 +690,416 @@ function buildOpsClients(): string {
     "Client Management",
     ["Home", "Clients"],
     pageBody + provisionModalHtml + clientScript,
+  );
+}
+
+const sampleSites: SiteRecord[] = [
+  {
+    id: "site-tata-sanand-01",
+    clientCompanyId: "client-tata-prec-001",
+    clientCompanyName: "Tata Precision Ltd",
+    siteName: "Sanand Plant 1 (Assembly & Precision Machining)",
+    siteCode: "TATA-SND-01",
+    description: "Main automotive transmission manufacturing facility",
+    address: "Plot 42, GIDC Phase II, Sanand Industrial Estate, Ahmedabad, Gujarat 382170",
+    latitude: 22.9868,
+    longitude: 72.3789,
+    geofenceRadiusMeters: 300,
+    punchPolicy: "GPS",
+    status: "ACTIVE",
+    createdAt: "2026-01-15T00:00:00Z",
+    updatedAt: "2026-10-01T00:00:00Z",
+  },
+  {
+    id: "site-bajaj-chakan-02",
+    clientCompanyId: "client-bajaj-auto-002",
+    clientCompanyName: "Bajaj Automotive Components",
+    siteName: "Chakan Plant 2 (Forging & Heat Treatment)",
+    siteCode: "BAJAJ-CHK-02",
+    description: "Component forging and thermal treatment line",
+    address: "Plot 18, MIDC Phase III, Chakan, Pune, Maharashtra 410501",
+    latitude: 18.7583,
+    longitude: 73.8567,
+    geofenceRadiusMeters: 250,
+    punchPolicy: "BIOMETRIC",
+    status: "ACTIVE",
+    createdAt: "2026-02-01T00:00:00Z",
+    updatedAt: "2026-09-15T00:00:00Z",
+  },
+  {
+    id: "site-mah-pimpri-03",
+    clientCompanyId: "client-mah-heavy-003",
+    clientCompanyName: "Mahindra Heavy Engineering",
+    siteName: "Pimpri Heavy Fabrication Yard",
+    siteCode: "MAH-PMP-03",
+    description: "Heavy structural chassis welding and hydraulic testing yard",
+    address: "Gate 3, Heavy Industrial Area, Pimpri, Pune, Maharashtra 411018",
+    latitude: 18.6298,
+    longitude: 73.7997,
+    geofenceRadiusMeters: 500,
+    punchPolicy: "FACE",
+    status: "ACTIVE",
+    createdAt: "2026-03-01T00:00:00Z",
+    updatedAt: "2026-09-20T00:00:00Z",
+  },
+];
+
+const sampleShifts: ShiftRecord[] = [
+  {
+    id: "shift-tata-gen-01",
+    clientCompanyId: "client-tata-prec-001",
+    clientCompanyName: "Tata Precision Ltd",
+    siteId: "site-tata-sanand-01",
+    siteName: "Sanand Plant 1 (Assembly & Precision Machining)",
+    shiftName: "General Day Shift (G)",
+    shiftCode: "GEN-D",
+    startTime: "09:00",
+    endTime: "18:00",
+    graceTimeMinutes: 15,
+    breakDurationMinutes: 60,
+    workingDurationMinutes: 480,
+    isOvernight: false,
+    status: "ACTIVE",
+    createdAt: "2026-01-15T00:00:00Z",
+    updatedAt: "2026-01-15T00:00:00Z",
+  },
+  {
+    id: "shift-tata-morning-02",
+    clientCompanyId: "client-tata-prec-001",
+    clientCompanyName: "Tata Precision Ltd",
+    siteId: "site-tata-sanand-01",
+    siteName: "Sanand Plant 1 (Assembly & Precision Machining)",
+    shiftName: "Morning Shift (A)",
+    shiftCode: "MORN-A",
+    startTime: "06:00",
+    endTime: "14:30",
+    graceTimeMinutes: 10,
+    breakDurationMinutes: 45,
+    workingDurationMinutes: 465,
+    isOvernight: false,
+    status: "ACTIVE",
+    createdAt: "2026-01-15T00:00:00Z",
+    updatedAt: "2026-01-15T00:00:00Z",
+  },
+  {
+    id: "shift-tata-night-03",
+    clientCompanyId: "client-tata-prec-001",
+    clientCompanyName: "Tata Precision Ltd",
+    siteId: "site-tata-sanand-01",
+    siteName: "Sanand Plant 1 (Assembly & Precision Machining)",
+    shiftName: "Night Shift (C - Overnight)",
+    shiftCode: "NGT-C",
+    startTime: "22:00",
+    endTime: "06:30",
+    graceTimeMinutes: 15,
+    breakDurationMinutes: 45,
+    workingDurationMinutes: 465,
+    isOvernight: true,
+    status: "ACTIVE",
+    createdAt: "2026-01-15T00:00:00Z",
+    updatedAt: "2026-01-15T00:00:00Z",
+  },
+];
+
+const sampleDeployments: DeploymentRecord[] = [
+  {
+    id: "dep-001",
+    employeeId: "emp-101",
+    employeeCode: "VDWF-2026-0042",
+    employeeName: "Anand Verma",
+    employeePhone: "9876543210",
+    clientCompanyId: "client-tata-prec-001",
+    clientCompanyName: "Tata Precision Ltd",
+    siteId: "site-tata-sanand-01",
+    siteName: "Sanand Plant 1 (Assembly & Precision Machining)",
+    shiftId: "shift-tata-gen-01",
+    shiftName: "General Day Shift (G)",
+    startDate: "2026-02-01",
+    endDate: null,
+    billingRatePaise: 2850000,
+    billingCycle: "MONTHLY",
+    trade: "CNC Machine Operator",
+    status: "ACTIVE",
+    notes: "Primary 5-axis CNC operator assigned to transmission assembly lines.",
+    createdAt: "2026-02-01T00:00:00Z",
+    updatedAt: "2026-10-01T00:00:00Z",
+  },
+  {
+    id: "dep-002",
+    employeeId: "emp-102",
+    employeeCode: "VDWF-2026-0043",
+    employeeName: "Pooja Sharma",
+    employeePhone: "9876543211",
+    clientCompanyId: "client-bajaj-auto-002",
+    clientCompanyName: "Bajaj Automotive Components",
+    siteId: "site-bajaj-chakan-02",
+    siteName: "Chakan Plant 2 (Forging & Heat Treatment)",
+    shiftId: "shift-tata-morning-02",
+    shiftName: "Morning Shift (A)",
+    startDate: "2026-03-01",
+    endDate: null,
+    billingRatePaise: 2400000,
+    billingCycle: "MONTHLY",
+    trade: "Quality Inspector",
+    status: "ACTIVE",
+    notes: "CMM machine quality inspection and ISO audit documentation.",
+    createdAt: "2026-03-01T00:00:00Z",
+    updatedAt: "2026-09-15T00:00:00Z",
+  },
+  {
+    id: "dep-003",
+    employeeId: "emp-103",
+    employeeCode: "VDWF-2026-0044",
+    employeeName: "Ramesh Patel",
+    employeePhone: "9876543212",
+    clientCompanyId: "client-mah-heavy-003",
+    clientCompanyName: "Mahindra Heavy Engineering",
+    siteId: "site-mah-pimpri-03",
+    siteName: "Pimpri Heavy Fabrication Yard",
+    shiftId: null,
+    shiftName: null,
+    startDate: "2026-03-15",
+    endDate: null,
+    billingRatePaise: 3200000,
+    billingCycle: "MONTHLY",
+    trade: "Industrial Electrician",
+    status: "ACTIVE",
+    notes: "Substation and panel wiring maintenance across fabrication yard.",
+    createdAt: "2026-03-15T00:00:00Z",
+    updatedAt: "2026-09-20T00:00:00Z",
+  },
+];
+
+const sampleOvertimeRequests: OvertimeRecord[] = [
+  {
+    id: "ot-rec-001",
+    employeeId: "emp-101",
+    employeeCode: "VDWF-2026-0042",
+    employeeName: "Anand Verma",
+    employeeTrade: "CNC Machine Operator",
+    deploymentId: "dep-001",
+    attendanceRecordId: "att-rec-901",
+    clientCompanyId: "client-tata-prec-001",
+    clientCompanyName: "Tata Precision Ltd",
+    siteId: "site-tata-sanand-01",
+    siteName: "Sanand Plant 1 (Machining)",
+    shiftId: "shift-tata-gen-01",
+    shiftName: "General Day Shift (G)",
+    overtimeDate: "2026-10-20",
+    otMinutes: 150,
+    otHours: 2.5,
+    hourlyRatePaise: 13702,
+    rateMultiplier: 2.0,
+    estimatedPayPaise: 68510,
+    status: "PENDING",
+    approvedByUserId: null,
+    approvedByName: null,
+    approvedAt: null,
+    rejectionReason: null,
+    notes: "Urgent automotive batch run for tooling calibration",
+    approvalChannel: null,
+    createdAt: "2026-10-20T19:30:00Z",
+    updatedAt: "2026-10-20T19:30:00Z",
+  },
+  {
+    id: "ot-rec-002",
+    employeeId: "emp-102",
+    employeeCode: "VDWF-2026-0043",
+    employeeName: "Pooja Sharma",
+    employeeTrade: "Quality Inspector",
+    deploymentId: "dep-002",
+    attendanceRecordId: "att-rec-902",
+    clientCompanyId: "client-bajaj-auto-002",
+    clientCompanyName: "Bajaj Automotive Components",
+    siteId: "site-bajaj-chakan-02",
+    siteName: "Chakan Plant 2 (Forging)",
+    shiftId: "shift-tata-morning-02",
+    shiftName: "Morning Shift (A)",
+    overtimeDate: "2026-10-20",
+    otMinutes: 90,
+    otHours: 1.5,
+    hourlyRatePaise: 11538,
+    rateMultiplier: 2.0,
+    estimatedPayPaise: 34614,
+    status: "APPROVED",
+    approvedByUserId: "usr-client-01",
+    approvedByName: "Vikram Mehta (Plant Ops Manager)",
+    approvedAt: "2026-10-21T09:15:00Z",
+    rejectionReason: null,
+    notes: "Verified against QA batch inspection log sheet",
+    approvalChannel: "CLIENT",
+    createdAt: "2026-10-20T18:45:00Z",
+    updatedAt: "2026-10-21T09:15:00Z",
+  },
+  {
+    id: "ot-rec-003",
+    employeeId: "emp-103",
+    employeeCode: "VDWF-2026-0044",
+    employeeName: "Ramesh Patel",
+    employeeTrade: "Industrial Electrician",
+    deploymentId: "dep-003",
+    attendanceRecordId: "att-rec-903",
+    clientCompanyId: "client-lt-heavy-003",
+    clientCompanyName: "L&T Heavy Engineering",
+    siteId: "site-lt-hazira-03",
+    siteName: "Hazira Heavy Fab Yard",
+    shiftId: "shift-tata-gen-01",
+    shiftName: "General Day Shift (G)",
+    overtimeDate: "2026-10-19",
+    otMinutes: 120,
+    otHours: 2.0,
+    hourlyRatePaise: 15385,
+    rateMultiplier: 2.0,
+    estimatedPayPaise: 61540,
+    status: "APPROVED",
+    approvedByUserId: "usr-ops-01",
+    approvedByName: "Central Operations Desk Admin",
+    approvedAt: "2026-10-20T11:00:00Z",
+    rejectionReason: null,
+    notes: "Emergency transformer maintenance overtime pre-cleared by site head",
+    approvalChannel: "OPS",
+    createdAt: "2026-10-19T19:00:00Z",
+    updatedAt: "2026-10-20T11:00:00Z",
+  },
+  {
+    id: "ot-rec-004",
+    employeeId: "emp-101",
+    employeeCode: "VDWF-2026-0042",
+    employeeName: "Anand Verma",
+    employeeTrade: "CNC Machine Operator",
+    deploymentId: "dep-001",
+    attendanceRecordId: "att-rec-904",
+    clientCompanyId: "client-tata-prec-001",
+    clientCompanyName: "Tata Precision Ltd",
+    siteId: "site-tata-sanand-01",
+    siteName: "Sanand Plant 1 (Machining)",
+    shiftId: "shift-tata-gen-01",
+    shiftName: "General Day Shift (G)",
+    overtimeDate: "2026-10-18",
+    otMinutes: 30,
+    otHours: 0.5,
+    hourlyRatePaise: 13702,
+    rateMultiplier: 2.0,
+    estimatedPayPaise: 13702,
+    status: "REJECTED",
+    approvedByUserId: "usr-client-01",
+    approvedByName: "Vikram Mehta",
+    approvedAt: "2026-10-19T08:30:00Z",
+    rejectionReason: "Biometric clock-out discrepancy - work station was shutdown at scheduled shift end",
+    notes: "Shift supervisor flagged line log conflict",
+    approvalChannel: "CLIENT",
+    createdAt: "2026-10-18T18:15:00Z",
+    updatedAt: "2026-10-19T08:30:00Z",
+  },
+];
+
+function buildOpsSites(openModal?: boolean): string {
+  let pageBody = renderSiteManagementView(mockOpsContext, {
+    sites: sampleSites,
+    total: sampleSites.length,
+    page: 1,
+    limit: 10,
+    clientsList: sampleClients.map((c) => ({ id: c.id, name: c.companyName })),
+  });
+  if (openModal) {
+    pageBody = pageBody.replace('id="vd-modal-add-site" class="vd-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vd-modal-add-site-title" style="display: none;"', 'id="vd-modal-add-site" class="vd-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vd-modal-add-site-title" style="display: flex;"');
+  }
+  return renderAppShell(
+    { ...mockOpsContext, activePath: "/ops/sites" },
+    "Worksites & Geofencing Directory",
+    ["Home", "Worksites"],
+    pageBody,
+  );
+}
+
+function buildOpsShifts(openModal?: boolean): string {
+  let pageBody = renderShiftManagementView(mockOpsContext, {
+    shifts: sampleShifts,
+    total: sampleShifts.length,
+    page: 1,
+    limit: 10,
+    clientsList: sampleClients.map((c) => ({ id: c.id, name: c.companyName })),
+    sitesList: sampleSites.map((s) => ({ id: s.id, name: s.siteName, clientId: s.clientCompanyId })),
+  });
+  if (openModal) {
+    pageBody = pageBody.replace('id="vd-modal-create-shift" class="vd-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vd-modal-create-shift-title" style="display: none;"', 'id="vd-modal-create-shift" class="vd-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vd-modal-create-shift-title" style="display: flex;"');
+  }
+  return renderAppShell(
+    { ...mockOpsContext, activePath: "/ops/shifts" },
+    "Work Shifts Master",
+    ["Home", "Shifts"],
+    pageBody,
+  );
+}
+
+function buildOpsDeployments(openModal?: boolean): string {
+  let pageBody = renderDeploymentManagementView(mockOpsContext, {
+    deployments: sampleDeployments,
+    total: sampleDeployments.length,
+    page: 1,
+    limit: 10,
+    employeesList: [
+      { id: "emp-101", employeeCode: "VDWF-2026-0042", name: "Anand Verma", trade: "CNC Machine Operator" },
+      { id: "emp-102", employeeCode: "VDWF-2026-0043", name: "Pooja Sharma", trade: "Quality Inspector" },
+      { id: "emp-103", employeeCode: "VDWF-2026-0044", name: "Ramesh Patel", trade: "Industrial Electrician" },
+    ],
+    clientsList: sampleClients.map((c) => ({ id: c.id, name: c.companyName })),
+    sitesList: sampleSites.map((s) => ({ id: s.id, name: s.siteName, clientId: s.clientCompanyId })),
+    shiftsList: sampleShifts.map((s) => ({ id: s.id, name: s.shiftName, clientId: s.clientCompanyId, siteId: s.siteId })),
+  });
+  if (openModal) {
+    pageBody = pageBody.replace('id="vd-modal-assign-deployment" class="vd-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vd-modal-assign-deployment-title" style="display: none;"', 'id="vd-modal-assign-deployment" class="vd-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vd-modal-assign-deployment-title" style="display: flex;"');
+  }
+  return renderAppShell(
+    { ...mockOpsContext, activePath: "/ops/deployments" },
+    "Workforce Deployments Engine",
+    ["Home", "Deployments"],
+    pageBody,
+  );
+}
+
+function buildOpsOvertime(openModal?: string | null): string {
+  let pageBody = renderOvertimeManagementView(mockOpsContext, {
+    overtimeRequests: sampleOvertimeRequests,
+    total: sampleOvertimeRequests.length,
+    page: 1,
+    limit: 10,
+    clientsList: sampleClients.map((c) => ({ id: c.id, name: c.companyName })),
+    sitesList: sampleSites.map((s) => ({ id: s.id, name: s.siteName, clientId: s.clientCompanyId })),
+    employeesList: [
+      { id: "emp-101", employeeCode: "VDWF-2026-0042", name: "Anand Verma", trade: "CNC Machine Operator" },
+      { id: "emp-102", employeeCode: "VDWF-2026-0043", name: "Pooja Sharma", trade: "Quality Inspector" },
+      { id: "emp-103", employeeCode: "VDWF-2026-0044", name: "Ramesh Patel", trade: "Industrial Electrician" },
+    ],
+  });
+
+  if (openModal === "calculate-overtime" || openModal === "calculate" || openModal === "calculate-ot") {
+    pageBody = pageBody.replace(
+      'id="vd-modal-calculate-ot" class="vd-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vd-modal-calculate-ot-title" style="display: none;"',
+      'id="vd-modal-calculate-ot" class="vd-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vd-modal-calculate-ot-title" style="display: flex;"',
+    );
+  } else if (openModal === "approve-overtime" || openModal === "approve" || openModal === "approve-ot") {
+    pageBody = pageBody.replace(
+      'id="vd-modal-approve-ot" class="vd-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vd-modal-approve-ot-title" style="display: none;"',
+      'id="vd-modal-approve-ot" class="vd-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vd-modal-approve-ot-title" style="display: flex;"',
+    );
+  } else if (openModal === "reject-overtime" || openModal === "reject" || openModal === "reject-ot") {
+    pageBody = pageBody.replace(
+      'id="vd-modal-reject-ot" class="vd-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vd-modal-reject-ot-title" style="display: none;"',
+      'id="vd-modal-reject-ot" class="vd-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vd-modal-reject-ot-title" style="display: flex;"',
+    );
+  } else if (openModal === "batch-approve-overtime" || openModal === "batch" || openModal === "batch-approve-ot") {
+    pageBody = pageBody.replace(
+      'id="vd-modal-batch-approve-ot" class="vd-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vd-modal-batch-approve-ot-title" style="display: none;"',
+      'id="vd-modal-batch-approve-ot" class="vd-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vd-modal-batch-approve-ot-title" style="display: flex;"',
+    );
+  }
+
+  return renderAppShell(
+    { ...mockOpsContext, activePath: "/ops/overtime" },
+    "Overtime Verification & Calculation Hub",
+    ["Home", "Workforce Operations", "Overtime"],
+    pageBody,
   );
 }
 
@@ -1119,6 +1698,38 @@ const server = http.createServer((req: http.IncomingMessage, res: http.ServerRes
 
     case "/ops/clients":
       pageHtml = wrapHtmlDocument("Corporate Clients", "/ops/clients", buildOpsClients());
+      break;
+
+    case "/ops/sites":
+      pageHtml = wrapHtmlDocument(
+        "Worksites & Geofencing",
+        "/ops/sites",
+        buildOpsSites(url.searchParams.get("modal") === "add-site" || url.searchParams.get("modal") === "site"),
+      );
+      break;
+
+    case "/ops/shifts":
+      pageHtml = wrapHtmlDocument(
+        "Work Shifts Master",
+        "/ops/shifts",
+        buildOpsShifts(url.searchParams.get("modal") === "create-shift" || url.searchParams.get("modal") === "shift"),
+      );
+      break;
+
+    case "/ops/deployments":
+      pageHtml = wrapHtmlDocument(
+        "Workforce Deployments",
+        "/ops/deployments",
+        buildOpsDeployments(url.searchParams.get("modal") === "assign-deployment" || url.searchParams.get("modal") === "deployment"),
+      );
+      break;
+
+    case "/ops/overtime":
+      pageHtml = wrapHtmlDocument(
+        "Overtime Management Hub",
+        "/ops/overtime",
+        buildOpsOvertime(url.searchParams.get("modal")),
+      );
       break;
 
     case "/ops/recruitment":

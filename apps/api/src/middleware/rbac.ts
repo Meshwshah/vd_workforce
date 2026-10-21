@@ -80,6 +80,29 @@ export function requirePermission(
 }
 
 /**
+ * Enforce that the authenticated user possesses AT LEAST ONE of the candidate permissions.
+ * Fails closed with HTTP 403 Forbidden.
+ */
+export function requireAnyPermission(
+  authContext: AuthContext,
+  candidatePermissions: Permission | readonly Permission[],
+): void {
+  const permissionsArray = Array.isArray(candidatePermissions)
+    ? candidatePermissions
+    : [candidatePermissions];
+
+  const hasAny = permissionsArray.some((perm) =>
+    hasPermission(authContext.role as SystemRoleType, perm),
+  );
+
+  if (!hasAny) {
+    throw new ForbiddenError(
+      `Access denied: Role '${authContext.role}' lacks any of the required permissions [${permissionsArray.join(", ")}]`,
+    );
+  }
+}
+
+/**
  * Helper to get all granted permissions for the active auth context.
  */
 export function getContextPermissions(

@@ -83,6 +83,16 @@ import {
   handleListEmployees,
   handleGetEmployee,
 } from "./routes/employees";
+import {
+  handleCalculateOvertime,
+  handleListOvertime,
+  handleGetOvertimeSummary,
+  handleGetOvertimeById,
+  handleApproveOvertime,
+  handleRejectOvertime,
+  handleBatchApproveOvertime,
+  handleGetClientOvertime,
+} from "./routes/overtime";
 
 export * from "./types";
 export * from "./config";
@@ -1056,6 +1066,74 @@ export default {
           requestId,
           allowedOrigins,
         );
+      }
+
+      // Day 17 & Day 18: Overtime Calculation & Approval Routes
+      if (
+        (path === "/api/v1/overtime/calculate" || path === "/api/overtime/calculate") &&
+        method === "POST"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleCalculateOvertime(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/overtime/summary" || path === "/api/overtime/summary") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleGetOvertimeSummary(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/overtime/batch-approve" || path === "/api/overtime/batch-approve") &&
+        method === "POST"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleBatchApproveOvertime(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/client/overtime" || path === "/api/client/overtime") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleGetClientOvertime(request, env, db, requestId, allowedOrigins);
+      }
+
+      const overtimeApproveMatch = path.match(
+        /^\/api(?:\/v1)?\/overtime\/([^/]+)\/approve$/,
+      );
+      if (overtimeApproveMatch && (method === "POST" || method === "PATCH")) {
+        if (!db) throw new Error("Database service unavailable");
+        const overtimeId = overtimeApproveMatch[1]!;
+        return await handleApproveOvertime(request, env, db, requestId, overtimeId, allowedOrigins);
+      }
+
+      const overtimeRejectMatch = path.match(
+        /^\/api(?:\/v1)?\/overtime\/([^/]+)\/reject$/,
+      );
+      if (overtimeRejectMatch && (method === "POST" || method === "PATCH")) {
+        if (!db) throw new Error("Database service unavailable");
+        const overtimeId = overtimeRejectMatch[1]!;
+        return await handleRejectOvertime(request, env, db, requestId, overtimeId, allowedOrigins);
+      }
+
+      const overtimeDetailMatch = path.match(
+        /^\/api(?:\/v1)?\/overtime\/([^/]+)$/,
+      );
+      if (overtimeDetailMatch && method === "GET") {
+        if (!db) throw new Error("Database service unavailable");
+        const overtimeId = overtimeDetailMatch[1]!;
+        return await handleGetOvertimeById(request, env, db, requestId, overtimeId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/overtime" || path === "/api/overtime") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleListOvertime(request, env, db, requestId, allowedOrigins);
       }
 
       // 8. API Root Info
