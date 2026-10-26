@@ -3,6 +3,7 @@ import {
   candidates,
   candidateOnboarding,
   employees,
+  campusRegistrations,
 } from "@vd/database";
 import { eq, desc } from "drizzle-orm";
 import {
@@ -611,6 +612,15 @@ export class OnboardingService {
         updatedAt: now,
       })
       .where(eq(candidates.id, candidateId));
+
+    // 8.1 Cross-portal sync: If candidate was from campus drive, advance joiningStatus to JOINED
+    await db
+      .update(campusRegistrations)
+      .set({
+        joiningStatus: "JOINED",
+        updatedAt: now,
+      })
+      .where(eq(campusRegistrations.candidateId, candidateId));
 
     // 9. Audit log
     await AuditService.record(db, {
