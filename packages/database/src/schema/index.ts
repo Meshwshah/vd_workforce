@@ -38,6 +38,7 @@ import { userSessions, otpRequests, passwordResetTokens } from "./auth";
 import { candidateAssessments, candidateInterviews } from "./assessments";
 import { candidateOnboarding } from "./onboarding";
 import { employeePinCredentials } from "./pin-auth";
+// Notifications schema exported below
 
 // Export all table schemas
 export * from "./roles";
@@ -65,6 +66,7 @@ export * from "./institutes";
 export * from "./audit";
 export * from "./auth";
 export * from "./pin-auth";
+export * from "./notifications";
 
 // ==============================================================================
 // DRIZZLE RELATIONS DEFINITION

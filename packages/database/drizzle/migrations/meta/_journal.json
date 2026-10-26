@@ -148,6 +148,13 @@
       "when": 1793200000000,
       "tag": "0020_employee_pin_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1793250000000,
+      "tag": "0021_notification_logs",
+      "breakpoints": true
     }
   ]
 }

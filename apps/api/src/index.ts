@@ -173,6 +173,10 @@ import {
   handleExportAttendance,
   handleExportPayrollRegister,
 } from "./routes/export";
+import {
+  handleSendNotification,
+  handleListNotificationLogs,
+} from "./routes/notifications";
 
 export * from "./types";
 export * from "./config";
@@ -1808,6 +1812,23 @@ export default {
       ) {
         if (!db) throw new Error("Database service unavailable");
         return await handleExportPayrollRegister(request, env, db, requestId, allowedOrigins);
+      }
+
+      // Day 53: Notification Engine (SMS, WhatsApp, Email Alerts)
+      if (
+        (path === "/api/v1/notifications/send" || path === "/api/notifications/send") &&
+        method === "POST"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleSendNotification(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/notifications/logs" || path === "/api/notifications/logs") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleListNotificationLogs(request, env, db, requestId, allowedOrigins);
       }
 
       // 8. API Root Info
