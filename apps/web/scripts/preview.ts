@@ -325,6 +325,26 @@ function wrapHtmlDocument(title: string, currentPath: string, bodyHtml: string):
       }
     };
 
+    // Institute Portal handlers (Day 48 & Day 49)
+    window.vdInstitute = {
+      openCreateDriveModal: function() {
+        const m = document.getElementById('vd-modal-create-drive');
+        if (m) m.style.display = 'flex';
+      },
+      closeCreateDriveModal: function() {
+        const m = document.getElementById('vd-modal-create-drive');
+        if (m) m.style.display = 'none';
+      },
+      submitCreateDrive: function() {
+        alert('Campus Placement Drive scheduled successfully! Drive is registered in institute calendar and student registrations are enabled.');
+        const m = document.getElementById('vd-modal-create-drive');
+        if (m) m.style.display = 'none';
+      },
+      viewDrive: function(id) {
+        alert('Opening Candidate Roster and Results for Placement Drive: ' + id);
+      }
+    };
+
     // Auto-open modal if specified in URL query for preview inspection
     try {
       const urlParams = new URLSearchParams(window.location.search);
@@ -349,6 +369,9 @@ function wrapHtmlDocument(title: string, currentPath: string, bodyHtml: string):
         if (m) m.style.display = 'flex';
       } else if (requestedModal === 'batch-approve-overtime' || requestedModal === 'batch' || requestedModal === 'batch-approve-ot') {
         const m = document.getElementById('vd-modal-batch-approve-ot');
+        if (m) m.style.display = 'flex';
+      } else if (requestedModal === 'create-drive' || requestedModal === 'drive') {
+        const m = document.getElementById('vd-modal-create-drive');
         if (m) m.style.display = 'flex';
       }
     } catch (e) {}

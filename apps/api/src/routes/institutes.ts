@@ -116,6 +116,222 @@ export async function handleListInstituteDrives(
 }
 
 /**
+ * Day 49: POST /api/v1/institute/drives
+ * Schedules a new campus placement drive.
+ */
+export async function handleCreateCampusDrive(
+  request: Request,
+  _env: Env,
+  db: D1Client,
+  requestId: string,
+  allowedOrigins: string[] = ["*"],
+): Promise<Response> {
+  const origin = request.headers.get("Origin");
+  const authContext = await getAuthContext(request, db, requestId);
+  requireAnyPermission(authContext, [
+    Permissions.CAMPUS_DRIVES_MANAGE,
+    Permissions.INSTITUTES_MANAGE,
+  ]);
+
+  const rawBody = await request.json().catch(() => ({}));
+  let targetInstituteId = authContext.instituteId;
+  if (authContext.role === SystemRole.OPS) {
+    const bodyInstId = (rawBody as any)?.instituteId;
+    if (bodyInstId) targetInstituteId = bodyInstId;
+  }
+
+  if (!targetInstituteId) {
+    return sendError(
+      "FORBIDDEN",
+      "Target partner institute ID is required to schedule a placement drive",
+      requestId,
+      403,
+      origin,
+      allowedOrigins,
+    );
+  }
+
+  const meta = {
+    requestId,
+    ipAddress: request.headers.get("CF-Connecting-IP") || undefined,
+    userAgent: request.headers.get("User-Agent") || undefined,
+  };
+
+  try {
+    const result = await InstituteService.createCampusDrive(
+      db,
+      targetInstituteId,
+      rawBody,
+      authContext,
+      meta,
+    );
+    return jsonSuccess(result, requestId, 201, undefined, origin, allowedOrigins);
+  } catch (err: any) {
+    const status = err.statusCode || (err.message.includes("not found") ? 404 : 400);
+    return sendError("CAMPUS_DRIVE_CREATE_FAILED", err.message, requestId, status, origin, allowedOrigins);
+  }
+}
+
+/**
+ * Day 49: GET /api/v1/institute/drives/:id
+ * Retrieves campus placement drive details with candidate roster and summary metrics.
+ */
+export async function handleGetCampusDriveDetails(
+  request: Request,
+  _env: Env,
+  db: D1Client,
+  requestId: string,
+  driveId: string,
+  allowedOrigins: string[] = ["*"],
+): Promise<Response> {
+  const origin = request.headers.get("Origin");
+  const authContext = await getAuthContext(request, db, requestId);
+  requireAnyPermission(authContext, [
+    Permissions.CAMPUS_DRIVES_MANAGE,
+    Permissions.INSTITUTE_READ,
+    Permissions.INSTITUTES_READ,
+  ]);
+
+  try {
+    const details = await InstituteService.getCampusDrive(db, driveId, authContext);
+    return jsonSuccess(details, requestId, 200, undefined, origin, allowedOrigins);
+  } catch (err: any) {
+    const status = err.statusCode || (err.message.includes("not found") ? 404 : 403);
+    return sendError("CAMPUS_DRIVE_GET_FAILED", err.message, requestId, status, origin, allowedOrigins);
+  }
+}
+
+/**
+ * Day 49: PATCH /api/v1/institute/drives/:id
+ * Updates campus placement drive schedule or status.
+ */
+export async function handleUpdateCampusDrive(
+  request: Request,
+  _env: Env,
+  db: D1Client,
+  requestId: string,
+  driveId: string,
+  allowedOrigins: string[] = ["*"],
+): Promise<Response> {
+  const origin = request.headers.get("Origin");
+  const authContext = await getAuthContext(request, db, requestId);
+  requireAnyPermission(authContext, [
+    Permissions.CAMPUS_DRIVES_MANAGE,
+    Permissions.INSTITUTES_MANAGE,
+  ]);
+
+  const rawBody = await request.json().catch(() => ({}));
+  const meta = {
+    requestId,
+    ipAddress: request.headers.get("CF-Connecting-IP") || undefined,
+    userAgent: request.headers.get("User-Agent") || undefined,
+  };
+
+  try {
+    const result = await InstituteService.updateCampusDrive(
+      db,
+      driveId,
+      rawBody,
+      authContext,
+      meta,
+    );
+    return jsonSuccess(result, requestId, 200, undefined, origin, allowedOrigins);
+  } catch (err: any) {
+    const status = err.statusCode || (err.message.includes("not found") ? 404 : 400);
+    return sendError("CAMPUS_DRIVE_UPDATE_FAILED", err.message, requestId, status, origin, allowedOrigins);
+  }
+}
+
+/**
+ * Day 49: POST /api/v1/institute/drives/:id/register
+ * Registers a candidate for a placement drive.
+ */
+export async function handleRegisterCandidateForDrive(
+  request: Request,
+  _env: Env,
+  db: D1Client,
+  requestId: string,
+  driveId: string,
+  allowedOrigins: string[] = ["*"],
+): Promise<Response> {
+  const origin = request.headers.get("Origin");
+  const authContext = await getAuthContext(request, db, requestId);
+  requireAnyPermission(authContext, [
+    Permissions.STUDENTS_MANAGE,
+    Permissions.CAMPUS_DRIVES_MANAGE,
+    Permissions.RECRUITMENT_MANAGE,
+  ]);
+
+  const rawBody = await request.json().catch(() => ({}));
+  const candidateId = (rawBody as any)?.candidateId;
+  if (!candidateId) {
+    return sendError("VALIDATION_ERROR", "Field 'candidateId' is required", requestId, 422, origin, allowedOrigins);
+  }
+
+  const meta = {
+    requestId,
+    ipAddress: request.headers.get("CF-Connecting-IP") || undefined,
+    userAgent: request.headers.get("User-Agent") || undefined,
+  };
+
+  try {
+    const result = await InstituteService.registerCandidateForDrive(
+      db,
+      driveId,
+      candidateId,
+      authContext,
+      meta,
+    );
+    return jsonSuccess(result, requestId, 201, undefined, origin, allowedOrigins);
+  } catch (err: any) {
+    const status = err.statusCode || (err.message.includes("not found") ? 404 : 400);
+    return sendError("CAMPUS_CANDIDATE_REGISTRATION_FAILED", err.message, requestId, status, origin, allowedOrigins);
+  }
+}
+
+/**
+ * Day 49: PATCH /api/v1/institute/registrations/:id
+ * Updates candidate interview feedback or joining status.
+ */
+export async function handleUpdateRegistrationStatus(
+  request: Request,
+  _env: Env,
+  db: D1Client,
+  requestId: string,
+  registrationId: string,
+  allowedOrigins: string[] = ["*"],
+): Promise<Response> {
+  const origin = request.headers.get("Origin");
+  const authContext = await getAuthContext(request, db, requestId);
+  requireAnyPermission(authContext, [
+    Permissions.INTERVIEWS_MANAGE,
+    Permissions.SELECTIONS_MANAGE,
+    Permissions.RECRUITMENT_MANAGE,
+  ]);
+
+  const rawBody = await request.json().catch(() => ({}));
+  const meta = {
+    requestId,
+    ipAddress: request.headers.get("CF-Connecting-IP") || undefined,
+    userAgent: request.headers.get("User-Agent") || undefined,
+  };
+
+  try {
+    const result = await InstituteService.updateRegistrationStatus(
+      db,
+      registrationId,
+      rawBody,
+      authContext,
+      meta,
+    );
+    return jsonSuccess(result, requestId, 200, undefined, origin, allowedOrigins);
+  } catch (err: any) {
+    const status = err.statusCode || (err.message.includes("not found") ? 404 : 400);
+    return sendError("CAMPUS_REGISTRATION_UPDATE_FAILED", err.message, requestId, status, origin, allowedOrigins);
+  }
+}
+
+/**
  * GET /api/v1/ops/institutes
  * Lists all registered partner institutes for Operations staff.
  */

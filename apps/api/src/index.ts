@@ -160,6 +160,11 @@ import {
   handleListInstituteDrives,
   handleListOpsInstitutes,
   handleCreateOpsInstitute,
+  handleCreateCampusDrive,
+  handleGetCampusDriveDetails,
+  handleUpdateCampusDrive,
+  handleRegisterCandidateForDrive,
+  handleUpdateRegistrationStatus,
 } from "./routes/institutes";
 
 export * from "./types";
@@ -1703,6 +1708,40 @@ export default {
       ) {
         if (!db) throw new Error("Database service unavailable");
         return await handleListInstituteDrives(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/institute/drives" || path === "/api/institute/drives") &&
+        method === "POST"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleCreateCampusDrive(request, env, db, requestId, allowedOrigins);
+      }
+
+      const driveRegMatch = path.match(/^\/api(?:\/v1)?\/institute\/drives\/([a-zA-Z0-9_-]+)\/register$/);
+      if (driveRegMatch && method === "POST") {
+        if (!db) throw new Error("Database service unavailable");
+        const driveId = driveRegMatch[1]!;
+        return await handleRegisterCandidateForDrive(request, env, db, requestId, driveId, allowedOrigins);
+      }
+
+      const driveDetailMatch = path.match(/^\/api(?:\/v1)?\/institute\/drives\/([a-zA-Z0-9_-]+)$/);
+      if (driveDetailMatch) {
+        if (!db) throw new Error("Database service unavailable");
+        const driveId = driveDetailMatch[1]!;
+        if (method === "GET") {
+          return await handleGetCampusDriveDetails(request, env, db, requestId, driveId, allowedOrigins);
+        }
+        if (method === "PATCH") {
+          return await handleUpdateCampusDrive(request, env, db, requestId, driveId, allowedOrigins);
+        }
+      }
+
+      const regStatusMatch = path.match(/^\/api(?:\/v1)?\/institute\/registrations\/([a-zA-Z0-9_-]+)$/);
+      if (regStatusMatch && method === "PATCH") {
+        if (!db) throw new Error("Database service unavailable");
+        const registrationId = regStatusMatch[1]!;
+        return await handleUpdateRegistrationStatus(request, env, db, requestId, registrationId, allowedOrigins);
       }
 
       if (
