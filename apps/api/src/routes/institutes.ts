@@ -389,3 +389,123 @@ export async function handleCreateOpsInstitute(
     return sendError("OPS_INSTITUTE_CREATE_FAILED", err.message, requestId, 400, origin, allowedOrigins);
   }
 }
+
+/**
+ * Day 50: GET /api/v1/institute/template/students
+ * Returns downloadable CSV template for bulk student roster upload.
+ */
+export async function handleDownloadStudentRosterTemplate(
+  request: Request,
+  _env: Env,
+  _db: D1Client,
+  requestId: string,
+  allowedOrigins: string[] = ["*"],
+): Promise<Response> {
+  const origin = request.headers.get("Origin");
+  const csvContent =
+    "fullName,phone,email,qualification,trade,experienceYears\r\n" +
+    "Ramesh Kumar,9876543210,ramesh@example.com,ITI Diploma,Fitter,0\r\n" +
+    "Suresh Sharma,9876543211,suresh@example.com,Polytechnic Diploma,Electrician,1\r\n";
+
+  return new Response(csvContent, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": 'attachment; filename="student_roster_template.csv"',
+      "Access-Control-Allow-Origin": allowedOrigins.includes("*") ? "*" : (origin || "*"),
+      "X-Request-Id": requestId,
+    },
+  });
+}
+
+/**
+ * Day 50: POST /api/v1/institute/drives/:id/upload-roster
+ * Validates and commits bulk student roster from CSV.
+ * Supports ?dryRun=true query parameter to preview valid/invalid/duplicate rows before commit.
+ */
+export async function handleUploadStudentRoster(
+  request: Request,
+  _env: Env,
+  db: D1Client,
+  requestId: string,
+  driveId: string,
+  allowedOrigins: string[] = ["*"],
+): Promise<Response> {
+  const origin = request.headers.get("Origin");
+  const authContext = await getAuthContext(request, db, requestId);
+  requireAnyPermission(authContext, [
+    Permissions.STUDENTS_MANAGE,
+    Permissions.CAMPUS_DRIVES_MANAGE,
+    Permissions.RECRUITMENT_MANAGE,
+  ]);
+
+  const url = new URL(request.url);
+  const isDryRun = url.searchParams.get("dryRun") === "true";
+
+  let csvContent = "";
+  const contentType = request.headers.get("Content-Type") || "";
+
+  if (contentType.includes("text/csv") || contentType.includes("text/plain")) {
+    csvContent = await request.text();
+  } else {
+    const rawJson = await request.json().catch(() => ({}));
+    csvContent = (rawJson as any)?.csvContent || "";
+  }
+
+  if (!csvContent || csvContent.trim().length === 0) {
+    return sendError("VALIDATION_ERROR", "CSV file content is required", requestId, 422, origin, allowedOrigins);
+  }
+
+  const meta = {
+    requestId,
+    ipAddress: request.headers.get("CF-Connecting-IP") || undefined,
+    userAgent: request.headers.get("User-Agent") || undefined,
+  };
+
+  try {
+    const preview = await InstituteService.parseAndValidateStudentCsv(
+      db,
+      driveId,
+      csvContent,
+      authContext,
+    );
+
+    if (isDryRun) {
+      return jsonSuccess(preview, requestId, 200, undefined, origin, allowedOrigins);
+    }
+
+    if (preview.validRows.length === 0) {
+      return sendError(
+        "ROSTER_VALIDATION_FAILED",
+        `No valid student records found to import. ${preview.invalidCount} invalid rows, ${preview.duplicateCount} duplicate rows.`,
+        requestId,
+        422,
+        origin,
+        allowedOrigins,
+      );
+    }
+
+    const commitResult = await InstituteService.commitStudentRoster(
+      db,
+      driveId,
+      preview.validRows,
+      authContext,
+      meta,
+    );
+
+    return jsonSuccess(
+      {
+        preview,
+        result: commitResult,
+      },
+      requestId,
+      201,
+      undefined,
+      origin,
+      allowedOrigins,
+    );
+  } catch (err: any) {
+    const status = err.statusCode || (err.message.includes("not found") ? 404 : 400);
+    return sendError("ROSTER_UPLOAD_FAILED", err.message, requestId, status, origin, allowedOrigins);
+  }
+}

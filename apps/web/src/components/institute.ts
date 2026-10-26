@@ -298,5 +298,40 @@ export function renderDriveDetailsView(data: CampusDriveDetailsData): string {
   }
 
   const content = renderContentSection("Drive Candidate Roster & Results", stats + rosterContent);
-  return crumbs + header + content;
+  const uploadModal = renderUploadRosterModal(data.drive.id);
+  return crumbs + header + content + uploadModal;
+}
+
+/**
+ * Day 50: Renders modal to bulk upload student roster CSV.
+ */
+export function renderUploadRosterModal(driveId: string): string {
+  const formContent = `
+    <form id="vd-upload-roster-form" onsubmit="event.preventDefault(); window.vdInstitute?.submitUploadRoster();" style="display: flex; flex-direction: column; gap: 16px;">
+      <input type="hidden" id="vd-upload-drive-id" value="${driveId}" />
+      <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 16px; text-align: center;">
+        <div style="font-size: 28px; margin-bottom: 6px;">📄</div>
+        <div style="font-weight: 600; font-size: 14px; color: #1e293b; margin-bottom: 4px;">Upload Student Roster CSV</div>
+        <div style="font-size: 12px; color: #64748b; margin-bottom: 12px;">Supported format: CSV (UTF-8) with required columns</div>
+        <a href="/api/v1/institute/template/students" download="student_roster_template.csv" class="vd-btn vd-btn-sm vd-btn-outline" style="text-decoration: none;">📥 Download Official Import Template (.CSV)</a>
+      </div>
+      <div>
+        <label for="vd-roster-csv-input" style="display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px;">Paste CSV Data or Upload File Content</label>
+        <textarea id="vd-roster-csv-input" rows="6" class="vd-input vd-mono" style="width: 100%; box-sizing: border-box; font-size: 12px;" placeholder="fullName,phone,email,qualification,trade,experienceYears&#10;Ramesh Patil,9890012345,ramesh@example.com,ITI Diploma,Fitter,0&#10;Sunil Gaikwad,9890067890,sunil@example.com,Polytechnic,Electrician,1"></textarea>
+      </div>
+      <div id="vd-roster-preview-container" style="display: none; max-height: 160px; overflow-y: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px; font-size: 12px;"></div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+        <button type="button" class="vd-btn vd-btn-outline" onclick="window.vdInstitute?.closeUploadRosterModal();">Cancel</button>
+        <button type="button" class="vd-btn vd-btn-outline" onclick="window.vdInstitute?.dryRunValidateRoster();">🔍 Validate & Preview</button>
+        <button type="submit" class="vd-btn vd-btn-primary" id="vd-roster-commit-btn">Commit Valid Students</button>
+      </div>
+    </form>
+  `;
+
+  return renderModal({
+    id: "vd-modal-upload-roster",
+    title: "Bulk Upload Student Roster (CSV)",
+    bodyHtml: formContent,
+    maxWidth: "600px",
+  });
 }

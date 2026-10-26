@@ -1,4 +1,4 @@
-import { eq, and, desc, like, or } from "drizzle-orm";
+import { eq, and, desc, like, or, inArray } from "drizzle-orm";
 import {
   D1Client,
   institutes,
@@ -18,6 +18,10 @@ import {
   CampusDriveCreateSchema,
   CampusDriveUpdateSchema,
   CampusRegistrationUpdateSchema,
+  StudentBulkImportRowSchema,
+  StudentBulkImportRow,
+  StudentBulkImportPreview,
+  StudentBulkImportCommitResult,
 } from "@vd/shared";
 
 export interface InstituteRecord {
@@ -727,6 +731,300 @@ export class InstituteService {
       status: "ACTIVE",
       createdAt: nowIso,
       updatedAt: nowIso,
+    };
+  }
+
+  /**
+   * Day 50: Parses and validates a CSV student roster for a campus placement drive.
+   * Performs column validation, format checks, duplicate-in-file checks, and database existence checks.
+   */
+  public static async parseAndValidateStudentCsv(
+    db: D1Client,
+    driveId: string,
+    csvContent: string,
+    authContext: AuthContext,
+  ): Promise<StudentBulkImportPreview> {
+    const [drive] = await db
+      .select()
+      .from(campusDrives)
+      .where(eq(campusDrives.id, driveId))
+      .limit(1);
+
+    if (!drive) {
+      throw new NotFoundError(`Campus placement drive with ID ${driveId} not found`);
+    }
+
+    if (authContext.role === SystemRole.INSTITUTE) {
+      if (authContext.instituteId !== drive.instituteId) {
+        throw new ForbiddenError("Cannot upload student roster for another institute's placement drive");
+      }
+    } else if (authContext.role !== SystemRole.OPS) {
+      throw new ForbiddenError("Insufficient permissions to upload student rosters");
+    }
+
+    const lines = csvContent
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0);
+
+    if (lines.length < 2) {
+      throw new ValidationError("CSV file must contain a header row and at least one student data row");
+    }
+
+    // Parse header row
+    const parseCsvLine = (line: string): string[] => {
+      const result: string[] = [];
+      let current = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        if (char === '"' || char === "'") {
+          inQuotes = !inQuotes;
+        } else if (char === "," && !inQuotes) {
+          result.push(current.trim().replace(/^["']|["']$/g, ""));
+          current = "";
+        } else {
+          current += char;
+        }
+      }
+      result.push(current.trim().replace(/^["']|["']$/g, ""));
+      return result;
+    };
+
+    const header = parseCsvLine(lines[0]!).map((h) => h.toLowerCase().replace(/[\s_-]/g, ""));
+    const colName = header.findIndex((h) => h.includes("name") || h.includes("fullname"));
+    const colPhone = header.findIndex((h) => h.includes("phone") || h.includes("mobile"));
+    const colEmail = header.findIndex((h) => h.includes("email"));
+    const colQual = header.findIndex((h) => h.includes("qual"));
+    const colTrade = header.findIndex((h) => h.includes("trade"));
+    const colExp = header.findIndex((h) => h.includes("exp"));
+
+    if (colName === -1 || colPhone === -1 || colTrade === -1) {
+      throw new ValidationError(
+        "CSV header must contain 'fullName', 'phone', and 'trade' columns. Found columns: " + header.join(", "),
+      );
+    }
+
+    const validCandidateRows: Array<StudentBulkImportRow & { rowNumber: number }> = [];
+    const invalidRows: Array<{ rowNumber: number; rawText: string; error: string }> = [];
+    const duplicateRows: Array<{ rowNumber: number; phone: string; reason: string }> = [];
+    const seenPhonesInFile = new Set<string>();
+
+    for (let i = 1; i < lines.length; i++) {
+      const lineText = lines[i]!;
+      const cols = parseCsvLine(lineText);
+      const rowNum = i + 1;
+
+      const rawObj = {
+        fullName: cols[colName] || "",
+        phone: cols[colPhone] || "",
+        email: colEmail !== -1 && cols[colEmail] ? cols[colEmail] : undefined,
+        qualification: colQual !== -1 && cols[colQual] ? cols[colQual] : undefined,
+        trade: cols[colTrade] || "",
+        experienceYears: colExp !== -1 && cols[colExp] ? cols[colExp] : 0,
+      };
+
+      const parseResult = StudentBulkImportRowSchema.safeParse(rawObj);
+      if (!parseResult.success) {
+        const errorMsg = parseResult.error.errors.map((e) => e.message).join("; ");
+        invalidRows.push({
+          rowNumber: rowNum,
+          rawText: lineText,
+          error: errorMsg,
+        });
+        continue;
+      }
+
+      const validRow = parseResult.data;
+      if (seenPhonesInFile.has(validRow.phone)) {
+        duplicateRows.push({
+          rowNumber: rowNum,
+          phone: validRow.phone,
+          reason: "Duplicate phone number within uploaded CSV file",
+        });
+        continue;
+      }
+      seenPhonesInFile.add(validRow.phone);
+      validCandidateRows.push({ ...validRow, rowNumber: rowNum });
+    }
+
+    // Database existence and duplicate registration checks
+    const finalValidRows: Array<StudentBulkImportRow & { rowNumber: number }> = [];
+    if (validCandidateRows.length > 0) {
+      const phones = validCandidateRows.map((r) => r.phone);
+      // Query candidates by phone in database
+      const existingCandidates = await db
+        .select({
+          id: candidates.id,
+          phone: candidates.phone,
+        })
+        .from(candidates)
+        .where(inArray(candidates.phone, phones));
+
+      const existingCandMap = new Map<string, string>();
+      for (const ec of existingCandidates) {
+        existingCandMap.set(ec.phone, ec.id);
+      }
+
+      // Check existing drive registrations
+      let existingDriveRegs = new Set<string>();
+      if (existingCandidates.length > 0) {
+        const candIds = existingCandidates.map((c) => c.id);
+        const regRows = await db
+          .select({
+            candidateId: campusRegistrations.candidateId,
+          })
+          .from(campusRegistrations)
+          .where(
+            and(
+              eq(campusRegistrations.campusDriveId, driveId),
+              inArray(campusRegistrations.candidateId, candIds),
+            ),
+          );
+
+        for (const r of regRows) {
+          existingDriveRegs.add(r.candidateId);
+        }
+      }
+
+      for (const row of validCandidateRows) {
+        const candId = existingCandMap.get(row.phone);
+        if (candId && existingDriveRegs.has(candId)) {
+          duplicateRows.push({
+            rowNumber: row.rowNumber,
+            phone: row.phone,
+            reason: "Candidate is already registered for this campus placement drive",
+          });
+        } else {
+          finalValidRows.push(row);
+        }
+      }
+    }
+
+    return {
+      totalRows: lines.length - 1,
+      validCount: finalValidRows.length,
+      invalidCount: invalidRows.length,
+      duplicateCount: duplicateRows.length,
+      validRows: finalValidRows,
+      invalidRows,
+      duplicateRows,
+      canCommit: finalValidRows.length > 0,
+    };
+  }
+
+  /**
+   * Day 50: Commits validated student roster rows into candidates and campusRegistrations.
+   */
+  public static async commitStudentRoster(
+    db: D1Client,
+    driveId: string,
+    rows: StudentBulkImportRow[],
+    authContext: AuthContext,
+    meta: { requestId: string; ipAddress?: string; userAgent?: string },
+  ): Promise<StudentBulkImportCommitResult> {
+    const [drive] = await db
+      .select()
+      .from(campusDrives)
+      .where(eq(campusDrives.id, driveId))
+      .limit(1);
+
+    if (!drive) {
+      throw new NotFoundError(`Campus placement drive with ID ${driveId} not found`);
+    }
+
+    if (authContext.role === SystemRole.INSTITUTE) {
+      if (authContext.instituteId !== drive.instituteId) {
+        throw new ForbiddenError("Cannot commit student roster for another institute's placement drive");
+      }
+    } else if (authContext.role !== SystemRole.OPS) {
+      throw new ForbiddenError("Insufficient permissions to commit student rosters");
+    }
+
+    if (rows.length === 0) {
+      throw new ValidationError("No valid student rows to commit");
+    }
+
+    const nowIso = new Date().toISOString();
+    let importedCount = 0;
+    let registeredCount = 0;
+    let skippedCount = 0;
+
+    for (const row of rows) {
+      // 1. Check if candidate already exists in database
+      const [existingCand] = await db
+        .select()
+        .from(candidates)
+        .where(eq(candidates.phone, row.phone))
+        .limit(1);
+
+      let targetCandId = existingCand?.id;
+
+      if (!targetCandId) {
+        targetCandId = crypto.randomUUID();
+        await db.insert(candidates).values({
+          id: targetCandId,
+          fullName: row.fullName,
+          phone: row.phone,
+          email: row.email || null,
+          qualification: row.qualification || null,
+          trade: row.trade,
+          experienceYears: row.experienceYears || 0,
+          sourcingChannel: "CAMPUS_DRIVE",
+          instituteId: drive.instituteId,
+          driveName: drive.title,
+          status: "SOURCED",
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        });
+        importedCount++;
+      }
+
+      // 2. Register for drive if not already registered
+      const [existingReg] = await db
+        .select()
+        .from(campusRegistrations)
+        .where(
+          and(
+            eq(campusRegistrations.campusDriveId, driveId),
+            eq(campusRegistrations.candidateId, targetCandId),
+          ),
+        )
+        .limit(1);
+
+      if (!existingReg) {
+        await db.insert(campusRegistrations).values({
+          id: crypto.randomUUID(),
+          campusDriveId: driveId,
+          candidateId: targetCandId,
+          interviewStatus: "REGISTERED",
+          joiningStatus: "PENDING",
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        });
+        registeredCount++;
+      } else {
+        skippedCount++;
+      }
+    }
+
+    await AuditService.record(db, {
+      actorUserId: authContext.userId,
+      actorRole: authContext.role,
+      action: "CAMPUS_ROSTER_IMPORTED",
+      entityType: "CAMPUS_DRIVE",
+      entityId: driveId,
+      reason: `Bulk roster import: ${importedCount} candidates created, ${registeredCount} registered for drive, ${skippedCount} skipped`,
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      afterState: { driveId, importedCount, registeredCount, skippedCount },
+    });
+
+    return {
+      driveId,
+      importedCount,
+      registeredCount,
+      skippedCount,
     };
   }
 }

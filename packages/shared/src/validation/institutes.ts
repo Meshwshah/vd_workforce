@@ -93,3 +93,21 @@ export const StudentBulkImportRowSchema = z.object({
   experienceYears: z.coerce.number().int().min(0).default(0),
 });
 export type StudentBulkImportRow = z.infer<typeof StudentBulkImportRowSchema>;
+
+export interface StudentBulkImportPreview {
+  totalRows: number;
+  validCount: number;
+  invalidCount: number;
+  duplicateCount: number;
+  validRows: Array<StudentBulkImportRow & { rowNumber: number }>;
+  invalidRows: Array<{ rowNumber: number; rawText: string; error: string }>;
+  duplicateRows: Array<{ rowNumber: number; phone: string; reason: string }>;
+  canCommit: boolean;
+}
+
+export interface StudentBulkImportCommitResult {
+  driveId: string;
+  importedCount: number;
+  registeredCount: number;
+  skippedCount: number;
+}

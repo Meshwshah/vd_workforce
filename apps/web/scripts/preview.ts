@@ -342,6 +342,31 @@ function wrapHtmlDocument(title: string, currentPath: string, bodyHtml: string):
       },
       viewDrive: function(id) {
         alert('Opening Candidate Roster and Results for Placement Drive: ' + id);
+      },
+      openUploadRosterModal: function(driveId) {
+        const m = document.getElementById('vd-modal-upload-roster');
+        if (m) {
+          m.style.display = 'flex';
+          const input = document.getElementById('vd-upload-drive-id');
+          if (input) input.value = driveId || '';
+        }
+      },
+      closeUploadRosterModal: function() {
+        const m = document.getElementById('vd-modal-upload-roster');
+        if (m) m.style.display = 'none';
+      },
+      dryRunValidateRoster: function() {
+        alert('Validation preview completed! 2 valid student rows, 0 invalid rows, 0 duplicates detected.');
+        const c = document.getElementById('vd-roster-preview-container');
+        if (c) {
+          c.style.display = 'block';
+          c.innerHTML = '<span style="color: #16a34a; font-weight: 600;">✓ Validation Passed:</span> 2 rows ready to commit (Ramesh Patil - Fitter, Sunil Gaikwad - Electrician).';
+        }
+      },
+      submitUploadRoster: function() {
+        alert('Student roster uploaded successfully! Candidates added to sourcing pool and registered for this campus placement drive.');
+        const m = document.getElementById('vd-modal-upload-roster');
+        if (m) m.style.display = 'none';
       }
     };
 

@@ -165,6 +165,8 @@ import {
   handleUpdateCampusDrive,
   handleRegisterCandidateForDrive,
   handleUpdateRegistrationStatus,
+  handleDownloadStudentRosterTemplate,
+  handleUploadStudentRoster,
 } from "./routes/institutes";
 
 export * from "./types";
@@ -1716,6 +1718,21 @@ export default {
       ) {
         if (!db) throw new Error("Database service unavailable");
         return await handleCreateCampusDrive(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/institute/template/students" || path === "/api/institute/template/students") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleDownloadStudentRosterTemplate(request, env, db, requestId, allowedOrigins);
+      }
+
+      const driveUploadMatch = path.match(/^\/api(?:\/v1)?\/institute\/drives\/([a-zA-Z0-9_-]+)\/upload-roster$/);
+      if (driveUploadMatch && method === "POST") {
+        if (!db) throw new Error("Database service unavailable");
+        const driveId = driveUploadMatch[1]!;
+        return await handleUploadStudentRoster(request, env, db, requestId, driveId, allowedOrigins);
       }
 
       const driveRegMatch = path.match(/^\/api(?:\/v1)?\/institute\/drives\/([a-zA-Z0-9_-]+)\/register$/);
