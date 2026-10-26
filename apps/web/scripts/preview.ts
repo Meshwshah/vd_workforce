@@ -90,6 +90,7 @@ import {
   renderComplianceTrackerView,
   renderSupervisorAssignmentsView,
   renderSupervisorAttendanceView,
+  renderInstituteDashboardView,
 } from "../src/index";
 
 const PORT = parseInt(process.env.PORT || "3000", 10);
@@ -2855,38 +2856,45 @@ function buildClientOvertime(): string {
 }
 
 function buildInstitutePortal(): string {
-  const crumbs = renderBreadcrumbs([{ label: "Institute Home", href: "/institute" }, { label: "Placement Drives" }]);
-  const header = renderPageHeader(
-    "Government Polytechnic — Campus Placement Portal",
-    "Track student batches, registered interviews, and offer letters for industrial deployment",
-    `<button class="vd-btn vd-btn-primary" onclick="alert('Opening Student Batch Upload Wizard')">+ Upload Student Roster</button>`,
-  );
+  const content = renderInstituteDashboardView({
+    institute: {
+      id: "inst-001",
+      instituteName: "Government Polytechnic College",
+      instituteCode: "ITI-PUNE-01",
+      contactPerson: "Prof. Rajesh Deshmukh",
+      email: "placement@gp-pune.ac.in",
+      phone: "+91 98230 12345",
+      city: "Pune",
+      status: "ACTIVE",
+    },
+    summary: {
+      totalDrives: 2,
+      totalRegistered: 130,
+      totalSelected: 92,
+      totalJoined: 78,
+    },
+    drives: [
+      {
+        id: "drive-001",
+        title: "Annual Campus Placement Drive — Mechanical & Automobile 2026",
+        driveDate: "2026-10-15",
+        location: "Main Auditorium Hall A",
+        status: "COMPLETED",
+        registeredCount: 80,
+      },
+      {
+        id: "drive-002",
+        title: "Specialized CNC & Fitter Drive — Industrial Automation Batch",
+        driveDate: "2026-11-20",
+        location: "Workshop Block 3",
+        status: "SCHEDULED",
+        registeredCount: 50,
+      },
+    ],
+  });
 
-  const stats = `
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px;">
-  ${renderStatCard({ title: "Registered ITI / Diploma Candidates", value: 450, icon: "🎓" })}
-  ${renderStatCard({ title: "Screened & Interviewed", value: 320, trend: { direction: "up", text: "71% pass rate" }, icon: "📋" })}
-  ${renderStatCard({ title: "Offers Extended", value: 180, icon: "💼" })}
-  ${renderStatCard({ title: "Successfully Joined", value: 142, subtitle: "Deployed to automotive plants", trend: { direction: "up", text: "+14 this week" }, icon: "🏭" })}
-</div>`;
-
-  const drives = [
-    { title: "Annual Campus Drive — Mechanical & Automobile 2026", date: "15 Oct 2026", target: "80 Candidates", status: "PENDING" },
-    { title: "Specialized CNC & Fitter Drive — Batch B", date: "28 Sep 2026", target: "50 Candidates", status: "APPROVED" },
-  ];
-
-  const columns = [
-    { key: "title", header: "Drive Title" },
-    { key: "date", header: "Scheduled Date", render: (r: any) => `<span class="vd-mono">${r.date}</span>` },
-    { key: "target", header: "Deployment Target" },
-    { key: "status", header: "Status", render: (r: any) => renderStatusBadge(r.status) },
-  ];
-
-  const table = renderDataTable(columns, drives);
-  const content = renderContentSection("Upcoming & Completed Placement Drives", stats + table);
-
-  const pageBody = renderPageContainer(crumbs + header + content);
-  return renderAppShell(mockInstituteContext, "Institute Portal", ["Institute", "Drives"], pageBody);
+  const pageBody = renderPageContainer(content);
+  return renderAppShell(mockInstituteContext, "Institute Portal", ["Institute", "Dashboard"], pageBody);
 }
 
 // ==============================================================================

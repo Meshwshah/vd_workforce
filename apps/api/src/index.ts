@@ -155,6 +155,12 @@ import {
   handleGetEmployeePayslipDetails,
   handleDownloadEmployeePayslip,
 } from "./routes/employee-payslips";
+import {
+  handleGetInstituteDashboard,
+  handleListInstituteDrives,
+  handleListOpsInstitutes,
+  handleCreateOpsInstitute,
+} from "./routes/institutes";
 
 export * from "./types";
 export * from "./config";
@@ -1680,6 +1686,39 @@ export default {
         if (!db) throw new Error("Database service unavailable");
         const payslipId = payslipDetailMatch[1]!;
         return await handleGetEmployeePayslipDetails(request, env, db, requestId, payslipId, allowedOrigins);
+      }
+
+      // Day 48: Institute Portal Authentication & Partner Dashboard Routes
+      if (
+        (path === "/api/v1/institute/dashboard" || path === "/api/institute/dashboard") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleGetInstituteDashboard(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/institute/drives" || path === "/api/institute/drives") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleListInstituteDrives(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/ops/institutes" || path === "/api/ops/institutes") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleListOpsInstitutes(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/ops/institutes" || path === "/api/ops/institutes") &&
+        method === "POST"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleCreateOpsInstitute(request, env, db, requestId, allowedOrigins);
       }
 
       // 8. API Root Info

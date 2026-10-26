@@ -36,5 +36,5 @@ export * from "./components/leaves";
 export * from "./components/vacancies";
 export * from "./components/payroll";
 export * from "./components/compliance";
-
 export * from "./components/supervisors";
+export * from "./components/institute";
