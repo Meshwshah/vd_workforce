@@ -33,6 +33,12 @@ export function buildHeaders(
     "default-src 'none'; frame-ancestors 'none';",
   );
 
+  // Day 55: Edge Caching Policy
+  // Confidential workforce/tenant API payloads fail-safe to private no-store
+  if (!headers.has("Cache-Control")) {
+    headers.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  }
+
   // CORS headers
   if (allowedOrigins.includes("*")) {
     headers.set("Access-Control-Allow-Origin", "*");

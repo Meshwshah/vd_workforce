@@ -354,7 +354,7 @@ export async function handleListOpsInstitutes(
 
   try {
     const list = await InstituteService.listInstitutes(db, query);
-    return jsonSuccess(list, requestId, 200, undefined, origin, allowedOrigins);
+    return jsonSuccess(list.institutes, requestId, 200, undefined, origin, allowedOrigins);
   } catch (err: any) {
     return sendError("OPS_INSTITUTES_LIST_FAILED", err.message, requestId, 400, origin, allowedOrigins);
   }
@@ -412,6 +412,7 @@ export async function handleDownloadStudentRosterTemplate(
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": 'attachment; filename="student_roster_template.csv"',
+      "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
       "Access-Control-Allow-Origin": allowedOrigins.includes("*") ? "*" : (origin || "*"),
       "X-Request-Id": requestId,
     },

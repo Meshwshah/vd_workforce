@@ -31,7 +31,7 @@ export async function handleHealthCheck(
       },
       requestId,
       200,
-      undefined,
+      { "Cache-Control": "public, max-age=15, stale-while-revalidate=30" },
       origin,
       allowedOrigins,
     );

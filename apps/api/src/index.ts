@@ -1846,7 +1846,7 @@ export default {
           },
           requestId,
           200,
-          undefined,
+          { "Cache-Control": "public, max-age=300" },
           origin,
           allowedOrigins,
         );
