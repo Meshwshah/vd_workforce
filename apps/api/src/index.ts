@@ -168,6 +168,11 @@ import {
   handleDownloadStudentRosterTemplate,
   handleUploadStudentRoster,
 } from "./routes/institutes";
+import {
+  handleExportEmployees,
+  handleExportAttendance,
+  handleExportPayrollRegister,
+} from "./routes/export";
 
 export * from "./types";
 export * from "./config";
@@ -1775,6 +1780,34 @@ export default {
       ) {
         if (!db) throw new Error("Database service unavailable");
         return await handleCreateOpsInstitute(request, env, db, requestId, allowedOrigins);
+      }
+
+      // Day 52: Bulk Data Import / Export Utilities Routes
+      if (
+        (path === "/api/v1/ops/export/employees" || path === "/api/ops/export/employees") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleExportEmployees(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/ops/export/attendance" ||
+          path === "/api/ops/export/attendance" ||
+          path === "/api/v1/client/export/attendance" ||
+          path === "/api/client/export/attendance") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleExportAttendance(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/ops/export/payroll" || path === "/api/ops/export/payroll") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleExportPayrollRegister(request, env, db, requestId, allowedOrigins);
       }
 
       // 8. API Root Info
