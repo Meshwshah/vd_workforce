@@ -141,6 +141,13 @@
       "when": 1793150000000,
       "tag": "0019_payroll_advances_ledger_compliance",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1793200000000,
+      "tag": "0020_employee_pin_auth",
+      "breakpoints": true
     }
   ]
 }

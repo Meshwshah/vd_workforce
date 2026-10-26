@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../auth/auth_controller.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
+import '../../navigation/app_routes.dart';
 import '../../shared/widgets/app_button.dart';
 import 'otp_verification_screen.dart';
+
+enum LoginMode { otp, pin }
 
 class LoginScreen extends StatefulWidget {
   final AuthController authController;
@@ -19,13 +23,18 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _phoneController = TextEditingController();
+  final _pinController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+
+  LoginMode _mode = LoginMode.otp;
+  bool _obscurePin = true;
   bool _isLoading = false;
   String? _localError;
 
   @override
   void dispose() {
     _phoneController.dispose();
+    _pinController.dispose();
     super.dispose();
   }
 
@@ -71,6 +80,42 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       setState(() {
         _localError = 'Unable to request OTP. Please verify your connection.';
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _handleLoginWithPin() async {
+    if (!_formKey.currentState!.validate() || _isLoading) return;
+
+    setState(() {
+      _isLoading = true;
+      _localError = null;
+    });
+
+    final cleanPhone = _phoneController.text.trim().replaceAll(RegExp(r'\D'), '');
+    final cleanPin = _pinController.text.trim();
+
+    try {
+      await widget.authController.loginWithPin(cleanPhone, cleanPin);
+
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        AppRoutes.home,
+        (route) => false,
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _localError = e.message;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _localError = 'Sign in failed. Please verify your connection and try again.';
         _isLoading = false;
       });
     }
@@ -128,7 +173,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       color: AppColors.textSecondary,
                     ),
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 28),
 
                   // Session error notice if coming from expired/restricted session
                   if (state.errorMessage != null) ...[
@@ -185,7 +230,78 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 20),
                   ],
 
-                  // Mobile Input Card
+                  // Mode Selector Segmented Tabs
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 16),
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => setState(() {
+                              _mode = LoginMode.otp;
+                              _localError = null;
+                            }),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              decoration: BoxDecoration(
+                                color: _mode == LoginMode.otp
+                                    ? AppColors.primaryNavy
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                'Mobile OTP',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                  color: _mode == LoginMode.otp
+                                      ? Colors.white
+                                      : AppColors.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => setState(() {
+                              _mode = LoginMode.pin;
+                              _localError = null;
+                            }),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              decoration: BoxDecoration(
+                                color: _mode == LoginMode.pin
+                                    ? AppColors.primaryNavy
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                'Security PIN',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                  color: _mode == LoginMode.pin
+                                      ? Colors.white
+                                      : AppColors.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Input Card
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
@@ -196,27 +312,34 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Sign In with Mobile',
-                          style: TextStyle(
+                        Text(
+                          _mode == LoginMode.otp
+                              ? 'Sign In with Mobile'
+                              : 'Sign In with Security PIN',
+                          style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                             color: AppColors.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          'Enter your 10-digit registered mobile number to receive a secure OTP.',
-                          style: TextStyle(
+                        Text(
+                          _mode == LoginMode.otp
+                              ? 'Enter your 10-digit registered mobile number to receive a secure OTP.'
+                              : 'Enter your registered mobile number and your 4 to 6 digit security PIN.',
+                          style: const TextStyle(
                             fontSize: 13,
                             color: AppColors.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 20),
+
+                        // Phone Input Field
                         TextFormField(
                           controller: _phoneController,
                           keyboardType: TextInputType.phone,
                           maxLength: 10,
+                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                           decoration: const InputDecoration(
                             labelText: 'Mobile Number',
                             prefixText: '+91 ',
@@ -234,12 +357,78 @@ class _LoginScreenState extends State<LoginScreen> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 20),
+
+                        // PIN Input Field (when in PIN mode)
+                        if (_mode == LoginMode.pin) ...[
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _pinController,
+                            keyboardType: TextInputType.number,
+                            obscureText: _obscurePin,
+                            maxLength: 6,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(6),
+                            ],
+                            decoration: InputDecoration(
+                              labelText: 'Security PIN',
+                              prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
+                              counterText: '',
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _obscurePin
+                                      ? Icons.visibility_off_outlined
+                                      : Icons.visibility_outlined,
+                                  size: 20,
+                                  color: AppColors.textSecondary,
+                                ),
+                                onPressed: () => setState(() => _obscurePin = !_obscurePin),
+                              ),
+                            ),
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return 'Please enter your security PIN';
+                              }
+                              if (value.trim().length < 4 || value.trim().length > 6) {
+                                return 'PIN must be 4 to 6 digits';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              onPressed: () => setState(() {
+                                _mode = LoginMode.otp;
+                                _localError = null;
+                              }),
+                              child: const Text(
+                                'Forgot PIN? Sign In with OTP',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.accentBlue,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+
+                        const SizedBox(height: 16),
                         AppButton(
-                          label: 'Get OTP',
-                          icon: Icons.send_rounded,
+                          label: _mode == LoginMode.otp ? 'Get OTP' : 'Sign In with PIN',
+                          icon: _mode == LoginMode.otp
+                              ? Icons.send_rounded
+                              : Icons.login_rounded,
                           isLoading: _isLoading,
-                          onPressed: _handleSendOtp,
+                          onPressed: _mode == LoginMode.otp
+                              ? _handleSendOtp
+                              : _handleLoginWithPin,
                         ),
                       ],
                     ),

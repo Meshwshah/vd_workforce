@@ -526,9 +526,9 @@ describe("Day 27: Client Portal Overtime Approval & Attendance End-to-End Tests"
     });
     await worker.fetch(inReq, env);
 
-    // Fast-forward punch timestamp in DB to simulate 8-hour shift
+    // Fast-forward punch timestamp in DB to simulate 8-hour shift (8 hours prior to now)
     const today = new Date().toISOString().split("T")[0];
-    const morningTime = `${today}T08:00:00.000Z`;
+    const morningTime = new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString();
     syncDb.exec(`
       UPDATE attendance_records
       SET first_in_time = '${morningTime}', created_at = '${morningTime}'

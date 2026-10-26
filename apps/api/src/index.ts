@@ -18,6 +18,9 @@ import {
 import {
   handleEmployeeRequestOtp,
   handleEmployeeVerifyOtp,
+  handleEmployeeSetupPin,
+  handleEmployeeVerifyPin,
+  handleEmployeePinStatus,
   handleEmployeeLogout,
 } from "./routes/employee-auth";
 import {
@@ -274,6 +277,57 @@ export default {
           throw new Error("Database service unavailable");
         }
         return await handleEmployeeVerifyOtp(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      if (
+        (path === "/api/v1/auth/employee/setup-pin" ||
+          path === "/api/auth/employee/setup-pin") &&
+        method === "POST"
+      ) {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        return await handleEmployeeSetupPin(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      if (
+        (path === "/api/v1/auth/employee/verify-pin" ||
+          path === "/api/auth/employee/verify-pin") &&
+        method === "POST"
+      ) {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        return await handleEmployeeVerifyPin(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      if (
+        (path === "/api/v1/auth/employee/pin-status" ||
+          path === "/api/auth/employee/pin-status") &&
+        method === "GET"
+      ) {
+        if (!db) {
+          throw new Error("Database service unavailable");
+        }
+        return await handleEmployeePinStatus(
           request,
           env,
           db,

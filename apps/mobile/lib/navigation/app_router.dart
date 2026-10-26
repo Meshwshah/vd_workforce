@@ -6,6 +6,7 @@ import '../features/announcements/announcements_screen.dart';
 import '../features/attendance/attendance_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/otp_verification_screen.dart';
+import '../features/auth/pin_setup_screen.dart';
 import '../features/compliance/compliance_screen.dart';
 import '../features/leave/leave_screen.dart';
 import '../features/payslips/payslips_screen.dart';
@@ -109,6 +110,12 @@ class AppRouter {
         return MaterialPageRoute(
           settings: settings,
           builder: (_) => ProfileScreen(authController: authController),
+        );
+
+      case AppRoutes.pinSetup:
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => PinSetupScreen(authController: authController),
         );
 
       default:

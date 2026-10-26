@@ -86,6 +86,47 @@ class AuthController extends ChangeNotifier {
     _setState(AuthState.authenticated(user: user, token: token));
   }
 
+  /// Authenticate employee using mobile number and 4-to-6 digit security PIN
+  Future<void> loginWithPin(String phone, String pin) async {
+    SafeLogger.info('Attempting PIN login for phone: [REDACTED]');
+    final data = await apiClient.post<Map<String, dynamic>>(
+      '/api/v1/auth/employee/verify-pin',
+      body: {
+        'phone': phone,
+        'pin': pin,
+      },
+      requiresAuth: false,
+    );
+
+    final token = data['token'] as String;
+    final userJson = data['user'] as Map<String, dynamic>;
+    final user = AuthUser.fromJson(userJson);
+
+    await setSession(token, user);
+  }
+
+  /// Establish or change 4-to-6 digit security PIN for authenticated employee
+  Future<void> setupPin(String pin, String confirmPin) async {
+    SafeLogger.info('Setting up security PIN...');
+    await apiClient.post<Map<String, dynamic>>(
+      '/api/v1/auth/employee/setup-pin',
+      body: {
+        'pin': pin,
+        'confirmPin': confirmPin,
+      },
+      requiresAuth: true,
+    );
+  }
+
+  /// Check whether current employee has established a security PIN
+  Future<Map<String, dynamic>> checkPinStatus() async {
+    return await apiClient.get<Map<String, dynamic>>(
+      '/api/v1/auth/employee/pin-status',
+      fromJson: (json) => json as Map<String, dynamic>,
+      requiresAuth: true,
+    );
+  }
+
   /// Revoke active session token on backend and clear local storage
   Future<void> logout() async {
     SafeLogger.info('Logging out employee...');

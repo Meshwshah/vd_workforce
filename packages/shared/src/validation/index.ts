@@ -58,6 +58,36 @@ export const EmployeeOtpVerifySchema = z.object({
 
 
 // Role schema
+
+export const EmployeePinSetupSchema = z
+  .object({
+    pin: z
+      .string()
+      .regex(/^\d{4,6}$/, "PIN must be a 4 to 6 digit numeric code"),
+    confirmPin: z.string(),
+  })
+  .refine((data) => data.pin === data.confirmPin, {
+    message: "PIN confirmation does not match",
+    path: ["confirmPin"],
+  });
+
+export const EmployeePinVerifySchema = z.object({
+  phone: z.string().transform((val, ctx) => {
+    const normalized = normalizePhone(val);
+    if (!normalized) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Invalid phone number format.",
+      });
+      return z.NEVER;
+    }
+    return normalized;
+  }),
+  pin: z
+    .string()
+    .regex(/^\d{4,6}$/, "PIN must be a 4 to 6 digit numeric code"),
+});
+
 export const RoleCreateSchema = z.object({
   id: z.string().uuid().optional(),
   name: z.string().min(2).max(50),

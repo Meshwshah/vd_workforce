@@ -237,3 +237,26 @@ export async function computeHmacSha256(
 }
 
 
+
+/**
+ * Compute SHA-256 hash of (salt + ":" + pin) for secure employee PIN verification.
+ * Raw PIN is NEVER stored in the database.
+ */
+export async function hashPin(pin: string, salt: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(`vd_pin:${salt}:${pin}`);
+  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+  return toHex(hashBuffer);
+}
+
+/**
+ * Verify candidate PIN against stored salt and hash using timing-safe comparison.
+ */
+export async function verifyPinHash(
+  pin: string,
+  salt: string,
+  expectedHash: string,
+): Promise<boolean> {
+  const computedHash = await hashPin(pin, salt);
+  return timingSafeEqual(computedHash, expectedHash);
+}

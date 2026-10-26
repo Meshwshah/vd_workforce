@@ -37,6 +37,7 @@ import { auditLogs } from "./audit";
 import { userSessions, otpRequests, passwordResetTokens } from "./auth";
 import { candidateAssessments, candidateInterviews } from "./assessments";
 import { candidateOnboarding } from "./onboarding";
+import { employeePinCredentials } from "./pin-auth";
 
 // Export all table schemas
 export * from "./roles";
@@ -63,6 +64,7 @@ export * from "./trainings";
 export * from "./institutes";
 export * from "./audit";
 export * from "./auth";
+export * from "./pin-auth";
 
 // ==============================================================================
 // DRIZZLE RELATIONS DEFINITION
@@ -88,6 +90,7 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   sessions: many(userSessions),
   otpRequests: many(otpRequests),
   passwordResetTokens: many(passwordResetTokens),
+  pinCredential: one(employeePinCredentials),
   auditLogs: many(auditLogs),
 }));
 
@@ -678,6 +681,20 @@ export const attendanceSupervisorAssignmentsRelations = relations(
     assignedByUser: one(users, {
       fields: [attendanceSupervisorAssignments.assignedByUserId],
       references: [users.id],
+    }),
+  }),
+);
+
+export const employeePinCredentialsRelations = relations(
+  employeePinCredentials,
+  ({ one }) => ({
+    user: one(users, {
+      fields: [employeePinCredentials.userId],
+      references: [users.id],
+    }),
+    employee: one(employees, {
+      fields: [employeePinCredentials.employeeId],
+      references: [employees.id],
     }),
   }),
 );

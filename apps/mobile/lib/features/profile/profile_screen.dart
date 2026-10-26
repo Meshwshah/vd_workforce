@@ -3,6 +3,7 @@ import '../../auth/auth_controller.dart';
 import '../../core/config/environment.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/masking.dart';
+import '../auth/pin_setup_screen.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/status_badge.dart';
@@ -112,6 +113,48 @@ class ProfileScreen extends StatelessWidget {
                     'Employee UID',
                     user?.id.substring(0, 8) ?? '—',
                     Icons.badge_outlined,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Security & Access',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const Divider(color: AppColors.border, height: 24),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.pin_outlined, color: AppColors.primaryNavy),
+                    title: const Text(
+                      'Security PIN',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    subtitle: const Text(
+                      'Set up or update your 4 to 6 digit quick-login PIN',
+                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    ),
+                    trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppColors.textSecondary),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => PinSetupScreen(authController: authController),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),

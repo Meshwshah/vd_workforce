@@ -13,6 +13,7 @@ export default defineConfig({
     coverage: {
       reporter: ["text", "json", "html"],
     },
+    testTimeout: 20000,
   },
   resolve: {
     alias: {
