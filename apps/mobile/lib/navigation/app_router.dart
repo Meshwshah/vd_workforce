@@ -73,7 +73,7 @@ class AppRouter {
       case AppRoutes.attendance:
         return MaterialPageRoute(
           settings: settings,
-          builder: (_) => const AttendanceScreen(),
+          builder: (_) => AttendanceScreen(apiClient: authController.apiClient),
         );
 
       case AppRoutes.leave:

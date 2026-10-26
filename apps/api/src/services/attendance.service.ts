@@ -1321,4 +1321,146 @@ export class AttendanceService {
       { requestId: crypto.randomUUID() },
     );
   }
+
+  /**
+   * Day 43: Get today's attendance & live punch state for the authenticated employee.
+   * Returns active deployment worksite coordinates, geofence radius, today's attendance record,
+   * current punch status (isPunchedIn), and the most recent punch.
+   */
+  async getTodayAttendance(
+    authContext: AuthContext,
+    clientDate?: string,
+  ): Promise<{
+    attendanceDate: string;
+    hasActiveDeployment: boolean;
+    deployment: any | null;
+    attendanceRecord: any | null;
+    isPunchedIn: boolean;
+    lastPunch: any | null;
+    serverTime: string;
+  }> {
+    if (authContext.role !== "EMPLOYEE" || !authContext.employeeId) {
+      throw new Error("Only authenticated employees can retrieve their today's attendance state");
+    }
+
+    const employeeId = authContext.employeeId;
+    const now = new Date();
+    const serverTime = now.toISOString();
+    const attendanceDate = clientDate || serverTime.split("T")[0]!;
+
+    // 1. Fetch active deployment with site, client, and shift
+    const [activeDeployment] = await this.db
+      .select({
+        deploymentId: deployments.id,
+        employeeId: deployments.employeeId,
+        clientCompanyId: deployments.clientCompanyId,
+        clientCompanyName: clientCompanies.companyName,
+        siteId: deployments.siteId,
+        siteName: sites.siteName,
+        siteCode: sites.siteCode,
+        latitude: sites.latitude,
+        longitude: sites.longitude,
+        geofenceRadiusMeters: sites.geofenceRadiusMeters,
+        shiftId: deployments.shiftId,
+        shiftName: shifts.shiftName,
+        shiftCode: shifts.shiftCode,
+        startTime: shifts.startTime,
+        endTime: shifts.endTime,
+        graceTimeMinutes: shifts.graceTimeMinutes,
+      })
+      .from(deployments)
+      .innerJoin(clientCompanies, eq(deployments.clientCompanyId, clientCompanies.id))
+      .leftJoin(sites, eq(deployments.siteId, sites.id))
+      .leftJoin(shifts, eq(deployments.shiftId, shifts.id))
+      .where(
+        and(
+          eq(deployments.employeeId, employeeId),
+          eq(deployments.status, "ACTIVE"),
+        ),
+      )
+      .limit(1);
+
+    if (!activeDeployment) {
+      return {
+        attendanceDate,
+        hasActiveDeployment: false,
+        deployment: null,
+        attendanceRecord: null,
+        isPunchedIn: false,
+        lastPunch: null,
+        serverTime,
+      };
+    }
+
+    // 2. Fetch today's attendance record
+    const [todayRecord] = await this.db
+      .select()
+      .from(attendanceRecords)
+      .where(
+        and(
+          eq(attendanceRecords.employeeId, employeeId),
+          eq(attendanceRecords.attendanceDate, attendanceDate),
+        ),
+      )
+      .limit(1);
+
+    // 3. Fetch latest punch for this employee
+    let lastPunch: any = null;
+    let isPunchedIn = false;
+
+    if (todayRecord) {
+      const recentPunches = await this.db
+        .select()
+        .from(attendancePunches)
+        .where(eq(attendancePunches.attendanceRecordId, todayRecord.id))
+        .orderBy(desc(attendancePunches.punchTime))
+        .limit(1);
+
+      lastPunch = recentPunches[0] || null;
+      isPunchedIn = lastPunch?.punchType === "IN";
+    }
+
+    const isOvernight =
+      activeDeployment.startTime && activeDeployment.endTime
+        ? activeDeployment.startTime > activeDeployment.endTime
+        : false;
+
+    return {
+      attendanceDate,
+      hasActiveDeployment: true,
+      deployment: {
+        deploymentId: activeDeployment.deploymentId,
+        clientCompanyId: activeDeployment.clientCompanyId,
+        clientCompanyName: activeDeployment.clientCompanyName,
+        siteId: activeDeployment.siteId,
+        siteName: activeDeployment.siteName,
+        siteCode: activeDeployment.siteCode,
+        latitude: activeDeployment.latitude,
+        longitude: activeDeployment.longitude,
+        geofenceRadiusMeters: activeDeployment.geofenceRadiusMeters || 100,
+        shift: activeDeployment.shiftId
+          ? {
+              id: activeDeployment.shiftId,
+              name: activeDeployment.shiftName,
+              code: activeDeployment.shiftCode,
+              startTime: activeDeployment.startTime,
+              endTime: activeDeployment.endTime,
+              graceTimeMinutes: activeDeployment.graceTimeMinutes ?? 15,
+              isOvernight,
+            }
+          : null,
+      },
+      attendanceRecord: todayRecord || null,
+      isPunchedIn,
+      lastPunch: lastPunch
+        ? {
+            id: lastPunch.id,
+            punchType: lastPunch.punchType,
+            punchMethod: lastPunch.punchMethod,
+            punchTime: lastPunch.punchTime,
+          }
+        : null,
+      serverTime,
+    };
+  }
 }

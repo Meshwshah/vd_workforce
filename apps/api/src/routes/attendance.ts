@@ -15,7 +15,7 @@
  */
 
 import { D1Client } from "@vd/database";
-import { Permissions } from "@vd/shared";
+import { Permissions, SystemRole } from "@vd/shared";
 import {
   PunchSubmissionSchema,
   ClientPunchPolicyUpdateSchema,
@@ -29,6 +29,7 @@ import { Env } from "../types";
 import { jsonSuccess, jsonError } from "../utils/response";
 import {
   getAuthContext,
+  requireRole,
   requirePermission,
   requireAnyPermission,
 } from "../middleware/rbac";
@@ -524,5 +525,33 @@ export async function handleGetClientAttendance(
     return jsonSuccess(result, requestId, 200, undefined, origin, allowedOrigins);
   } catch (err: any) {
     return sendError("CLIENT_ATTENDANCE_QUERY_FAILED", err.message, requestId, 400, origin, allowedOrigins);
+  }
+}
+
+/**
+ * GET /api/v1/employee/attendance/today
+ * Day 43: Returns today's attendance state, active deployment worksite coordinates,
+ * geofence radius, and current punch state (isPunchedIn) for the authenticated employee.
+ */
+export async function handleGetEmployeeTodayAttendance(
+  request: Request,
+  _env: Env,
+  db: D1Client,
+  requestId: string,
+  allowedOrigins: string[] = ["*"],
+): Promise<Response> {
+  const origin = request.headers.get("Origin");
+  const authContext = await getAuthContext(request, db, requestId);
+  requireRole(authContext, [SystemRole.EMPLOYEE]);
+
+  const url = new URL(request.url);
+  const clientDate = url.searchParams.get("date") || undefined;
+
+  const service = createAttendanceService(db);
+  try {
+    const data = await service.getTodayAttendance(authContext, clientDate);
+    return jsonSuccess(data, requestId, 200, undefined, origin, allowedOrigins);
+  } catch (err: any) {
+    return sendError("ATTENDANCE_FETCH_FAILED", err.message, requestId, 400, origin, allowedOrigins);
   }
 }

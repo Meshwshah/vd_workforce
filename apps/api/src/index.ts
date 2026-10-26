@@ -111,6 +111,7 @@ import {
   handleCorrectAttendance,
   handleCalculateAttendanceOvertime,
   handleGetClientAttendance,
+  handleGetEmployeeTodayAttendance,
 } from "./routes/attendance";
 import {
   handleApplyLeave,
@@ -378,6 +379,23 @@ export default {
       ) {
         if (!db) throw new Error("Database service unavailable");
         return await handleGetEmployeeCurrentDeployment(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      if (
+        (path === "/api/v1/employee/attendance/today" ||
+          path === "/api/employee/attendance/today" ||
+          path === "/api/v1/attendance/today" ||
+          path === "/api/attendance/today") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleGetEmployeeTodayAttendance(
           request,
           env,
           db,
