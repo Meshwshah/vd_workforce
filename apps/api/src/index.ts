@@ -150,6 +150,11 @@ import {
   handleListStatutoryBreakdown,
   handleGetStatutorySummary,
 } from "./routes/statutory";
+import {
+  handleListEmployeePayslips,
+  handleGetEmployeePayslipDetails,
+  handleDownloadEmployeePayslip,
+} from "./routes/employee-payslips";
 
 export * from "./types";
 export * from "./config";
@@ -1652,6 +1657,29 @@ export default {
       ) {
         if (!db) throw new Error("Database service unavailable");
         return await handleSubmitSupervisorAttendance(request, env, db, requestId, allowedOrigins);
+      }
+
+      // Day 47: Mobile Payslip Viewing & PDF Download Routes
+      if (
+        (path === "/api/v1/employee/payslips" || path === "/api/employee/payslips") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleListEmployeePayslips(request, env, db, requestId, allowedOrigins);
+      }
+
+      const payslipDownloadMatch = path.match(/^\/api(?:\/v1)?\/employee\/payslips\/([^/]+)\/download$/);
+      if (payslipDownloadMatch && method === "GET") {
+        if (!db) throw new Error("Database service unavailable");
+        const payslipId = payslipDownloadMatch[1]!;
+        return await handleDownloadEmployeePayslip(request, env, db, requestId, payslipId, allowedOrigins);
+      }
+
+      const payslipDetailMatch = path.match(/^\/api(?:\/v1)?\/employee\/payslips\/([^/]+)$/);
+      if (payslipDetailMatch && method === "GET") {
+        if (!db) throw new Error("Database service unavailable");
+        const payslipId = payslipDetailMatch[1]!;
+        return await handleGetEmployeePayslipDetails(request, env, db, requestId, payslipId, allowedOrigins);
       }
 
       // 8. API Root Info

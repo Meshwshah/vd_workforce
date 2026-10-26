@@ -33,7 +33,9 @@ class _EmployeeShellState extends State<EmployeeShell> {
       AttendanceScreen(
         apiClient: widget.authController.apiClient,
       ),
-      const PayslipsScreen(),
+      PayslipsScreen(
+        apiClient: widget.authController.apiClient,
+      ),
       ProfileScreen(authController: widget.authController),
     ];
 

@@ -85,7 +85,7 @@ class AppRouter {
       case AppRoutes.payslips:
         return MaterialPageRoute(
           settings: settings,
-          builder: (_) => const PayslipsScreen(),
+          builder: (_) => PayslipsScreen(apiClient: authController.apiClient),
         );
 
       case AppRoutes.compliance:
