@@ -24,6 +24,7 @@ import {
   BiometricDeviceRegisterSchema,
   BiometricPunchIngestSchema,
   SiteQrGenerateSchema,
+  OfflinePunchSyncSchema,
 } from "@vd/shared";
 import { Env } from "../types";
 import { jsonSuccess, jsonError } from "../utils/response";
@@ -553,5 +554,47 @@ export async function handleGetEmployeeTodayAttendance(
     return jsonSuccess(data, requestId, 200, undefined, origin, allowedOrigins);
   } catch (err: any) {
     return sendError("ATTENDANCE_FETCH_FAILED", err.message, requestId, 400, origin, allowedOrigins);
+  }
+}
+
+/**
+ * POST /api/v1/attendance/sync-offline
+ * Day 44: Batch synchronizes offline-queued attendance punches.
+ */
+export async function handleSyncOfflinePunches(
+  request: Request,
+  _env: Env,
+  db: D1Client,
+  requestId: string,
+  allowedOrigins: string[] = ["*"],
+): Promise<Response> {
+  const origin = request.headers.get("Origin");
+  const authContext = await getAuthContext(request, db, requestId);
+  requireAnyPermission(authContext, [
+    Permissions.SELF_ATTENDANCE_PUNCH,
+    Permissions.ATTENDANCE_MANAGE,
+  ]);
+
+  const rawBody = await request.json().catch(() => ({}));
+  const parseResult = OfflinePunchSyncSchema.safeParse(rawBody);
+  if (!parseResult.success) {
+    return sendError(
+      "VALIDATION_ERROR",
+      parseResult.error.errors[0]?.message || "Invalid offline punch sync payload",
+      requestId,
+      422,
+      origin,
+      allowedOrigins,
+    );
+  }
+
+  const clientIp = request.headers.get("CF-Connecting-IP") || undefined;
+  const service = createAttendanceService(db);
+
+  try {
+    const result = await service.syncOfflinePunches(authContext, parseResult.data.punches, clientIp);
+    return jsonSuccess(result, requestId, 200, undefined, origin, allowedOrigins);
+  } catch (err: any) {
+    return sendError("SYNC_FAILED", err.message, requestId, 400, origin, allowedOrigins);
   }
 }

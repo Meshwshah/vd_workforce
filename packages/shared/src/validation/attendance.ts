@@ -18,9 +18,19 @@ export const PunchSubmissionSchema = z.object({
   faceImageBase64: z.string().min(50).optional().nullable(),
   deviceInfo: z.string().max(255).optional().nullable(),
   idempotencyKey: z.string().min(10).max(128).optional().nullable(),
+  clientTimestamp: z.string().optional().nullable(),
 });
 
 export type PunchSubmissionInput = z.infer<typeof PunchSubmissionSchema>;
+
+/**
+ * Offline Punch Batch Sync Schema (Day 44)
+ */
+export const OfflinePunchSyncSchema = z.object({
+  punches: z.array(PunchSubmissionSchema).min(1).max(50),
+});
+
+export type OfflinePunchSyncInput = z.infer<typeof OfflinePunchSyncSchema>;
 
 /**
  * Client Punch Policy Update Schema (Day 19 Ops Admin)

@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import '../../auth/auth_controller.dart';
 import '../../auth/secure_token_storage.dart';
 import '../../core/config/environment.dart';
+import '../../core/models/offline_punch.dart';
 import '../../core/network/api_client.dart';
+import '../../core/network/network_state.dart';
 import '../../core/services/gps_location_service.dart';
+import '../../core/services/offline_punch_sync_service.dart';
+import '../../core/storage/offline_punch_storage.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/geofence.dart';
 import '../../shared/widgets/app_card.dart';
@@ -16,6 +20,9 @@ class AttendanceScreen extends StatefulWidget {
   final ApiClient? apiClient;
   final AuthController? authController;
   final GpsLocationService? gpsService;
+  final OfflinePunchStorage? punchStorage;
+  final OfflinePunchSyncService? syncService;
+  final NetworkStateController? networkState;
   final VoidCallback? onPunchCompleted;
 
   const AttendanceScreen({
@@ -23,6 +30,9 @@ class AttendanceScreen extends StatefulWidget {
     this.apiClient,
     this.authController,
     this.gpsService,
+    this.punchStorage,
+    this.syncService,
+    this.networkState,
     this.onPunchCompleted,
   });
 
@@ -33,6 +43,8 @@ class AttendanceScreen extends StatefulWidget {
 class _AttendanceScreenState extends State<AttendanceScreen> {
   late final ApiClient _apiClient;
   late final GpsLocationService _gpsService;
+  late final OfflinePunchStorage _punchStorage;
+  late final OfflinePunchSyncService _syncService;
 
   bool _isLoading = true;
   bool _isPunching = false;
@@ -61,6 +73,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   String? _lastOutTime;
   String _todayStatus = 'NOT_PUNCHED';
   int _totalWorkMinutes = 0;
+  int _pendingOfflinePunches = 0;
 
   String? _errorMessage;
   String? _successMessage;
@@ -77,7 +90,40 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           tokenStorage: PlatformSecureTokenStorage(),
         );
     _gpsService = widget.gpsService ?? DefaultGpsLocationService();
+    _punchStorage = widget.punchStorage ?? SecureOfflinePunchStorage();
+    _syncService = widget.syncService ??
+        OfflinePunchSyncService(
+          apiClient: _apiClient,
+          storage: _punchStorage,
+          networkState: widget.networkState,
+        );
+
+    _syncService.pendingCountNotifier.addListener(_onPendingCountChanged);
+    _refreshPendingCount();
     _loadAttendanceAndGps();
+  }
+
+  @override
+  void dispose() {
+    _syncService.pendingCountNotifier.removeListener(_onPendingCountChanged);
+    super.dispose();
+  }
+
+  void _onPendingCountChanged() {
+    if (mounted) {
+      setState(() {
+        _pendingOfflinePunches = _syncService.pendingCountNotifier.value;
+      });
+    }
+  }
+
+  Future<void> _refreshPendingCount() async {
+    final count = await _punchStorage.getPendingCount();
+    if (mounted) {
+      setState(() {
+        _pendingOfflinePunches = count;
+      });
+    }
   }
 
   Future<void> _loadAttendanceAndGps() async {
@@ -208,6 +254,23 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     }
   }
 
+  Future<void> _syncOfflinePunches() async {
+    setState(() {
+      _isLoading = true;
+    });
+    final synced = await _syncService.syncPendingPunches();
+    await _refreshPendingCount();
+    await _loadAttendanceAndGps();
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+        if (synced > 0) {
+          _successMessage = 'Successfully synced $synced offline punch${synced > 1 ? 'es' : ''} to central server.';
+        }
+      });
+    }
+  }
+
   Future<void> _handlePunch() async {
     if (_siteId == null || _currentLocation == null) {
       setState(() {
@@ -232,6 +295,47 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     });
 
     final targetPunchType = _isPunchedIn ? 'OUT' : 'IN';
+    final now = DateTime.now();
+    final timeStr = '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+    final clientTimestamp = now.toIso8601String();
+    final idempotencyKey = 'offline_${now.millisecondsSinceEpoch}_${targetPunchType}_$_siteId';
+
+    // Offline check: Save directly to queue if device is offline
+    if (widget.networkState?.isOffline == true) {
+      final offlinePunch = OfflinePunch(
+        id: idempotencyKey,
+        siteId: _siteId!,
+        punchType: targetPunchType,
+        punchMethod: _selectedMode.name.toUpperCase(),
+        latitude: _currentLocation!.latitude,
+        longitude: _currentLocation!.longitude,
+        deviceInfo: 'VD-Mobile-Flutter-Offline',
+        clientTimestamp: clientTimestamp,
+        idempotencyKey: idempotencyKey,
+        createdAt: now,
+      );
+
+      await _punchStorage.savePunch(offlinePunch);
+      final count = await _punchStorage.getPendingCount();
+
+      if (mounted) {
+        setState(() {
+          _isPunching = false;
+          _pendingOfflinePunches = count;
+          if (targetPunchType == 'IN') {
+            _isPunchedIn = true;
+            _firstInTime = timeStr;
+            _todayStatus = 'PRESENT';
+          } else {
+            _isPunchedIn = false;
+            _lastOutTime = timeStr;
+          }
+          _successMessage = 'Punch $targetPunchType saved locally (OFFLINE). Will sync automatically when network returns.';
+        });
+      }
+      widget.onPunchCompleted?.call();
+      return;
+    }
 
     try {
       final punchPayload = {
@@ -240,7 +344,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         'punchMethod': _selectedMode.name.toUpperCase(),
         'latitude': _currentLocation!.latitude,
         'longitude': _currentLocation!.longitude,
-        'deviceInfo': 'VD-Mobile-Flutter-Day43',
+        'deviceInfo': 'VD-Mobile-Flutter-Day44',
+        'idempotencyKey': idempotencyKey,
+        'clientTimestamp': clientTimestamp,
       };
 
       await _apiClient.post<Map<String, dynamic>>(
@@ -248,9 +354,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         body: punchPayload,
         fromJson: (json) => json as Map<String, dynamic>,
       );
-
-      final now = DateTime.now();
-      final timeStr = '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
 
       if (mounted) {
         setState(() {
@@ -269,9 +372,50 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       }
 
       widget.onPunchCompleted?.call();
-      // Silently refresh authoritative state from backend
       _loadAttendanceAndGps();
     } catch (e) {
+      final errStr = e.toString().toLowerCase();
+      final isNetworkErr = errStr.contains('host') ||
+          errStr.contains('socket') ||
+          errStr.contains('network') ||
+          errStr.contains('timeout');
+
+      if (isNetworkErr) {
+        final offlinePunch = OfflinePunch(
+          id: idempotencyKey,
+          siteId: _siteId!,
+          punchType: targetPunchType,
+          punchMethod: _selectedMode.name.toUpperCase(),
+          latitude: _currentLocation!.latitude,
+          longitude: _currentLocation!.longitude,
+          deviceInfo: 'VD-Mobile-Flutter-Offline-Fallback',
+          clientTimestamp: clientTimestamp,
+          idempotencyKey: idempotencyKey,
+          createdAt: now,
+        );
+
+        await _punchStorage.savePunch(offlinePunch);
+        final count = await _punchStorage.getPendingCount();
+
+        if (mounted) {
+          setState(() {
+            _isPunching = false;
+            _pendingOfflinePunches = count;
+            if (targetPunchType == 'IN') {
+              _isPunchedIn = true;
+              _firstInTime = timeStr;
+              _todayStatus = 'PRESENT';
+            } else {
+              _isPunchedIn = false;
+              _lastOutTime = timeStr;
+            }
+            _successMessage = 'Connection lost. Punch saved offline and will sync automatically.';
+          });
+        }
+        widget.onPunchCompleted?.call();
+        return;
+      }
+
       if (mounted) {
         setState(() {
           _isPunching = false;
@@ -366,6 +510,44 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // 0. Offline Pending Punches Warning Banner
+          if (_pendingOfflinePunches > 0)
+            Container(
+              margin: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.warningBg,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.cloud_off_rounded, color: AppColors.warning, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '$_pendingOfflinePunches Offline Punch${_pendingOfflinePunches > 1 ? 'es' : ''} Queued',
+                      style: const TextStyle(
+                        color: AppColors.warning,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  if (widget.networkState?.isOffline != true)
+                    TextButton(
+                      onPressed: _syncOfflinePunches,
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: const Text('Sync Now', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    ),
+                ],
+              ),
+            ),
+
           // 1. Worksite & Shift Summary Card
           AppCard(
             child: Column(

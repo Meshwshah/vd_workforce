@@ -84,7 +84,30 @@ export class AttendanceService {
   ): Promise<{ punch: AttendancePunchRecord; attendanceRecord: AttendanceRecord }> {
     const now = new Date();
     const serverTimestamp = now.toISOString();
-    const attendanceDate: string = serverTimestamp.split("T")[0]!; // 'YYYY-MM-DD'
+    const punchTimestamp = input.clientTimestamp || serverTimestamp;
+    const attendanceDate: string = punchTimestamp.split("T")[0]!; // 'YYYY-MM-DD'
+
+    // 0. Idempotency Guard (Day 44 Offline Sync & Replay Prevention)
+    if (input.idempotencyKey) {
+      const [existingPunch] = await this.db
+        .select()
+        .from(attendancePunches)
+        .where(eq(attendancePunches.idempotencyKey, input.idempotencyKey));
+
+      if (existingPunch && existingPunch.attendanceRecordId) {
+        const [existingRecord] = await this.db
+          .select()
+          .from(attendanceRecords)
+          .where(eq(attendanceRecords.id, existingPunch.attendanceRecordId));
+
+        if (existingRecord) {
+          return {
+            punch: existingPunch as any,
+            attendanceRecord: existingRecord as any,
+          };
+        }
+      }
+    }
 
     // 1. Resolve Target Employee
     let targetEmployeeId = input.employeeId;
@@ -301,9 +324,10 @@ export class AttendanceService {
     if (recentPunches.length > 0) {
       const lastPunch = recentPunches[0]!;
       const lastPunchTime = new Date(lastPunch.punchTime).getTime();
-      const diffSeconds = (now.getTime() - lastPunchTime) / 1000;
+      const currentPunchTime = new Date(punchTimestamp).getTime();
+      const diffSeconds = (currentPunchTime - lastPunchTime) / 1000;
 
-      if (diffSeconds < 60) {
+      if (diffSeconds >= 0 && diffSeconds < 60) {
         throw new Error(`Duplicate punch detected. Please wait at least 60 seconds between punches (Cooldown: ${Math.round(60 - diffSeconds)}s remaining)`);
       }
 
@@ -373,8 +397,8 @@ export class AttendanceService {
         shiftId: deployment.shiftId || null,
         attendanceDate,
         status: "PRESENT",
-        firstInTime: input.punchType === "IN" ? serverTimestamp : null,
-        lastOutTime: input.punchType === "OUT" ? serverTimestamp : null,
+        firstInTime: input.punchType === "IN" ? punchTimestamp : null,
+        lastOutTime: input.punchType === "OUT" ? punchTimestamp : null,
         totalWorkMinutes: 0,
         overtimeMinutes: 0,
         isLate,
@@ -394,16 +418,16 @@ export class AttendanceService {
       };
 
       if (input.punchType === "IN" && !existingRecord.firstInTime) {
-        updatePayload.firstInTime = serverTimestamp;
+        updatePayload.firstInTime = punchTimestamp;
       }
 
       if (input.punchType === "OUT") {
-        updatePayload.lastOutTime = serverTimestamp;
+        updatePayload.lastOutTime = punchTimestamp;
 
         // Calculate total work minutes between firstInTime and this punch OUT
-        const inTimeStr = existingRecord.firstInTime || serverTimestamp;
+        const inTimeStr = existingRecord.firstInTime || punchTimestamp;
         const inMillis = new Date(inTimeStr).getTime();
-        const outMillis = now.getTime();
+        const outMillis = new Date(punchTimestamp).getTime();
         const durationMinutes = Math.max(0, Math.floor((outMillis - inMillis) / (60 * 1000)));
         updatePayload.totalWorkMinutes = durationMinutes;
       }
@@ -431,7 +455,7 @@ export class AttendanceService {
       siteId: site.id,
       punchType: input.punchType,
       punchMethod: input.punchMethod,
-      punchTime: serverTimestamp,
+      punchTime: punchTimestamp,
       latitude: input.latitude ?? null,
       longitude: input.longitude ?? null,
       deviceInfo: input.deviceInfo ?? null,
@@ -1461,6 +1485,61 @@ export class AttendanceService {
           }
         : null,
       serverTime,
+    };
+  }
+
+  /**
+   * Day 44: Batch process offline-queued punches in chronological order.
+   */
+  async syncOfflinePunches(
+    authContext: AuthContext,
+    punches: PunchSubmissionInput[],
+    clientIp?: string,
+  ): Promise<{
+    total: number;
+    syncedCount: number;
+    results: Array<{
+      idempotencyKey?: string | null;
+      punchType: string;
+      status: "SYNCED" | "FAILED";
+      punchId?: string;
+      error?: string;
+    }>;
+  }> {
+    // Sort punches in ascending chronological order (FIFO)
+    const sortedPunches = [...punches].sort((a, b) => {
+      const timeA = new Date(a.clientTimestamp || 0).getTime();
+      const timeB = new Date(b.clientTimestamp || 0).getTime();
+      return timeA - timeB;
+    });
+
+    const results: Array<any> = [];
+    let syncedCount = 0;
+
+    for (const punchInput of sortedPunches) {
+      try {
+        const outcome = await this.submitPunch(authContext, punchInput, clientIp);
+        syncedCount++;
+        results.push({
+          idempotencyKey: punchInput.idempotencyKey,
+          punchType: punchInput.punchType,
+          status: "SYNCED",
+          punchId: outcome.punch.id,
+        });
+      } catch (err: any) {
+        results.push({
+          idempotencyKey: punchInput.idempotencyKey,
+          punchType: punchInput.punchType,
+          status: "FAILED",
+          error: err.message,
+        });
+      }
+    }
+
+    return {
+      total: punches.length,
+      syncedCount,
+      results,
     };
   }
 }

@@ -112,6 +112,7 @@ import {
   handleCalculateAttendanceOvertime,
   handleGetClientAttendance,
   handleGetEmployeeTodayAttendance,
+  handleSyncOfflinePunches,
 } from "./routes/attendance";
 import {
   handleApplyLeave,
@@ -1322,6 +1323,14 @@ export default {
       ) {
         if (!db) throw new Error("Database service unavailable");
         return await handlePunchAttendance(request, env, db, requestId, allowedOrigins);
+      }
+
+      if (
+        (path === "/api/v1/attendance/sync-offline" || path === "/api/attendance/sync-offline") &&
+        method === "POST"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleSyncOfflinePunches(request, env, db, requestId, allowedOrigins);
       }
 
       const clientPunchPolicyMatch = path.match(
