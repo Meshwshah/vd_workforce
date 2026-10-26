@@ -79,7 +79,7 @@ class AppRouter {
       case AppRoutes.leave:
         return MaterialPageRoute(
           settings: settings,
-          builder: (_) => const LeaveScreen(),
+          builder: (_) => LeaveScreen(apiClient: authController.apiClient),
         );
 
       case AppRoutes.payslips:

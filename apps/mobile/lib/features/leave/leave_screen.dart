@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../core/network/api_client.dart';
+import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_button.dart';
@@ -67,10 +69,12 @@ class LeaveApplicationItem {
 }
 
 class LeaveScreen extends StatefulWidget {
+  final ApiClient? apiClient;
   final VoidCallback? onLeaveApplied;
 
   const LeaveScreen({
     super.key,
+    this.apiClient,
     this.onLeaveApplied,
   });
 
@@ -145,6 +149,106 @@ class _LeaveScreenState extends State<LeaveScreen> {
     ),
   ];
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.apiClient != null) {
+      _fetchLiveLeaveData();
+    }
+  }
+
+  String _getLeaveTypeLabel(String type) {
+    switch (type) {
+      case 'CASUAL':
+        return 'Casual Leave';
+      case 'SICK':
+        return 'Sick Leave';
+      case 'EARNED':
+        return 'Earned Leave';
+      case 'UNPAID':
+        return 'Loss of Pay';
+      default:
+        return type;
+    }
+  }
+
+  Future<void> _fetchLiveLeaveData() async {
+    if (widget.apiClient == null) return;
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      // 1. Fetch leave balances
+      final balancesData = await widget.apiClient!.get<dynamic>('/api/v1/employee/leave-balances');
+      final List<LeaveBalanceItem> parsedBalances = [];
+      if (balancesData is List) {
+        for (final raw in balancesData) {
+          if (raw is Map<String, dynamic>) {
+            final type = raw['leaveType']?.toString() ?? 'CASUAL';
+            parsedBalances.add(
+              LeaveBalanceItem(
+                leaveType: type,
+                label: _getLeaveTypeLabel(type),
+                allocated: (raw['allocatedDays'] as num?)?.toDouble() ?? 0.0,
+                used: (raw['usedDays'] as num?)?.toDouble() ?? 0.0,
+                pending: (raw['pendingDays'] as num?)?.toDouble() ?? 0.0,
+                available: (raw['availableDays'] as num?)?.toDouble() ?? 0.0,
+              ),
+            );
+          }
+        }
+      }
+
+      // 2. Fetch leave requests
+      final leavesData = await widget.apiClient!.get<dynamic>('/api/v1/employee/leaves');
+      final List<LeaveApplicationItem> parsedRequests = [];
+      if (leavesData is Map<String, dynamic>) {
+        final rawList = leavesData['leaveRequests'] ?? leavesData['items'];
+        if (rawList is List) {
+          for (final raw in rawList) {
+            if (raw is Map<String, dynamic>) {
+              parsedRequests.add(
+                LeaveApplicationItem(
+                  id: raw['id']?.toString() ?? '',
+                  leaveType: raw['leaveType']?.toString() ?? 'CASUAL',
+                  startDate: raw['startDate']?.toString() ?? '',
+                  endDate: raw['endDate']?.toString() ?? '',
+                  daysCount: (raw['daysCount'] as num?)?.toDouble() ?? 1.0,
+                  isPaid: raw['isPaid'] as bool? ?? true,
+                  reason: raw['reason']?.toString() ?? '',
+                  status: raw['status']?.toString() ?? 'PENDING',
+                  rejectionReason: raw['rejectionReason']?.toString(),
+                  createdAt: raw['createdAt']?.toString() ?? '',
+                ),
+              );
+            }
+          }
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          if (parsedBalances.isNotEmpty) {
+            _balances.clear();
+            _balances.addAll(parsedBalances);
+          }
+          _requests.clear();
+          _requests.addAll(parsedRequests);
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = e is ApiException ? e.message : 'Failed to load leave records: $e';
+        });
+      }
+    }
+  }
+
   void _openApplyModal() {
     String selectedType = 'CASUAL';
     DateTime startDate = DateTime.now().add(const Duration(days: 1));
@@ -152,6 +256,7 @@ class _LeaveScreenState extends State<LeaveScreen> {
     double daysCount = 1.0;
     final reasonController = TextEditingController();
     String? formError;
+    bool isSubmitting = false;
 
     showModalBottomSheet(
       context: context,
@@ -188,7 +293,7 @@ class _LeaveScreenState extends State<LeaveScreen> {
                       ),
                       IconButton(
                         icon: const Icon(Icons.close),
-                        onPressed: () => Navigator.pop(context),
+                        onPressed: isSubmitting ? null : () => Navigator.pop(context),
                       ),
                     ],
                   ),
@@ -227,9 +332,11 @@ class _LeaveScreenState extends State<LeaveScreen> {
                       DropdownMenuItem(value: 'EARNED', child: Text('Earned / Privilege Leave (Paid)')),
                       DropdownMenuItem(value: 'UNPAID', child: Text('Loss of Pay / Unpaid')),
                     ],
-                    onChanged: (val) {
-                      if (val != null) setModalState(() => selectedType = val);
-                    },
+                    onChanged: isSubmitting
+                        ? null
+                        : (val) {
+                            if (val != null) setModalState(() => selectedType = val);
+                          },
                   ),
                   const SizedBox(height: 16),
 
@@ -251,22 +358,24 @@ class _LeaveScreenState extends State<LeaveScreen> {
                                 '${startDate.year}-${startDate.month.toString().padLeft(2, '0')}-${startDate.day.toString().padLeft(2, '0')}',
                                 style: const TextStyle(fontSize: 12),
                               ),
-                              onPressed: () async {
-                                final picked = await showDatePicker(
-                                  context: context,
-                                  initialDate: startDate,
-                                  firstDate: DateTime.now(),
-                                  lastDate: DateTime.now().add(const Duration(days: 90)),
-                                );
-                                if (picked != null) {
-                                  setModalState(() {
-                                    startDate = picked;
-                                    if (endDate.isBefore(startDate)) {
-                                      endDate = startDate;
-                                    }
-                                  });
-                                }
-                              },
+                              onPressed: isSubmitting
+                                  ? null
+                                  : () async {
+                                      final picked = await showDatePicker(
+                                        context: context,
+                                        initialDate: startDate,
+                                        firstDate: DateTime.now(),
+                                        lastDate: DateTime.now().add(const Duration(days: 90)),
+                                      );
+                                      if (picked != null) {
+                                        setModalState(() {
+                                          startDate = picked;
+                                          if (endDate.isBefore(startDate)) {
+                                            endDate = startDate;
+                                          }
+                                        });
+                                      }
+                                    },
                             ),
                           ],
                         ),
@@ -287,17 +396,19 @@ class _LeaveScreenState extends State<LeaveScreen> {
                                 '${endDate.year}-${endDate.month.toString().padLeft(2, '0')}-${endDate.day.toString().padLeft(2, '0')}',
                                 style: const TextStyle(fontSize: 12),
                               ),
-                              onPressed: () async {
-                                final picked = await showDatePicker(
-                                  context: context,
-                                  initialDate: endDate,
-                                  firstDate: startDate,
-                                  lastDate: DateTime.now().add(const Duration(days: 90)),
-                                );
-                                if (picked != null) {
-                                  setModalState(() => endDate = picked);
-                                }
-                              },
+                              onPressed: isSubmitting
+                                  ? null
+                                  : () async {
+                                      final picked = await showDatePicker(
+                                        context: context,
+                                        initialDate: endDate,
+                                        firstDate: startDate,
+                                        lastDate: DateTime.now().add(const Duration(days: 90)),
+                                      );
+                                      if (picked != null) {
+                                        setModalState(() => endDate = picked);
+                                      }
+                                    },
                             ),
                           ],
                         ),
@@ -317,25 +428,31 @@ class _LeaveScreenState extends State<LeaveScreen> {
                       ChoiceChip(
                         label: const Text('0.5 Day (Half)'),
                         selected: daysCount == 0.5,
-                        onSelected: (sel) {
-                          if (sel) setModalState(() => daysCount = 0.5);
-                        },
+                        onSelected: isSubmitting
+                            ? null
+                            : (sel) {
+                                if (sel) setModalState(() => daysCount = 0.5);
+                              },
                       ),
                       const SizedBox(width: 8),
                       ChoiceChip(
                         label: const Text('1.0 Day'),
                         selected: daysCount == 1.0,
-                        onSelected: (sel) {
-                          if (sel) setModalState(() => daysCount = 1.0);
-                        },
+                        onSelected: isSubmitting
+                            ? null
+                            : (sel) {
+                                if (sel) setModalState(() => daysCount = 1.0);
+                              },
                       ),
                       const SizedBox(width: 8),
                       ChoiceChip(
                         label: const Text('2.0 Days'),
                         selected: daysCount == 2.0,
-                        onSelected: (sel) {
-                          if (sel) setModalState(() => daysCount = 2.0);
-                        },
+                        onSelected: isSubmitting
+                            ? null
+                            : (sel) {
+                                if (sel) setModalState(() => daysCount = 2.0);
+                              },
                       ),
                     ],
                   ),
@@ -349,6 +466,7 @@ class _LeaveScreenState extends State<LeaveScreen> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: reasonController,
+                    enabled: !isSubmitting,
                     maxLines: 3,
                     decoration: InputDecoration(
                       hintText: 'Provide genuine reason for absence...',
@@ -360,51 +478,102 @@ class _LeaveScreenState extends State<LeaveScreen> {
 
                   // Submit Button
                   AppButton(
-                    label: 'Submit Leave Application',
-                    icon: Icons.send_rounded,
-                    onPressed: () {
-                      final reason = reasonController.text.trim();
-                      if (reason.length < 3) {
-                        setModalState(() {
-                          formError = 'Reason must be at least 3 characters long.';
-                        });
-                        return;
-                      }
+                    label: isSubmitting ? 'Submitting...' : 'Submit Leave Application',
+                    icon: isSubmitting ? null : Icons.send_rounded,
+                    isLoading: isSubmitting,
+                    onPressed: isSubmitting
+                        ? null
+                        : () async {
+                            final reason = reasonController.text.trim();
+                            if (reason.length < 3) {
+                              setModalState(() {
+                                formError = 'Reason must be at least 3 characters long.';
+                              });
+                              return;
+                            }
 
-                      // Check available balance
-                      final bal = _balances.firstWhere((b) => b.leaveType == selectedType);
-                      if (selectedType != 'UNPAID' && daysCount > bal.available) {
-                        setModalState(() {
-                          formError = 'Insufficient $selectedType balance (${bal.available} days available).';
-                        });
-                        return;
-                      }
+                            // Check available balance
+                            final bal = _balances.firstWhere(
+                              (b) => b.leaveType == selectedType,
+                              orElse: () => const LeaveBalanceItem(
+                                leaveType: 'CASUAL',
+                                label: 'Casual Leave',
+                                allocated: 0,
+                                used: 0,
+                                pending: 0,
+                                available: 0,
+                              ),
+                            );
+                            if (selectedType != 'UNPAID' && daysCount > bal.available) {
+                              setModalState(() {
+                                formError = 'Insufficient $selectedType balance (${bal.available} days available).';
+                              });
+                              return;
+                            }
 
-                      // Submit application
-                      final startStr = '${startDate.year}-${startDate.month.toString().padLeft(2, '0')}-${startDate.day.toString().padLeft(2, '0')}';
-                      final endStr = '${endDate.year}-${endDate.month.toString().padLeft(2, '0')}-${endDate.day.toString().padLeft(2, '0')}';
+                            final startStr =
+                                '${startDate.year}-${startDate.month.toString().padLeft(2, '0')}-${startDate.day.toString().padLeft(2, '0')}';
+                            final endStr =
+                                '${endDate.year}-${endDate.month.toString().padLeft(2, '0')}-${endDate.day.toString().padLeft(2, '0')}';
 
-                      setState(() {
-                        _requests.insert(
-                          0,
-                          LeaveApplicationItem(
-                            id: 'leave-app-${DateTime.now().millisecondsSinceEpoch}',
-                            leaveType: selectedType,
-                            startDate: startStr,
-                            endDate: endStr,
-                            daysCount: daysCount,
-                            isPaid: selectedType != 'UNPAID',
-                            reason: reason,
-                            status: 'PENDING',
-                            createdAt: 'Today',
-                          ),
-                        );
-                        _successMessage = 'Leave application submitted successfully for supervisor approval.';
-                      });
+                            if (widget.apiClient != null) {
+                              setModalState(() {
+                                isSubmitting = true;
+                                formError = null;
+                              });
 
-                      Navigator.pop(context);
-                      widget.onLeaveApplied?.call();
-                    },
+                              final navigator = Navigator.of(context);
+                              try {
+                                await widget.apiClient!.post(
+                                  '/api/v1/leaves/apply',
+                                  body: {
+                                    'leaveType': selectedType,
+                                    'startDate': startStr,
+                                    'endDate': endStr,
+                                    'daysCount': daysCount,
+                                    'reason': reason,
+                                  },
+                                );
+                                navigator.pop();
+                                if (mounted) {
+                                  await _fetchLiveLeaveData();
+                                  setState(() {
+                                    _successMessage =
+                                        'Leave application submitted successfully for supervisor approval.';
+                                  });
+                                  widget.onLeaveApplied?.call();
+                                }
+                              } catch (e) {
+                                setModalState(() {
+                                  isSubmitting = false;
+                                  formError = e is ApiException ? e.message : 'Submission failed: $e';
+                                });
+                              }
+                            } else {
+                              // Local fallback
+                              setState(() {
+                                _requests.insert(
+                                  0,
+                                  LeaveApplicationItem(
+                                    id: 'leave-app-${DateTime.now().millisecondsSinceEpoch}',
+                                    leaveType: selectedType,
+                                    startDate: startStr,
+                                    endDate: endStr,
+                                    daysCount: daysCount,
+                                    isPaid: selectedType != 'UNPAID',
+                                    reason: reason,
+                                    status: 'PENDING',
+                                    createdAt: 'Today',
+                                  ),
+                                );
+                                _successMessage =
+                                    'Leave application submitted successfully for supervisor approval.';
+                              });
+
+                              Navigator.pop(context);
+                              widget.onLeaveApplied?.call();
+                            }
+                          },
                   ),
                 ],
               ),
@@ -415,14 +584,43 @@ class _LeaveScreenState extends State<LeaveScreen> {
     );
   }
 
-  void _cancelLeave(String id) {
-    setState(() {
-      final index = _requests.indexWhere((r) => r.id == id);
-      if (index != -1 && _requests[index].status == 'PENDING') {
-        _requests[index] = _requests[index].copyWith(status: 'CANCELLED');
-        _successMessage = 'Leave request cancelled successfully.';
+  Future<void> _cancelLeave(String id) async {
+    if (widget.apiClient != null) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+        _successMessage = null;
+      });
+
+      try {
+        await widget.apiClient!.post(
+          '/api/v1/employee/leaves/$id/cancel',
+          body: {},
+        );
+        await _fetchLiveLeaveData();
+        if (mounted) {
+          setState(() {
+            _successMessage = 'Leave request cancelled successfully.';
+          });
+        }
+      } catch (e) {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+            _errorMessage = e is ApiException ? e.message : 'Cancellation failed: $e';
+          });
+        }
       }
-    });
+    } else {
+      // Local fallback
+      setState(() {
+        final index = _requests.indexWhere((r) => r.id == id);
+        if (index != -1 && _requests[index].status == 'PENDING') {
+          _requests[index] = _requests[index].copyWith(status: 'CANCELLED');
+          _successMessage = 'Leave request cancelled successfully.';
+        }
+      });
+    }
   }
 
   @override
@@ -438,14 +636,20 @@ class _LeaveScreenState extends State<LeaveScreen> {
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () {
-              setState(() {
-                _isLoading = true;
-              });
-              Future.delayed(const Duration(milliseconds: 300), () {
+              if (widget.apiClient != null) {
+                _fetchLiveLeaveData();
+              } else {
                 setState(() {
-                  _isLoading = false;
+                  _isLoading = true;
                 });
-              });
+                Future.delayed(const Duration(milliseconds: 300), () {
+                  if (mounted) {
+                    setState(() {
+                      _isLoading = false;
+                    });
+                  }
+                });
+              }
             },
           ),
         ],
@@ -454,7 +658,11 @@ class _LeaveScreenState extends State<LeaveScreen> {
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: () async {
-                await Future.delayed(const Duration(milliseconds: 300));
+                if (widget.apiClient != null) {
+                  await _fetchLiveLeaveData();
+                } else {
+                  await Future.delayed(const Duration(milliseconds: 300));
+                }
               },
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
@@ -711,7 +919,11 @@ class _LeaveScreenState extends State<LeaveScreen> {
                                   const SizedBox(height: 4),
                                   Text(
                                     'Rejection Reason: ${req.rejectionReason}',
-                                    style: const TextStyle(fontSize: 12, color: AppColors.danger, fontWeight: FontWeight.w500),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.danger,
+                                      fontWeight: FontWeight.w500,
+                                    ),
                                   ),
                                 ],
                                 if (req.status == 'PENDING') ...[
