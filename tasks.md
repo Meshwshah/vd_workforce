@@ -815,14 +815,56 @@
 - **Day 40:** Client Reporting & Headcount Analytics.
 
 ### Phase 6: Field Mobile App & Institute Portal (Days 41–50)
-- **Day 41:** Mobile App Authentication (Mobile OTP & PIN).
-- **Day 42:** Mobile Profile & Current Deployment Shift Card.
-- **Day 43:** Mobile Geofenced Punch-In / Punch-Out Engine with GPS Latch.
-- **Day 44:** Mobile Offline Punch Storage & Background SQLite Sync.
-- **Day 45:** Mobile Attendance Calendar & Punch History.
-- **Day 46:** Mobile Leave Request Submission & Status Tracking.
-- **Day 47:** Mobile Payslip Viewing & PDF Download.
-- **Day 48:** Institute Portal Authentication & Partner Dashboard.
+- **Day 41:** Mobile App Authentication (Mobile OTP & PIN) — `[x] Completed` (Commit `70f5ab4`)
+  - [x] Forward database migration `0020_employee_pin_auth.sql` creating `employee_pins` with salt, SHA-256 hash, attempt counter, and 5-attempt brute-force lockout.
+  - [x] Backend service `PinAuthService` (`setupPin`, `verifyPin`, `resetPinByOtp`) and edge endpoints `POST /api/v1/auth/employee/verify-pin` & `POST /api/v1/auth/employee/setup-pin`.
+  - [x] Flutter mobile UI: `PinSetupScreen` and `LoginScreen` segmented tab navigation (OTP vs. Quick PIN).
+  - [x] Automated tests: 6 new tests in `tests/day41_employee_pin_auth.test.ts` + 5 widget/unit tests in `apps/mobile/test/pin_auth_flow_test.dart`.
+
+- **Day 42:** Mobile Profile & Current Deployment Shift Card — `[x] Completed` (Commit `3929a44`)
+  - [x] Backend endpoints `GET /api/v1/employee/profile` and `GET /api/v1/employee/deployment/current` via `EmployeeService`.
+  - [x] Enforced Zero Fake Data guarantee: When unassigned, displays honest unassigned status card rather than placeholder mock data.
+  - [x] Flutter mobile UI: `CurrentDeploymentCard` (live shift, reporting supervisor, client worksite, GPS geofence radius) and `ProfileScreen` with masked statutory credentials (Aadhaar `XXXXXXXX1234`, PAN `XXXXXX1234`, Bank `XXXXXXXXXXXX1234`).
+  - [x] Automated tests: 6 new tests in `tests/day42_mobile_profile_deployment.test.ts` + Flutter tests in `apps/mobile/test/profile_deployment_test.dart`.
+
+- **Day 43:** Mobile Geofenced Punch-In / Punch-Out Engine with GPS Latch — `[x] Completed` (Commit `7380cdf`)
+  - [x] Backend attendance endpoint `GET /api/v1/employee/attendance/today` returning honest today's punches and shift state.
+  - [x] Backend punch ingestion `POST /api/v1/attendance/punch` evaluating Haversine geofence distance against assigned deployment worksite lat/long and allowed radius meters (`OUT_OF_GEOFENCE` rejection, `DEVICE_SPOOFED` mock GPS detection).
+  - [x] Shift boundary latching, overnight shift calculation, break handling, and duplicate punch throttling.
+  - [x] Automated tests: 7 new tests in `tests/day43_mobile_geofence_punch.test.ts` + Flutter widget tests in `apps/mobile/test/punch_screen_test.dart`.
+
+- **Day 44:** Mobile Offline Punch Storage & Background SQLite Sync — `[x] Completed` (Commit `a3f158d`)
+  - [x] Backend batch offline sync endpoint `POST /api/v1/attendance/sync-offline` with transaction rollback safety.
+  - [x] Idempotency deduplication by `idempotencyKey` preventing duplicate punches on retry/reconnect.
+  - [x] Preservation of original `clientTimestamp` across offline period for fair work duration and late/early evaluation.
+  - [x] Flutter offline cache service and pending sync indicator badge.
+  - [x] Automated tests: 4 new tests in `tests/day44_mobile_offline_punch_sync.test.ts` + Flutter tests in `apps/mobile/test/offline_punch_test.dart`.
+
+- **Day 45:** Mobile Attendance Calendar & Punch History — `[x] Completed` (Commit `37f38de`)
+  - [x] Backend monthly calendar endpoint `GET /api/v1/employee/attendance/calendar?month=YYYY-MM` returning daily statuses (`PRESENT`, `HALF_DAY`, `LATE`, `ABSENT`, `ON_LEAVE`, `WEEKLY_OFF`, `HOLIDAY`), gross hours, and punch timestamps.
+  - [x] Flutter UI: `AttendanceCalendarView` with month navigation `< MMMM YYYY >`, monthly overview summary badges, interactive date selector chips, and expandable day punch timeline.
+  - [x] Automated tests: 4 new tests in `tests/day45_mobile_attendance_calendar.test.ts` + Flutter tests in `apps/mobile/test/attendance_calendar_test.dart`.
+
+- **Day 46:** Mobile Leave Request Submission & Status Tracking — `[x] Completed` (Commit `824182a`)
+  - [x] Backend endpoints `GET /api/v1/employee/leave-balances`, `GET /api/v1/employee/leaves`, `POST /api/v1/leaves/apply`, and `POST /api/v1/employee/leaves/:id/cancel`.
+  - [x] Atomic leave balance reservation and cancellation restoration preventing negative leave balances.
+  - [x] Flutter mobile UI: Connected `LeaveScreen` to live `ApiClient` fetching live balances and requests, applying for leave with type/dates/reason, and cancelling pending leaves.
+  - [x] Automated tests: 7 new tests in `tests/day46_mobile_leave_management.test.ts` + 6 tests in `apps/mobile/test/leave_screen_test.dart`.
+
+- **Day 47:** Mobile Payslip Viewing & PDF Download — `[x] Completed` (Commit `2d0fc3b`)
+  - [x] Backend endpoints `GET /api/v1/employee/payslips`, `GET /api/v1/employee/payslips/:id`, and `GET /api/v1/employee/payslips/:id/download`.
+  - [x] Detailed itemized earnings and deductions breakdown, employer PF/ESIC/LWF contributions, net take-home in integer paise and Indian Rupees words, masked bank account and PAN.
+  - [x] Flutter mobile UI: `PayslipsScreen` with hero take-home salary card, month selector chips, itemized earnings and deductions tables, employer contributions card, masked bank credentials, and download action.
+  - [x] Automated tests: 5 new tests in `tests/day47_mobile_payslip_engine.test.ts` + 4 widget tests in `apps/mobile/test/payslips_screen_test.dart`.
+
+- **Day 48:** Institute Portal Authentication & Partner Dashboard — `[x] Completed` (Commit `1a4c598`)
+  - [x] Backend service `InstituteService` (`getInstituteDashboard`, `listInstitutes`, `createInstitute`) and routes `GET /api/v1/institute/dashboard`, `GET /api/v1/institute/drives`, `GET /api/v1/ops/institutes`, `POST /api/v1/ops/institutes`.
+  - [x] Multi-tenant partner institute isolation: Scoped strictly to `authContext.instituteId`; non-institute roles (e.g. `EMPLOYEE`) strictly rejected with HTTP 403.
+  - [x] Web UI component `renderInstituteDashboardView` in `apps/web/src/components/institute.ts` and preview route `/institute`.
+  - [x] Automated tests: 5 new tests in `tests/day48_institute_portal.test.ts` passing 100%.
+
+> **[MANDATORY EXECUTION BOUNDARY]** Days 41–48 milestone completed and verified. Stopped strictly after Day 48. Day 49 (Campus Placement Drive Management) is NOT started. Total automated tests passing: 645 Vitest + 59 Flutter tests (704 total). Zero TypeScript errors. Zero Flutter analyze issues.
+
 - **Day 49:** Campus Placement Drive Management.
 - **Day 50:** Batch Student Roster Upload & Joining Status Tracking.
 

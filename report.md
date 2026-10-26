@@ -801,37 +801,76 @@ Across the first 8 days of the approved 60-day development plan, Foundation & Se
 
 ---
 
-## 3. Cumulative Metrics & System Health (As of Day 40 Milestone)
+### Days 41–48: Mobile App Authentication, Deployment Shift Card, Geofenced Attendance, Offline Sync, Leave Management, Payslip Engine & Institute Portal Dashboard
+- **Date:** 26 October 2026
+- **Scope:** Combined milestone covering:
+  - **Day 41:** Mobile App Authentication with Mobile OTP & 4-digit PIN (`employee_pins`, brute-force lockout, `PinSetupScreen`, `LoginScreen` segmented tabs).
+  - **Day 42:** Mobile Profile & Current Deployment Shift Card (Live shift, supervisor details, worksite GPS geofence radius, masked PII, Zero Fake Data guarantee).
+  - **Day 43:** Mobile Geofenced Punch-In / Punch-Out Engine with GPS Latch (`GET /api/v1/employee/attendance/today`, `POST /api/v1/attendance/punch`, Haversine geofence check, mock GPS detection, overnight shift calculation).
+  - **Day 44:** Mobile Offline Punch Storage & Background SQLite Sync (`POST /api/v1/attendance/sync-offline`, idempotency guard on `idempotencyKey`, client timestamp preservation).
+  - **Day 45:** Mobile Attendance Calendar & Punch History (`GET /api/v1/employee/attendance/calendar`, month selector `< MMMM YYYY >`, monthly overview badges, interactive day chips, punch timeline).
+  - **Day 46:** Mobile Leave Request Submission & Status Tracking (`GET /api/v1/employee/leave-balances`, `GET /api/v1/employee/leaves`, `POST /api/v1/leaves/apply`, `POST /api/v1/employee/leaves/:id/cancel`, atomic balance reservation and cancellation restoration).
+  - **Day 47:** Mobile Payslip Viewing & PDF Download (`GET /api/v1/employee/payslips`, `GET /api/v1/employee/payslips/:id`, `GET /api/v1/employee/payslips/:id/download`, hero take-home salary card, month chips, itemized earnings/deductions, employer contributions card, masked bank credentials, PDF attachment).
+  - **Day 48:** Institute Portal Authentication & Partner Dashboard (`InstituteService`, `GET /api/v1/institute/dashboard`, `GET /api/v1/institute/drives`, `GET /api/v1/ops/institutes`, `POST /api/v1/ops/institutes`, multi-tenant partner isolation, `renderInstituteDashboardView` web UI, `/institute` preview route).
+- **Key Deliverables:**
+  - **Database Migration (`0020_employee_pin_auth.sql`):** Created `employee_pins` table with salt, SHA-256 hash, attempt counter, and 5-attempt brute-force lockout.
+  - **Backend Services & Routes (`apps/api`):**
+    - `pin-auth.service.ts`: Secure PIN hashing, verification, lockout, OTP-assisted reset.
+    - `employee.service.ts`: Authenticated worker profile, current deployment lookup, leave balances, leave listing, leave cancellation.
+    - `attendance.service.ts`: Geofenced punch evaluation with Haversine distance, mock GPS detection, overnight shift handling, offline batch sync with idempotency keys.
+    - `employee-payslips.ts`: Chronological monthly payslips listing, itemized breakdown with employer contributions, and print-ready PDF/HTML generator.
+    - `institute.service.ts` & `institutes.ts`: Multi-tenant partner institute dashboard metrics, drives roster, and central Ops institute registration.
+  - **Flutter Mobile App Components (`apps/mobile`):**
+    - `PinSetupScreen` & `LoginScreen`: Segmented tabs for Quick PIN vs. Mobile OTP authentication.
+    - `CurrentDeploymentCard` & `ProfileScreen`: Real-time deployment card, supervisor info, worksite geofence, and masked statutory credentials.
+    - `PunchScreen`: GPS latch, live geofence verification, shift state, and punch action buttons.
+    - `AttendanceCalendarView`: Full monthly calendar navigation, summary badges, and punch timeline.
+    - `LeaveScreen`: Live leave balances, pending/approved request listing, leave application modal, and cancellation actions.
+    - `PayslipsScreen`: Hero take-home salary card, month selector chips, itemized earnings/deductions, employer contributions card, masked bank credentials, and download action.
+  - **Web Components (`apps/web`):**
+    - `renderInstituteDashboardView` in `apps/web/src/components/institute.ts`: Partner profile, 4 KPI cards (Total Drives, Registered Candidates, Selected Candidates, Successfully Joined), partner code badge, and drives data table.
+    - Integrated with preview runner at `http://localhost:3000/institute`.
+  - **Automated Tests:**
+    - 50 Vitest test suites (645 tests passing 100%).
+    - 11 Flutter test suites (59 tests passing 100%).
+    - Monorepo total: 704 / 704 automated tests passing.
+  - **Visual Walkthrough & Headless Captures:** Captured high-resolution desktop and mobile viewports for the Institute Dashboard (`day48-institute-dashboard-desktop.png` and `day48-institute-dashboard-mobile.png`).
+
+---
+
+## 3. Cumulative Metrics & System Health (As of Day 48 Milestone)
 
 | Metric | Current Count | Status |
 | :--- | :--- | :--- |
-| **Database Tables** | 50 Tables | Verified & Fully Relational |
-| **D1 SQL Migrations** | 20 Migrations (`0000` to `0019`) | Immutable & Applied Cleanly |
-| **Automated Backend Tests** | 591 Tests | 100% Passing (Vitest across 42 suites) |
-| **Automated Mobile Tests** | 35 Tests | 100% Passing (Flutter test across 7 suites) |
-| **Total Automated Tests** | 626 Tests | 100% Passing across all stacks |
+| **Database Tables** | 52 Tables | Verified & Fully Relational |
+| **D1 SQL Migrations** | 21 Migrations (`0000` to `0020`) | Immutable & Applied Cleanly |
+| **Automated Backend Tests** | 645 Tests | 100% Passing (Vitest across 50 suites) |
+| **Automated Mobile Tests** | 59 Tests | 100% Passing (Flutter test across 11 suites) |
+| **Total Automated Tests** | 704 Tests | 100% Passing across all stacks |
 | **TypeScript Typecheck** | 0 Errors | Strict across all monorepo packages (`pnpm typecheck`) |
 | **Flutter Analyzer** | 0 Issues | Strict analyze clean (`flutter analyze`: 0 errors/warnings/lints) |
 | **Web Build Status** | Passing (0 Errors) | Compiles cleanly (`pnpm --filter @vd/web run build`) |
 | **Employee Master Invariant**| Verified | PRAGMA table_info confirms 0 `client_company_id` in `employees` |
 | **Financial Standard** | Enforced | 100% integer paise monetary calculations across all models |
 | **Maker-Checker Separation**| Enforced | Backend strictly blocks self-approval by run creator |
+| **Multi-Tenant Isolation** | Enforced | Institute, Client, and Employee boundaries strictly isolated |
 | **Living Documents** | All Core Documents | Fully Synchronized |
 
 ---
 
-## 4. Next Milestone: Phase Boundary Pause (Awaiting Day 41 Authorization)
+## 4. Next Milestone: Phase Boundary Pause (Awaiting Day 49 Authorization)
 
-Days 34–40 have reached 100% completion and verification:
-- **Day 34:** Professional Tax, LWF & Statutory Bonus Engine (COMPLETED).
-- **Day 35:** Advances Management, Deductions & Salary Ledger (COMPLETED).
-- **Day 36:** Payroll Run Lifecycle, Pre-run Validation & Locking (COMPLETED).
-- **Day 37:** Payslip PDF Generator & Bank Transfer Export (COMPLETED).
-- **Day 38:** Hand-Calculated Accuracy & Multi-Layer Reconciliation (COMPLETED).
-- **Day 39:** Payroll History Register, Client Summaries & Maker-Checker (COMPLETED).
-- **Day 40:** Compliance Backend & Ops Compliance Tracker UI (COMPLETED).
+Days 41–48 have reached 100% completion and verification:
+- **Day 41:** Mobile App Authentication with Mobile OTP & PIN (COMPLETED & COMMITTED: `70f5ab4`).
+- **Day 42:** Mobile Profile & Current Deployment Shift Card (COMPLETED & COMMITTED: `3929a44`).
+- **Day 43:** Mobile Geofenced Punch Engine with GPS Latch (COMPLETED & COMMITTED: `7380cdf`).
+- **Day 44:** Mobile Offline Punch Storage & Background SQLite Sync (COMPLETED & COMMITTED: `a3f158d`).
+- **Day 45:** Mobile Attendance Calendar & Punch History (COMPLETED & COMMITTED: `37f38de`).
+- **Day 46:** Mobile Leave Request Submission & Status Tracking (COMPLETED & COMMITTED: `824182a`).
+- **Day 47:** Mobile Payslip Viewing & PDF Download (COMPLETED & COMMITTED: `2d0fc3b`).
+- **Day 48:** Institute Portal Authentication & Partner Dashboard (COMPLETED & COMMITTED: `1a4c598`).
 
-**STRICT FINAL EXECUTION BOUNDARY:** The milestone is complete and stopped strictly after Day 40. Day 41 (Mobile App Authentication with Mobile OTP & PIN) is NOT started. Awaiting explicit user authorization before proceeding.
+**STRICT FINAL EXECUTION BOUNDARY:** The milestone is complete and stopped strictly after Day 48. Day 49 (Campus Placement Drive Management) is NOT started. Awaiting explicit user authorization before proceeding.
 
 
 
