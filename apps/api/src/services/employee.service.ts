@@ -221,4 +221,98 @@ export class EmployeeService {
 
     return EmployeeService.toEmployeeRecord(employee, activeDeployment);
   }
+
+  /**
+   * Retrieves authenticated employee profile with masked statutory PII.
+   * Scoped to the requesting employee.
+   */
+  public static async getAuthenticatedEmployeeProfile(
+    db: D1Client,
+    authContext: AuthContext,
+  ): Promise<EmployeeRecord> {
+    if (!authContext.employeeId) {
+      throw new ForbiddenError(
+        "Only employee accounts can access employee mobile profile",
+      );
+    }
+
+    const employee = await db.query.employees.findFirst({
+      where: eq(employees.id, authContext.employeeId),
+    });
+
+    if (!employee) {
+      throw new NotFoundError("Employee profile not found in master registry");
+    }
+
+    const activeDeployment = await db.query.deployments.findFirst({
+      where: and(
+        eq(deployments.employeeId, authContext.employeeId),
+        eq(deployments.status, "ACTIVE"),
+      ),
+      with: {
+        clientCompany: true,
+        site: true,
+        shift: true,
+      },
+    });
+
+    return EmployeeService.toEmployeeRecord(employee, activeDeployment);
+  }
+
+  /**
+   * Retrieves current active deployment for the authenticated employee.
+   * If employee is not currently deployed, returns null (Zero Fake Data Guarantee).
+   */
+  public static async getCurrentDeployment(
+    db: D1Client,
+    authContext: AuthContext,
+  ): Promise<any | null> {
+    if (!authContext.employeeId) {
+      throw new ForbiddenError(
+        "Only employee accounts can access deployment details",
+      );
+    }
+
+    const activeDeployment = await db.query.deployments.findFirst({
+      where: and(
+        eq(deployments.employeeId, authContext.employeeId),
+        eq(deployments.status, "ACTIVE"),
+      ),
+      with: {
+        clientCompany: true,
+        site: true,
+        shift: true,
+      },
+    });
+
+    if (!activeDeployment) {
+      return null;
+    }
+
+    return {
+      id: activeDeployment.id,
+      employeeId: activeDeployment.employeeId,
+      clientCompanyId: activeDeployment.clientCompanyId,
+      clientCompanyName: activeDeployment.clientCompany?.companyName ?? "Unknown Client",
+      siteId: activeDeployment.siteId,
+      siteName: activeDeployment.site?.siteName ?? "Unknown Worksite",
+      siteAddress: activeDeployment.site?.address ?? null,
+      siteLatitude: activeDeployment.site?.latitude ?? null,
+      siteLongitude: activeDeployment.site?.longitude ?? null,
+      geofenceRadiusMeters: activeDeployment.site?.geofenceRadiusMeters ?? 100,
+      punchPolicy: activeDeployment.site?.punchPolicy ?? "GPS",
+      shiftId: activeDeployment.shiftId,
+      shiftName: activeDeployment.shift?.shiftName ?? "Standard Shift",
+      shiftCode: activeDeployment.shift?.shiftCode ?? "STD",
+      shiftStartTime: activeDeployment.shift?.startTime ?? "09:00",
+      shiftEndTime: activeDeployment.shift?.endTime ?? "18:00",
+      breakDurationMinutes: activeDeployment.shift?.breakDurationMinutes ?? 60,
+      isOvernight: activeDeployment.shift
+        ? activeDeployment.shift.startTime > activeDeployment.shift.endTime
+        : false,
+      startDate: activeDeployment.startDate,
+      endDate: activeDeployment.endDate,
+      status: activeDeployment.status,
+    };
+  }
 }

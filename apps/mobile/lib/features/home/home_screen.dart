@@ -6,6 +6,7 @@ import '../../navigation/app_routes.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/offline_banner.dart';
 import '../../shared/widgets/status_badge.dart';
+import 'current_deployment_card.dart';
 
 class HomeScreen extends StatelessWidget {
   final AuthController authController;
@@ -86,7 +87,7 @@ class HomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
 
-                  // Today's Deployment & Shift Section (Zero Fake Data Guarantee)
+                  // Today's Deployment & Shift Section (Day 42 Authoritative Data)
                   const Text(
                     "Today's Deployment",
                     style: TextStyle(
@@ -96,77 +97,7 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  AppCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: AppColors.surfaceMuted,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Icon(
-                                Icons.business_outlined,
-                                color: AppColors.slateDark,
-                                size: 22,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            const Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Active Site Assignment',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                  SizedBox(height: 2),
-                                  Text(
-                                    'No active shift scheduled for today',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const StatusBadge(
-                              label: 'UNASSIGNED',
-                              variant: BadgeVariant.neutral,
-                            ),
-                          ],
-                        ),
-                        const Divider(color: AppColors.border, height: 24),
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.location_on_outlined,
-                              size: 16,
-                              color: AppColors.textMuted,
-                            ),
-                            const SizedBox(width: 6),
-                            const Expanded(
-                              child: Text(
-                                'Site Geofence: Pending Day 10 deployment engine',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
+                  CurrentDeploymentCard(authController: authController),
                   const SizedBox(height: 20),
 
                   // Quick Action Modules Grid

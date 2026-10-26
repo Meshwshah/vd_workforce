@@ -35,4 +35,13 @@ class MaskingUtils {
     final last4 = clean.substring(clean.length - 4);
     return '******$last4';
   }
+
+  /// Mask UAN: e.g. 100987654321 -> XXXXXXXX4321
+  static String maskUan(String? uan) {
+    if (uan == null || uan.isEmpty) return '—';
+    final clean = uan.replaceAll(RegExp(r'\D'), '');
+    if (clean.length < 4) return 'XXXXXXXX';
+    final last4 = clean.substring(clean.length - 4);
+    return 'XXXXXXXX$last4';
+  }
 }

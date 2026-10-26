@@ -85,6 +85,8 @@ import {
 import {
   handleListEmployees,
   handleGetEmployee,
+  handleGetEmployeeProfile,
+  handleGetEmployeeCurrentDeployment,
 } from "./routes/employees";
 import {
   handleCalculateOvertime,
@@ -345,6 +347,37 @@ export default {
           throw new Error("Database service unavailable");
         }
         return await handleEmployeeLogout(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      // Day 42: Employee Mobile Profile & Current Deployment Routes
+      if (
+        (path === "/api/v1/employee/profile" ||
+          path === "/api/employee/profile") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleGetEmployeeProfile(
+          request,
+          env,
+          db,
+          requestId,
+          allowedOrigins,
+        );
+      }
+
+      if (
+        (path === "/api/v1/employee/current-deployment" ||
+          path === "/api/employee/current-deployment") &&
+        method === "GET"
+      ) {
+        if (!db) throw new Error("Database service unavailable");
+        return await handleGetEmployeeCurrentDeployment(
           request,
           env,
           db,

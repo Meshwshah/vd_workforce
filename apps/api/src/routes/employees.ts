@@ -61,3 +61,49 @@ export async function handleGetEmployee(
 
   return jsonSuccess(employee, requestId, 200, undefined, origin, allowedOrigins);
 }
+
+/**
+ * GET /api/v1/employee/profile
+ * Retrieves authenticated employee profile with masked statutory PII.
+ * Scoped to the requesting employee.
+ */
+export async function handleGetEmployeeProfile(
+  request: Request,
+  _env: Env,
+  db: D1Client,
+  requestId: string,
+  allowedOrigins: string[] = ["*"],
+): Promise<Response> {
+  const origin = request.headers.get("Origin");
+  const authContext = await getAuthContext(request, db, requestId);
+  requirePermission(authContext, Permissions.SELF_PROFILE_READ);
+
+  const profile = await EmployeeService.getAuthenticatedEmployeeProfile(
+    db,
+    authContext,
+  );
+  return jsonSuccess(profile, requestId, 200, undefined, origin, allowedOrigins);
+}
+
+/**
+ * GET /api/v1/employee/current-deployment
+ * Retrieves current active deployment for the authenticated employee.
+ * If employee has no active deployment, returns null (Zero Fake Data).
+ */
+export async function handleGetEmployeeCurrentDeployment(
+  request: Request,
+  _env: Env,
+  db: D1Client,
+  requestId: string,
+  allowedOrigins: string[] = ["*"],
+): Promise<Response> {
+  const origin = request.headers.get("Origin");
+  const authContext = await getAuthContext(request, db, requestId);
+  requirePermission(authContext, Permissions.SELF_PROFILE_READ);
+
+  const deployment = await EmployeeService.getCurrentDeployment(
+    db,
+    authContext,
+  );
+  return jsonSuccess(deployment, requestId, 200, undefined, origin, allowedOrigins);
+}

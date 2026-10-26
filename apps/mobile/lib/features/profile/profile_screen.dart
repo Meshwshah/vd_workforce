@@ -8,7 +8,7 @@ import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/status_badge.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   final AuthController authController;
 
   const ProfileScreen({
@@ -17,13 +17,64 @@ class ProfileScreen extends StatelessWidget {
   });
 
   @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  Map<String, dynamic>? _profileData;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    try {
+      final res = await widget.authController.apiClient.get<Map<String, dynamic>>(
+        '/api/v1/employee/profile',
+        fromJson: (json) => json as Map<String, dynamic>,
+        requiresAuth: true,
+      );
+      if (mounted) {
+        setState(() {
+          _profileData = res;
+        });
+      }
+    } catch (_) {
+      // Keep existing data on network error
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final user = authController.currentUser;
+    final user = widget.authController.currentUser;
     final config = AppConfig.current;
+
+    final displayName = _profileData?['fullName'] as String? ?? user?.employeeId ?? 'Employee';
+    final empCode = _profileData?['employeeCode'] as String? ?? user?.employeeId ?? '—';
+    final trade = _profileData?['trade'] as String? ?? 'Field Worker';
+    final expYears = _profileData?['experienceYears'] as num? ?? 0;
+    final status = _profileData?['employmentStatus'] as String? ?? user?.status ?? 'ACTIVE';
+
+    final aadhaar = _profileData?['aadhaarReference'] as String?;
+    final pan = _profileData?['panReference'] as String?;
+    final bankAccount = _profileData?['bankAccountNumber'] as String?;
+    final bankName = _profileData?['bankName'] as String?;
+    final ifsc = _profileData?['bankIfscCode'] as String?;
+    final uan = _profileData?['uanReference'] as String?;
+    final esic = _profileData?['esicReference'] as String?;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Worker Profile'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: _loadProfile,
+            tooltip: 'Refresh profile',
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -37,9 +88,7 @@ class ProfileScreen extends StatelessWidget {
                     radius: 30,
                     backgroundColor: AppColors.primaryNavy,
                     child: Text(
-                      user?.email?.isNotEmpty == true
-                          ? user!.email![0].toUpperCase()
-                          : 'W',
+                      displayName.isNotEmpty ? displayName[0].toUpperCase() : 'W',
                       style: const TextStyle(
                         color: AppColors.textInverse,
                         fontSize: 22,
@@ -53,7 +102,7 @@ class ProfileScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          user?.employeeId ?? 'Employee',
+                          displayName,
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
@@ -63,14 +112,17 @@ class ProfileScreen extends StatelessWidget {
                         const SizedBox(height: 4),
                         Row(
                           children: [
-                            StatusBadge.fromStatus(user?.status ?? 'ACTIVE'),
+                            StatusBadge.fromStatus(status),
                             const SizedBox(width: 8),
-                            Text(
-                              user?.roleName ?? user?.roleId ?? 'Field Worker',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: AppColors.textSecondary,
-                                fontWeight: FontWeight.w500,
+                            Expanded(
+                              child: Text(
+                                expYears > 0 ? '$trade • ${expYears}y exp' : trade,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.textSecondary,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ],
@@ -83,13 +135,13 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
-            // Profile Details
+            // Profile & Contact Details Card
             AppCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Contact & Identity',
+                    'Contact & Identification',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
@@ -97,6 +149,12 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ),
                   const Divider(color: AppColors.border, height: 24),
+                  _buildDetailRow(
+                    'Employee Code',
+                    empCode,
+                    Icons.badge_outlined,
+                  ),
+                  const SizedBox(height: 14),
                   _buildDetailRow(
                     'Registered Mobile',
                     MaskingUtils.maskPhone(user?.phone),
@@ -110,15 +168,70 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   _buildDetailRow(
-                    'Employee UID',
-                    user?.id.substring(0, 8) ?? '—',
-                    Icons.badge_outlined,
+                    'Trade Qualification',
+                    trade,
+                    Icons.handyman_outlined,
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 12),
 
+            // Statutory Compliance Card (Masked Sensitive Data)
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Statutory & Banking Details',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const Divider(color: AppColors.border, height: 24),
+                  _buildDetailRow(
+                    'Aadhaar Number',
+                    MaskingUtils.maskAadhaar(aadhaar),
+                    Icons.credit_card_rounded,
+                  ),
+                  const SizedBox(height: 14),
+                  _buildDetailRow(
+                    'PAN Card',
+                    MaskingUtils.maskPan(pan),
+                    Icons.assignment_ind_outlined,
+                  ),
+                  const SizedBox(height: 14),
+                  _buildDetailRow(
+                    'Bank Account',
+                    bankAccount ?? '—',
+                    Icons.account_balance_rounded,
+                  ),
+                  const SizedBox(height: 14),
+                  _buildDetailRow(
+                    'Bank / IFSC',
+                    bankName != null && ifsc != null ? '$bankName ($ifsc)' : '—',
+                    Icons.account_balance_wallet_outlined,
+                  ),
+                  const SizedBox(height: 14),
+                  _buildDetailRow(
+                    'EPF UAN',
+                    MaskingUtils.maskUan(uan),
+                    Icons.shield_outlined,
+                  ),
+                  const SizedBox(height: 14),
+                  _buildDetailRow(
+                    'ESIC Number',
+                    esic != null && esic.isNotEmpty ? esic : '—',
+                    Icons.health_and_safety_outlined,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Security & PIN Management Card
             AppCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,7 +264,7 @@ class ProfileScreen extends StatelessWidget {
                     onTap: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => PinSetupScreen(authController: authController),
+                          builder: (_) => PinSetupScreen(authController: widget.authController),
                         ),
                       );
                     },
@@ -210,7 +323,7 @@ class ProfileScreen extends StatelessWidget {
                 );
 
                 if (confirm == true) {
-                  await authController.logout();
+                  await widget.authController.logout();
                 }
               },
             ),
