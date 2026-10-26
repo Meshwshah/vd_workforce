@@ -11,6 +11,8 @@ import {
   EmployeeQuerySchema,
   SystemRole,
   EmploymentStatus,
+  maskAadhaar,
+  maskPan,
   maskBankAccount,
 } from "@vd/shared";
 import {
@@ -45,8 +47,12 @@ export class EmployeeService {
       qualification: row.qualification,
       trade: row.trade,
       experienceYears: row.experienceYears,
-      aadhaarReference: row.aadhaarReference,
-      panReference: row.panReference,
+      aadhaarReference: row.aadhaarReference
+        ? maskAadhaar(row.aadhaarReference)
+        : null,
+      panReference: row.panReference
+        ? maskPan(row.panReference)
+        : null,
       bankAccountNumber: row.bankAccountNumber
         ? maskBankAccount(row.bankAccountNumber)
         : null,
