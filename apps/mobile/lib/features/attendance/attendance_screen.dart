@@ -10,6 +10,7 @@ import '../../core/services/offline_punch_sync_service.dart';
 import '../../core/storage/offline_punch_storage.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/geofence.dart';
+import 'attendance_calendar_view.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/status_badge.dart';
@@ -74,6 +75,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   String _todayStatus = 'NOT_PUNCHED';
   int _totalWorkMinutes = 0;
   int _pendingOfflinePunches = 0;
+  int _currentTab = 0; // 0 = Live Punch, 1 = Calendar & History
 
   String? _errorMessage;
   String? _successMessage;
@@ -441,12 +443,94 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             onPressed: _isLoading || _isPunching ? null : _loadAttendanceAndGps,
           ),
         ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(48),
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceMuted,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: () => setState(() => _currentTab = 0),
+                    borderRadius: BorderRadius.circular(6),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: BoxDecoration(
+                        color: _currentTab == 0 ? AppColors.surface : Colors.transparent,
+                        borderRadius: BorderRadius.circular(6),
+                        boxShadow: _currentTab == 0
+                            ? [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.05),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        'Live Punch',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: _currentTab == 0 ? FontWeight.bold : FontWeight.w500,
+                          color: _currentTab == 0 ? AppColors.primaryNavy : AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: InkWell(
+                    onTap: () => setState(() => _currentTab = 1),
+                    borderRadius: BorderRadius.circular(6),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: BoxDecoration(
+                        color: _currentTab == 1 ? AppColors.surface : Colors.transparent,
+                        borderRadius: BorderRadius.circular(6),
+                        boxShadow: _currentTab == 1
+                            ? [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.05),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        'Calendar & History',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: _currentTab == 1 ? FontWeight.bold : FontWeight.w500,
+                          color: _currentTab == 1 ? AppColors.primaryNavy : AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : !_hasActiveDeployment
-              ? _buildUnassignedView()
-              : _buildAttendanceView(),
+      body: _currentTab == 1
+          ? SingleChildScrollView(
+              padding: const EdgeInsets.all(16.0),
+              child: AttendanceCalendarView(apiClient: _apiClient),
+            )
+          : _isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : !_hasActiveDeployment
+                  ? _buildUnassignedView()
+                  : _buildAttendanceView(),
     );
   }
 

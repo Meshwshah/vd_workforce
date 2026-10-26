@@ -598,3 +598,30 @@ export async function handleSyncOfflinePunches(
     return sendError("SYNC_FAILED", err.message, requestId, 400, origin, allowedOrigins);
   }
 }
+
+/**
+ * GET /api/v1/employee/attendance/calendar
+ * Day 45: Returns monthly attendance calendar, day-by-day records, punches, and summary metrics.
+ */
+export async function handleGetEmployeeAttendanceCalendar(
+  request: Request,
+  _env: Env,
+  db: D1Client,
+  requestId: string,
+  allowedOrigins: string[] = ["*"],
+): Promise<Response> {
+  const origin = request.headers.get("Origin");
+  const authContext = await getAuthContext(request, db, requestId);
+  requireRole(authContext, [SystemRole.EMPLOYEE]);
+
+  const url = new URL(request.url);
+  const month = url.searchParams.get("month") || undefined;
+
+  const service = createAttendanceService(db);
+  try {
+    const data = await service.getEmployeeAttendanceCalendar(authContext, month);
+    return jsonSuccess(data, requestId, 200, undefined, origin, allowedOrigins);
+  } catch (err: any) {
+    return sendError("CALENDAR_FETCH_FAILED", err.message, requestId, 400, origin, allowedOrigins);
+  }
+}

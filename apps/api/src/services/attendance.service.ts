@@ -27,7 +27,7 @@ import {
   users,
   leaveRequests,
 } from "@vd/database";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, desc, asc, sql } from "drizzle-orm";
 import {
   AttendanceRecord,
   AttendancePunchRecord,
@@ -1540,6 +1540,176 @@ export class AttendanceService {
       total: punches.length,
       syncedCount,
       results,
+    };
+  }
+
+  /**
+   * Day 45: Get monthly attendance calendar & punch history for the authenticated employee.
+   */
+  async getEmployeeAttendanceCalendar(
+    authContext: AuthContext,
+    monthParam?: string,
+  ): Promise<{
+    month: string;
+    summary: {
+      presentDays: number;
+      absentDays: number;
+      halfDays: number;
+      leaveDays: number;
+      weeklyOffDays: number;
+      holidayDays: number;
+      totalWorkMinutes: number;
+      totalOvertimeMinutes: number;
+      lateArrivals: number;
+    };
+    records: Array<{
+      id: string;
+      attendanceDate: string;
+      status: string;
+      firstInTime: string | null;
+      lastOutTime: string | null;
+      totalWorkMinutes: number;
+      overtimeMinutes: number;
+      isLate: boolean;
+      siteName?: string;
+      shiftName?: string;
+      punches: Array<{
+        id: string;
+        punchType: string;
+        punchMethod: string;
+        punchTime: string;
+      }>;
+    }>;
+  }> {
+    if (authContext.role !== "EMPLOYEE" || !authContext.employeeId) {
+      throw new Error("Only authenticated employees can retrieve their attendance calendar");
+    }
+
+    const employeeId = authContext.employeeId;
+    const now = new Date();
+    const currentYearMonth = now.toISOString().slice(0, 7); // 'YYYY-MM'
+    const targetMonth = monthParam && /^\d{4}-\d{2}$/.test(monthParam) ? monthParam : currentYearMonth;
+
+    const startDate = `${targetMonth}-01`;
+    const endDate = `${targetMonth}-31`;
+    const endDateTime = `${endDate}T23:59:59.999Z`;
+
+    // 1. Fetch all attendance records for this month
+    const records = await this.db
+      .select({
+        id: attendanceRecords.id,
+        attendanceDate: attendanceRecords.attendanceDate,
+        status: attendanceRecords.status,
+        firstInTime: attendanceRecords.firstInTime,
+        lastOutTime: attendanceRecords.lastOutTime,
+        totalWorkMinutes: attendanceRecords.totalWorkMinutes,
+        overtimeMinutes: attendanceRecords.overtimeMinutes,
+        isLate: attendanceRecords.isLate,
+        siteName: sites.siteName,
+        shiftName: shifts.shiftName,
+      })
+      .from(attendanceRecords)
+      .leftJoin(sites, eq(attendanceRecords.siteId, sites.id))
+      .leftJoin(shifts, eq(attendanceRecords.shiftId, shifts.id))
+      .where(
+        and(
+          eq(attendanceRecords.employeeId, employeeId),
+          sql`${attendanceRecords.attendanceDate} >= ${startDate}`,
+          sql`${attendanceRecords.attendanceDate} <= ${endDate}`,
+        ),
+      )
+      .orderBy(desc(attendanceRecords.attendanceDate));
+
+    // 2. Fetch all punches for this employee during the month
+    const punches = await this.db
+      .select({
+        id: attendancePunches.id,
+        attendanceRecordId: attendancePunches.attendanceRecordId,
+        punchType: attendancePunches.punchType,
+        punchMethod: attendancePunches.punchMethod,
+        punchTime: attendancePunches.punchTime,
+      })
+      .from(attendancePunches)
+      .where(
+        and(
+          eq(attendancePunches.employeeId, employeeId),
+          sql`${attendancePunches.punchTime} >= ${startDate}`,
+          sql`${attendancePunches.punchTime} <= ${endDateTime}`,
+        ),
+      )
+      .orderBy(asc(attendancePunches.punchTime));
+
+    // Group punches by attendanceRecordId
+    const punchesByRecordId = new Map<string, any[]>();
+    for (const p of punches) {
+      if (p.attendanceRecordId) {
+        if (!punchesByRecordId.has(p.attendanceRecordId)) {
+          punchesByRecordId.set(p.attendanceRecordId, []);
+        }
+        punchesByRecordId.get(p.attendanceRecordId)!.push({
+          id: p.id,
+          punchType: p.punchType,
+          punchMethod: p.punchMethod,
+          punchTime: p.punchTime,
+        });
+      }
+    }
+
+    // 3. Aggregate summary metrics
+    let presentDays = 0;
+    let absentDays = 0;
+    let halfDays = 0;
+    let leaveDays = 0;
+    let weeklyOffDays = 0;
+    let holidayDays = 0;
+    let totalWorkMinutes = 0;
+    let totalOvertimeMinutes = 0;
+    let lateArrivals = 0;
+
+    const mappedRecords = records.map((r: any) => {
+      const status = r.status || "PRESENT";
+      if (status === "PRESENT") presentDays++;
+      else if (status === "ABSENT") absentDays++;
+      else if (status === "HALF_DAY") halfDays++;
+      else if (status === "ON_LEAVE") leaveDays++;
+      else if (status === "WEEKLY_OFF") weeklyOffDays++;
+      else if (status === "HOLIDAY") holidayDays++;
+
+      const workMins = r.totalWorkMinutes || 0;
+      const otMins = r.overtimeMinutes || 0;
+      totalWorkMinutes += workMins;
+      totalOvertimeMinutes += otMins;
+      if (r.isLate) lateArrivals++;
+
+      return {
+        id: r.id,
+        attendanceDate: r.attendanceDate,
+        status,
+        firstInTime: r.firstInTime,
+        lastOutTime: r.lastOutTime,
+        totalWorkMinutes: workMins,
+        overtimeMinutes: otMins,
+        isLate: Boolean(r.isLate),
+        siteName: r.siteName || undefined,
+        shiftName: r.shiftName || undefined,
+        punches: punchesByRecordId.get(r.id) || [],
+      };
+    });
+
+    return {
+      month: targetMonth,
+      summary: {
+        presentDays,
+        absentDays,
+        halfDays,
+        leaveDays,
+        weeklyOffDays,
+        holidayDays,
+        totalWorkMinutes,
+        totalOvertimeMinutes,
+        lateArrivals,
+      },
+      records: mappedRecords,
     };
   }
 }
