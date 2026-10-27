@@ -371,18 +371,19 @@ export class AttendanceService {
           .where(eq(shifts.id, deployment.shiftId));
 
         if (shift && shift.startTime) {
-          // Compare shift start time with punch time in UTC/IST
+          // Compare shift start time with punch time in UTC/IST using authoritative punch timestamp
           const [shHour, shMin] = shift.startTime.split(":").map(Number);
           if (shHour !== undefined && shMin !== undefined) {
-            const shiftStartTime = new Date(now);
-            shiftStartTime.setHours(shHour, shMin, 0, 0);
+            const punchDate = new Date(punchTimestamp);
+            const shiftStartTime = new Date(punchDate);
+            shiftStartTime.setUTCHours(shHour, shMin, 0, 0);
 
             const gracePeriodMinutes = shift.graceTimeMinutes ?? 15;
             const allowedLateThreshold = new Date(shiftStartTime.getTime() + gracePeriodMinutes * 60 * 1000);
 
-            if (now.getTime() > allowedLateThreshold.getTime()) {
+            if (punchDate.getTime() > allowedLateThreshold.getTime()) {
               isLate = true;
-              lateMinutes = Math.floor((now.getTime() - shiftStartTime.getTime()) / (60 * 1000));
+              lateMinutes = Math.floor((punchDate.getTime() - shiftStartTime.getTime()) / (60 * 1000));
             }
           }
         }

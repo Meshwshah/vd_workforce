@@ -100,17 +100,15 @@ export function renderClientPortalShell(
           </a>
         </li>
         <li class="vd-nav-item">
-          <a href="/client/sites" class="vd-nav-link ${context.activePath === "/client/sites" ? "active" : ""} is-soon">
+          <a href="/client/sites" class="vd-nav-link ${context.activePath === "/client/sites" ? "active" : ""}">
             <span class="vd-nav-icon">📍</span>
             <span class="vd-nav-label">Sites & Locations</span>
-            <span class="vd-nav-soon">Phase 4</span>
           </a>
         </li>
         <li class="vd-nav-item">
-          <a href="/client/workers" class="vd-nav-link ${context.activePath === "/client/workers" ? "active" : ""} is-soon">
+          <a href="/client/workers" class="vd-nav-link ${context.activePath === "/client/workers" ? "active" : ""}">
             <span class="vd-nav-icon">👥</span>
             <span class="vd-nav-label">Deployed Workers</span>
-            <span class="vd-nav-soon">Phase 4</span>
           </a>
         </li>
         <li class="vd-nav-item">

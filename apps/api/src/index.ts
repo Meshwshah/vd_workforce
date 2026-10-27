@@ -1156,9 +1156,12 @@ export default {
         );
       }
 
-      // Day 15 & Day 16: Deployments Lifecycle Routes
+      // Day 15 & Day 16: Deployments Lifecycle & Client Portal Workers Routes
       if (
-        (path === "/api/v1/deployments" || path === "/api/deployments") &&
+        (path === "/api/v1/deployments" ||
+          path === "/api/deployments" ||
+          path === "/api/v1/client/workers" ||
+          path === "/api/client/workers") &&
         method === "GET"
       ) {
         if (!db) throw new Error("Database service unavailable");
@@ -1614,7 +1617,9 @@ export default {
 
       if (
         (path === "/api/v1/ops/payroll/statutory/breakdown" ||
-          path === "/api/ops/payroll/statutory/breakdown") &&
+          path === "/api/ops/payroll/statutory/breakdown" ||
+          path === "/api/v1/client/compliance" ||
+          path === "/api/client/compliance") &&
         method === "GET"
       ) {
         if (!db) throw new Error("Database service unavailable");
