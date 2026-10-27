@@ -467,6 +467,22 @@
   - Median latency (p50) 397.4ms; p99 latency 510.6ms.
   - 100% database relational integrity verified: 0 duplicate records, 0 data corruption across tenant boundaries.
 
+### ADR 041: Final Architecture Sign-Off, 60-Day Completion & Release Candidate Freeze (Day 60)
+- **Date:** 27 October 2026 (Day 60 Final Milestone)
+- **Status:** **Accepted & Enforced**
+- **Context:** Delivery of the complete 60-day development roadmap for VD Workforce ERP, hardening all subsystems, completing UAT bug remediations, freezing Release Candidate `v1.0.0-rc1`, and establishing operational handover.
+- **Decisions & Enforced Architecture Invariants:**
+  1. **Roadmap Completion:** All 60 daily milestones executed in strict sequential order from Day 1 through Day 60 without mock placeholders or skipped requirements.
+  2. **100% Automated Test Quality Gate:** Complete regression suite passing with 778 tests (719 backend vitest tests across 60 suites + 59 mobile Flutter tests). Zero TypeScript errors across all 4 workspace packages (`pnpm typecheck`). Web production build exit code 0.
+  3. **Cloudflare-First Production Topology:** Cloudflare Workers (workerd) API gateway, Cloudflare D1 distributed SQLite database, Cloudflare R2 object storage for media/documents, Cloudflare Pages for web SPA, and Flutter for offline-capable cross-platform mobile app.
+  4. **Lifelong Employee Master Invariant:** Preserved across all 60 milestones. The `employees` table never stores `client_company_id`. Client deployments are modeled exclusively through the `deployments` junction table.
+  5. **100% Integer Paise Financial Guarantee:** All wages, allowances, overtime earnings, deductions, PF/ESIC contributions, billing items, and invoice totals are strictly computed in integer paise. Floating-point currency math is banned.
+  6. **Forward-Only Database Migrations:** 23 immutable SQL migration files in `packages/database/migrations`. Disaster recovery drill restores all 53 tables in 83ms with zero schema drift.
+  7. **Centralized Calculation Authority:** Client and mobile devices are untrusted edge collectors. All timestamps, late arrivals, overtime, geofence radius validations, and statutory rules are evaluated authoritatively by backend services.
+  8. **Release Candidate v1.0.0-rc1 Freeze:** Codebase frozen for pre-production staging deployment. Mock providers for SMS, WhatsApp, and Email remain active until production API credentials are provided.
+  9. **Final Milestone Execution Boundary:** The 60-day development plan concludes at Day 60. No automatic progression to Day 61; production deployment and external live actions require explicit project owner sign-off.
+- **Consequences:** Production-ready multi-tenant enterprise ERP platform ready for Cloudflare staging deployment and customer acceptance testing.
+
 ---
 
 ## 2. Critical Domain Invariants & Constants
