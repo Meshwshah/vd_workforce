@@ -224,8 +224,8 @@ export function renderClientDashboardView(
       <!-- Card 2: Billing Terms -->
       ${renderStatCard({
         title: "Agreed Billing Rate",
-        value: `${formatPaiseToRupees(metrics.billingRatePaise)} / ${metrics.billingUnit}`,
-        subtitle: `Payment Terms: ${metrics.paymentTermsDays} Days Net`,
+        value: formatPaiseToRupees(metrics.billingRatePaise),
+        subtitle: `Per Worker / Month • ${metrics.paymentTermsDays}d Net Terms`,
         icon: "💳",
       })}
 
