@@ -5,7 +5,6 @@ import {
 } from "@vd/shared";
 import { WebAppContext } from "../types";
 import {
-  renderBreadcrumbs,
   renderPageHeader,
   renderPageContainer,
 } from "./layout";
@@ -13,6 +12,7 @@ import { renderStatusBadge } from "./badges";
 import { renderStatCard } from "./cards";
 import { formatPaiseToRupees } from "./sensitive";
 import { renderAlert } from "./feedback";
+import { renderAppShell } from "./shell";
 
 export interface ClientDashboardViewOptions {
   data?: ClientDashboardResponse | null;
@@ -26,119 +26,12 @@ export interface ClientDashboardViewOptions {
  */
 export function renderClientPortalShell(
   context: WebAppContext,
-  _title: string,
+  title: string,
   breadcrumbs: string[],
   contentHtml: string,
-  clientRecord?: ClientCompanyRecord | null,
+  _clientRecord?: ClientCompanyRecord | null,
 ): string {
-  const companyName = clientRecord?.companyName || context.clientTenantName || "Corporate Portal";
-  const tradeName = clientRecord?.tradeName ? ` &bull; ${clientRecord.tradeName}` : "";
-  const contractStatus = clientRecord?.contractStatus || "ACTIVE";
-  const userIdentifier = context.user?.email || context.user?.phone || "Corporate User";
-
-  return `
-<div class="vd-app-layout" id="vd-client-app-shell">
-  <!-- Client Corporate Header -->
-  <header class="vd-app-header vd-client-header" role="banner" style="border-bottom: 2px solid var(--brand-primary);">
-    <div class="vd-header-left">
-      <button class="vd-sidebar-toggle" aria-label="Toggle navigation" onclick="document.body.classList.toggle('vd-sidebar-collapsed')">
-        ☰
-      </button>
-      <a href="/client" class="vd-header-logo">
-        <span class="vd-logo-mark" style="background-color: var(--brand-primary); color: #fff;">VD</span>
-        <span class="vd-logo-text">WORKFORCE</span>
-      </a>
-      <div class="vd-portal-badge" style="border-left: 3px solid #2563eb; padding-left: 8px;">
-        <span class="vd-portal-title" style="color: var(--text-primary); font-weight: 700;">🏢 ${companyName}${tradeName}</span>
-      </div>
-      <div style="margin-left: 8px;">
-        ${renderStatusBadge(contractStatus)}
-      </div>
-    </div>
-
-    <div class="vd-header-right">
-      <div class="vd-role-switcher" style="display: flex; gap: 4px; align-items: center; margin-right: 8px;">
-        <span style="font-size: 11px; color: var(--text-secondary); margin-right: 2px;">Switch:</span>
-        <button type="button" class="vd-btn vd-btn-sm vd-btn-outline" style="padding: 3px 8px; font-size: 11px;" onclick="window.switchRole && window.switchRole('OPS')" title="Switch to Operations Control Panel">🏢 Ops</button>
-        <button type="button" class="vd-btn vd-btn-sm vd-btn-primary" style="padding: 3px 8px; font-size: 11px;" onclick="window.switchRole && window.switchRole('CLIENT')" title="Switch to Corporate Client Portal">🤝 Client</button>
-        <button type="button" class="vd-btn vd-btn-sm vd-btn-outline" style="padding: 3px 8px; font-size: 11px;" onclick="window.switchRole && window.switchRole('INSTITUTE')" title="Switch to Institute Placement Portal">🏫 Institute</button>
-      </div>
-      <div class="vd-user-profile">
-        <div class="vd-avatar" style="background-color: #2563eb; color: #fff;">${userIdentifier.charAt(0).toUpperCase()}</div>
-        <div class="vd-user-info">
-          <span class="vd-user-id">${userIdentifier}</span>
-          <span class="vd-user-role" style="color: #2563eb; font-weight: 600;">CLIENT PORTAL</span>
-        </div>
-      </div>
-      <button class="vd-logout-btn" onclick="window.vdAuth && window.vdAuth.logout()" title="Sign Out of Corporate Portal">
-        Sign Out
-      </button>
-    </div>
-  </header>
-
-  <div class="vd-app-body">
-    <!-- Client Portal Navigation Sidebar -->
-    <aside class="vd-app-sidebar" role="navigation" aria-label="Client Portal Navigation">
-      <div class="vd-sidebar-section-title">Corporate Services</div>
-      <ul class="vd-nav-list">
-        <li class="vd-nav-item">
-          <a href="/client" class="vd-nav-link ${context.activePath === "/client" || context.activePath === "/client/dashboard" ? "active" : ""}">
-            <span class="vd-nav-icon">📊</span>
-            <span class="vd-nav-label">Dashboard Overview</span>
-          </a>
-        </li>
-        <li class="vd-nav-item">
-          <a href="/client/attendance" class="vd-nav-link ${context.activePath === "/client/attendance" ? "active" : ""}">
-            <span class="vd-nav-icon">⏱️</span>
-            <span class="vd-nav-label">Live Attendance</span>
-          </a>
-        </li>
-        <li class="vd-nav-item">
-          <a href="/client/overtime" class="vd-nav-link ${context.activePath === "/client/overtime" ? "active" : ""}">
-            <span class="vd-nav-icon">⏳</span>
-            <span class="vd-nav-label">Overtime Approvals</span>
-          </a>
-        </li>
-        <li class="vd-nav-item">
-          <a href="/client/vacancies" class="vd-nav-link ${context.activePath === "/client/vacancies" ? "active" : ""}">
-            <span class="vd-nav-icon">📋</span>
-            <span class="vd-nav-label">Vacancy Requests</span>
-          </a>
-        </li>
-        <li class="vd-nav-item">
-          <a href="/client/sites" class="vd-nav-link ${context.activePath === "/client/sites" ? "active" : ""}">
-            <span class="vd-nav-icon">📍</span>
-            <span class="vd-nav-label">Sites & Locations</span>
-          </a>
-        </li>
-        <li class="vd-nav-item">
-          <a href="/client/workers" class="vd-nav-link ${context.activePath === "/client/workers" ? "active" : ""}">
-            <span class="vd-nav-icon">👥</span>
-            <span class="vd-nav-label">Deployed Workers</span>
-          </a>
-        </li>
-        <li class="vd-nav-item">
-          <a href="/client/contracts" class="vd-nav-link ${context.activePath === "/client/contracts" ? "active" : ""} is-soon">
-            <span class="vd-nav-icon">🧾</span>
-            <span class="vd-nav-label">Contracts & Billing</span>
-            <span class="vd-nav-soon">Phase 5</span>
-          </a>
-        </li>
-      </ul>
-      <div style="margin-top: auto; padding: 16px; border-top: 1px solid var(--border-default); font-size: 11px; color: var(--text-secondary);">
-        <div><strong>Tenant ID:</strong></div>
-        <div class="vd-mono" style="word-break: break-all; margin-top: 2px;">${context.user?.clientCompanyId || "—"}</div>
-      </div>
-    </aside>
-
-    <!-- Main Content Area -->
-    <main class="vd-app-content" role="main">
-      ${renderBreadcrumbs(breadcrumbs.map((b, i) => (i === breadcrumbs.length - 1 ? { label: b } : { label: b, href: "/client" })))}
-      ${contentHtml}
-    </main>
-  </div>
-</div>
-`;
+  return renderAppShell(context, title, breadcrumbs, contentHtml);
 }
 
 /**
