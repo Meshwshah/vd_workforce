@@ -11,9 +11,28 @@ export interface AuthState {
 export class WebAuthClient {
   private apiBaseUrl: string;
   private tokenKey: string = "vd_session_token";
+  private userKey: string = "vd_session_user";
+  private cachedUser: SafeUser | null = null;
 
   constructor(apiBaseUrl = "/api/v1") {
     this.apiBaseUrl = apiBaseUrl;
+  }
+
+  /**
+   * Retrieve cached user details.
+   */
+  getCachedUser(): SafeUser | null {
+    if (this.cachedUser) return this.cachedUser;
+    if (typeof window !== "undefined" && window.sessionStorage) {
+      try {
+        const raw = window.sessionStorage.getItem(this.userKey);
+        if (raw) {
+          this.cachedUser = JSON.parse(raw);
+          return this.cachedUser;
+        }
+      } catch {}
+    }
+    return null;
   }
 
   /**
@@ -27,11 +46,17 @@ export class WebAuthClient {
   }
 
   /**
-   * Persist session token.
+   * Persist session token and optionally cached user details.
    */
-  setToken(token: string): void {
+  setToken(token: string, user?: SafeUser): void {
     if (typeof window !== "undefined" && window.localStorage) {
       window.localStorage.setItem(this.tokenKey, token);
+    }
+    if (user) {
+      this.cachedUser = user;
+      if (typeof window !== "undefined" && window.sessionStorage) {
+        window.sessionStorage.setItem(this.userKey, JSON.stringify(user));
+      }
     }
   }
 
@@ -39,22 +64,33 @@ export class WebAuthClient {
    * Clear session token.
    */
   clearToken(): void {
+    this.cachedUser = null;
     if (typeof window !== "undefined" && window.localStorage) {
       window.localStorage.removeItem(this.tokenKey);
+    }
+    if (typeof window !== "undefined" && window.sessionStorage) {
+      window.sessionStorage.removeItem(this.userKey);
     }
   }
 
   /**
    * Resolve current authenticated session via GET /api/v1/auth/me.
-   * Safe fail-closed handling without throwing unhandled exceptions.
+   * Uses cached session for instant SPA navigation with safe fail-closed fallback.
    */
-  async resolveSession(providedToken?: string | null): Promise<{
+  async resolveSession(providedToken?: string | null, forceRefresh = false): Promise<{
     user: SafeUser | null;
     error: string | null;
   }> {
     const token = providedToken !== undefined ? providedToken : this.getToken();
     if (!token) {
       return { user: null, error: null };
+    }
+
+    if (!forceRefresh) {
+      const cached = this.getCachedUser();
+      if (cached) {
+        return { user: cached, error: null };
+      }
     }
 
     try {
@@ -74,6 +110,7 @@ export class WebAuthClient {
 
       const body = (await response.json()) as any;
       if (body.success && body.data) {
+        this.setToken(token, body.data);
         return { user: body.data, error: null };
       }
 

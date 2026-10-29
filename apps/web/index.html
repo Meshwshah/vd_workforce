@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VD Workforce — Enterprise Workforce Management & Client Portal</title>
+  <link rel="stylesheet" href="/styles/theme.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"></noscript>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    #app {
+      min-height: 100vh;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="vd-login-wrapper">
+      <div class="vd-login-card">
+        <div class="vd-login-brand">
+          <div class="vd-login-logo">VD</div>
+          <h1 class="vd-login-title">VD WORKFORCE</h1>
+          <p class="vd-login-subtitle">Enterprise Workforce ERP &amp; Client Portal</p>
+        </div>
+
+        <form class="vd-login-form" id="vd-login-form" method="POST" action="/api/v1/auth/login">
+          <div class="vd-form-group">
+            <label for="email" class="vd-label">Corporate Email Address</label>
+            <input 
+              type="email" 
+              id="email" 
+              name="email" 
+              class="vd-input" 
+              placeholder="ops.admin@vdworkforce.com" 
+              required 
+              autocomplete="username"
+            />
+          </div>
+
+          <div class="vd-form-group">
+            <label for="password" class="vd-label">Password</label>
+            <input 
+              type="password" 
+              id="password" 
+              name="password" 
+              class="vd-input" 
+              placeholder="••••••••" 
+              required 
+              autocomplete="current-password"
+            />
+          </div>
+
+          <button type="submit" class="vd-btn vd-btn-primary vd-btn-block" id="login-submit-btn">
+            Sign In to Portal
+          </button>
+        </form>
+
+        <div style="margin-top: 20px; padding: 14px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px;">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+            <span>⚡ Quick 1-Click Demo Login</span>
+            <span style="font-size: 10px; color: #0284c7; background: #e0f2fe; padding: 2px 6px; border-radius: 4px;">Verified Staging</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <button type="button" class="vd-btn vd-btn-outline" style="text-align: left; justify-content: flex-start; padding: 7px 10px; font-size: 12px; background: #ffffff;" onclick="window.demoLogin && window.demoLogin('OPS')">
+              <span>🏢</span> <span style="font-weight: 600; margin-left: 6px;">Operations Admin</span> <span style="font-size: 10px; color: #64748b; margin-left: auto;">(ops.admin@vdworkforce.com)</span>
+            </button>
+            <button type="button" class="vd-btn vd-btn-outline" style="text-align: left; justify-content: flex-start; padding: 7px 10px; font-size: 12px; background: #ffffff;" onclick="window.demoLogin && window.demoLogin('CLIENT')">
+              <span>🤝</span> <span style="font-weight: 600; margin-left: 6px;">Corporate Client</span> <span style="font-size: 10px; color: #64748b; margin-left: auto;">(hr@tataprecision.com)</span>
+            </button>
+            <button type="button" class="vd-btn vd-btn-outline" style="text-align: left; justify-content: flex-start; padding: 7px 10px; font-size: 12px; background: #ffffff;" onclick="window.demoLogin && window.demoLogin('INSTITUTE')">
+              <span>🏫</span> <span style="font-weight: 600; margin-left: 6px;">Partner Institute</span> <span style="font-size: 10px; color: #64748b; margin-left: auto;">(placement@gp-pune.ac.in)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="vd-login-footer">
+          <p>Protected by Cloudflare Edge Security &amp; Fail-Closed RBAC</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    if (window.location.hostname.includes("pages.dev")) {
+      window.__VD_API_BASE__ = "https://vd-workforce-api-staging.dinanath.workers.dev/api/v1";
+    }
+  </script>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

@@ -46,6 +46,12 @@ export function renderAppHeader(context: WebAppContext): string {
   </div>
 
   <div class="vd-header-right">
+    <div class="vd-role-switcher" style="display: flex; gap: 4px; align-items: center; margin-right: 8px;">
+      <span style="font-size: 11px; color: var(--text-secondary); margin-right: 2px;">Switch:</span>
+      <button type="button" class="vd-btn vd-btn-sm ${role === 'OPS' ? 'vd-btn-primary' : 'vd-btn-outline'}" style="padding: 3px 8px; font-size: 11px;" onclick="window.switchRole && window.switchRole('OPS')" title="Switch to Operations Control Panel">🏢 Ops</button>
+      <button type="button" class="vd-btn vd-btn-sm ${role === 'CLIENT' ? 'vd-btn-primary' : 'vd-btn-outline'}" style="padding: 3px 8px; font-size: 11px;" onclick="window.switchRole && window.switchRole('CLIENT')" title="Switch to Corporate Client Portal">🤝 Client</button>
+      <button type="button" class="vd-btn vd-btn-sm ${role === 'INSTITUTE' ? 'vd-btn-primary' : 'vd-btn-outline'}" style="padding: 3px 8px; font-size: 11px;" onclick="window.switchRole && window.switchRole('INSTITUTE')" title="Switch to Institute Placement Portal">🏫 Institute</button>
+    </div>
     ${tenantBadge}
     <div class="vd-user-profile">
       <div class="vd-avatar">${userIdentifier.charAt(0).toUpperCase()}</div>

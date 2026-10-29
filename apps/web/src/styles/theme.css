@@ -941,6 +941,11 @@ textarea:focus-visible,
   }
 }
 
+/* Desktop Sidebar Collapse */
+body.vd-sidebar-collapsed .vd-app-sidebar {
+  display: none !important;
+}
+
 @media (max-width: 767px) {
   .vd-app-header {
     padding: 0 var(--space-4);
@@ -951,12 +956,19 @@ textarea:focus-visible,
     top: 60px;
     bottom: 0;
     left: 0;
-    z-index: 45;
+    z-index: 1000;
+    width: 260px;
+    background-color: var(--color-brand-primary-900, #0B192C);
+    box-shadow: 4px 0 16px rgba(0, 0, 0, 0.25);
+    transition: transform 0.25s ease-in-out;
     transform: translateX(-100%);
+    display: flex !important;
   }
 
+  body.vd-sidebar-collapsed .vd-app-sidebar,
   body.vd-sidebar-open .vd-app-sidebar {
-    transform: translateX(0);
+    transform: translateX(0) !important;
+    display: flex !important;
   }
 
   .vd-app-main {

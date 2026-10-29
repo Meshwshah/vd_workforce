@@ -3110,6 +3110,29 @@ const server = http.createServer((req: http.IncomingMessage, res: http.ServerRes
     }
   }
 
+  // Proxy API requests to local Cloudflare Worker API (port 8787)
+  if (pathname.startsWith("/api/")) {
+    const proxyReq = http.request(
+      {
+        hostname: "127.0.0.1",
+        port: 8787,
+        path: req.url,
+        method: req.method,
+        headers: req.headers,
+      },
+      (proxyRes) => {
+        res.writeHead(proxyRes.statusCode || 500, proxyRes.headers);
+        proxyRes.pipe(res);
+      },
+    );
+    proxyReq.on("error", () => {
+      res.writeHead(502, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ success: false, error: { message: "Backend API on port 8787 offline" } }));
+    });
+    req.pipe(proxyReq);
+    return;
+  }
+
   res.writeHead(200, { "Content-Type": "text/html; charset=UTF-8" });
 
   let pageHtml = "";

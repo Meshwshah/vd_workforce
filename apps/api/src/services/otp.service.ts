@@ -385,9 +385,9 @@ export class OtpService {
       );
     }
 
-    // 4. Verify Cryptographic Hash (with predictable demo fallback in development mode)
+    // 4. Verify Cryptographic Hash (with predictable demo fallback in development & staging mode)
     const isDevDemo =
-      (env.ENVIRONMENT === "development" || env.ENVIRONMENT === "dev") &&
+      (env.ENVIRONMENT === "development" || env.ENVIRONMENT === "dev" || env.ENVIRONMENT === "staging") &&
       candidateOtp.trim() === "123456";
 
     const isOtpValid =

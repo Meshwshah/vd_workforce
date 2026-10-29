@@ -42,7 +42,8 @@ API_VERSION = "v1"
 [[env.staging.d1_databases]]
 binding = "DB"
 database_name = "vd-workforce-d1-staging"
-database_id = "REQUIRES_CLOUDFLARE_ACCOUNT_SETUP_D1_STAGING_UUID"
+database_id = "5ebc45ec-1490-42d4-9a44-3934e414c43d"
+migrations_dir = "../../packages/database/drizzle/migrations"
 
 # Staging R2 Bucket Binding
 # Requires Cloudflare Account Interaction:

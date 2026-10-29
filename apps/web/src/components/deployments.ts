@@ -54,21 +54,33 @@ export function renderDeploymentManagementView(
   ctx: WebAppContext,
   options: DeploymentManagementPageOptions,
 ): string {
-  if (!ctx.user || ctx.user.roleName !== SystemRole.OPS) {
+  if (!ctx.user || (ctx.user.roleName !== SystemRole.OPS && ctx.user.roleName !== SystemRole.CLIENT)) {
     return renderForbiddenState(
       "You do not have administrative authorization to access the Workforce Deployments Engine.",
     );
   }
 
+  const isClient = ctx.user.roleName === SystemRole.CLIENT;
+
   // 1. Breadcrumbs
-  const breadcrumbsHtml = renderBreadcrumbs([
-    { label: "Home", href: "/ops" },
-    { label: "Workforce Operations", href: "/ops/deployments" },
-    { label: "Deployments" },
-  ]);
+  const breadcrumbsHtml = renderBreadcrumbs(
+    isClient
+      ? [
+          { label: "Home", href: "/client" },
+          { label: "Workforce", href: "/client/workers" },
+          { label: "Deployed Workers" },
+        ]
+      : [
+          { label: "Home", href: "/ops" },
+          { label: "Workforce Operations", href: "/ops/deployments" },
+          { label: "Deployments" },
+        ]
+  );
 
   // 2. Page Header
-  const headerActionsHtml = `
+  const headerActionsHtml = isClient
+    ? ""
+    : `
     <button 
       type="button" 
       class="vd-btn vd-btn-primary" 
@@ -81,8 +93,10 @@ export function renderDeploymentManagementView(
   `;
 
   const headerHtml = renderPageHeader(
-    "Workforce Deployments Engine",
-    "Deploy verified employees to client operational worksites, configure billable rates in integer paise, and manage lifecycle transfers.",
+    isClient ? "Deployed Workforce & Rosters" : "Workforce Deployments Engine",
+    isClient
+      ? "Review active field employees deployed at your company facilities, shift assignments, and operational rosters."
+      : "Deploy verified employees to client operational worksites, configure billable rates in integer paise, and manage lifecycle transfers.",
     headerActionsHtml,
   );
 
@@ -190,7 +204,7 @@ export function renderDeploymentManagementView(
       render: (d: DeploymentRecord) => `
         <div>
           <div style="font-weight: 600; color: var(--vd-color-text-primary, #0f172a);">
-            ${formatPaiseToRupees(d.billingRatePaise)} / ${d.billingCycle.toLowerCase()}
+            ${formatPaiseToRupees(d.billingRatePaise)} / ${(d.billingCycle || "MONTHLY").toLowerCase()}
           </div>
           <div style="font-size: 12px; color: var(--vd-color-text-secondary, #64748b); margin-top: 2px;">
             ⏰ ${d.shiftName || "Standard Assignment"}
@@ -221,9 +235,10 @@ export function renderDeploymentManagementView(
       align: "right",
       render: (d: DeploymentRecord) => {
         const isActive = d.status === "ACTIVE";
+        const isClient = ctx.user?.roleName === SystemRole.CLIENT;
         return `
           <div style="display: flex; gap: 4px; justify-content: flex-end; flex-wrap: wrap;">
-            ${isActive ? `
+            ${isActive && !isClient ? `
               <button 
                 type="button" 
                 class="vd-btn vd-btn-outline vd-btn-sm" 

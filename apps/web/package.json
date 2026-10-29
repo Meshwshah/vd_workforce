@@ -6,7 +6,7 @@
     "dev": "tsx scripts/preview.ts",
     "start": "tsx scripts/preview.ts",
     "preview": "tsx scripts/preview.ts",
-    "build": "tsc",
+    "build": "tsc --noEmit && tsx scripts/build.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

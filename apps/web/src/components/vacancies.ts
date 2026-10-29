@@ -202,7 +202,6 @@ export function renderOpsVacancyInboxView(options: VacancyInboxViewOptions): str
     </div>
   `;
 }
-
 /**
  * Client Portal Vacancy Requests View
  */
@@ -306,6 +305,13 @@ export function renderClientVacanciesView(options: ClientVacanciesViewOptions): 
         </table>
       </div>
     </div>
+    ${renderCreateVacancyModal({
+      sites: options.sites || [
+        { id: "site-001", name: "Chakan Industrial Complex - Facility 1" },
+        { id: "site-002", name: "Ranjangaon Auto Components Plant" },
+        { id: "site-003", name: "Bhosari Heavy Precision Unit" },
+      ],
+    })}
   `;
 }
 

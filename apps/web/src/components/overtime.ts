@@ -123,10 +123,10 @@ export function renderOvertimeManagementView(
   const approvedCount = options.overtimeRequests.filter((r) => r.status === "APPROVED").length;
   const totalApprovedHours = options.overtimeRequests
     .filter((r) => r.status === "APPROVED")
-    .reduce((acc, r) => acc + r.otHours, 0);
+    .reduce((acc, r) => acc + (typeof r.otHours === "number" ? r.otHours : ((r as any).actualOvertimeHours || (r.otMinutes ? r.otMinutes / 60 : 0))), 0);
   const totalEstimatedCostPaise = options.overtimeRequests
     .filter((r) => r.status === "APPROVED")
-    .reduce((acc, r) => acc + r.estimatedPayPaise, 0);
+    .reduce((acc, r) => acc + (r.estimatedPayPaise || (r as any).totalPayablePaise || 0), 0);
 
   const kpisHtml = `
     <div class="vd-stat-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px;">
@@ -234,16 +234,21 @@ export function renderOvertimeManagementView(
     {
       key: "hours",
       header: "Claimed Hours",
-      render: (r) => `
+      render: (r) => {
+        const anyR = r as any;
+        const hoursNum = typeof r.otHours === "number" ? r.otHours : (anyR.actualOvertimeHours || (r.otMinutes ? r.otMinutes / 60 : 0));
+        const minsNum = typeof r.otMinutes === "number" ? r.otMinutes : (anyR.plannedMinutes || Math.round(hoursNum * 60));
+        return `
         <div style="display: flex; flex-direction: column;">
           <span style="font-weight: 700; font-family: monospace; color: #1e293b;">
-            ${r.otHours.toFixed(2)} hrs
+            ${hoursNum.toFixed(2)} hrs
           </span>
           <span style="font-size: 11px; color: var(--vd-color-text-muted, #64748b);">
-            (${r.otMinutes} mins net excess)
+            (${minsNum} mins net excess)
           </span>
         </div>
-      `,
+      `;
+      },
     },
     {
       key: "rate",

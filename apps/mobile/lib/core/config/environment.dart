@@ -44,8 +44,8 @@ class AppConfig {
     }
 
     final defaultBaseUrl = switch (env) {
-      AppEnvironment.dev => 'http://127.0.0.1:8787',
-      AppEnvironment.staging => 'https://api-staging.vdworkforce.com',
+      AppEnvironment.dev => 'https://vd-workforce-api-staging.dinanath.workers.dev',
+      AppEnvironment.staging => 'https://vd-workforce-api-staging.dinanath.workers.dev',
       AppEnvironment.production => 'https://api.vdworkforce.com',
     };
 
