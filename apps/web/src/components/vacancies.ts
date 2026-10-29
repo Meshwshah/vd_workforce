@@ -150,10 +150,14 @@ export function renderOpsVacancyInboxView(options: VacancyInboxViewOptions): str
 
       <!-- Filters -->
       <div style="background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 16px; margin-bottom: 20px;">
-        <form method="GET" action="/ops/vacancies" style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;">
+        <form method="GET" action="/ops/vacancies" id="vd-vacancy-filter-form" style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;">
+          <div style="flex: 2; min-width: 200px;">
+            <label style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 4px;">Search Vacancies</label>
+            <input type="text" name="search" id="vd-vacancy-search" value="${options.searchQuery || ""}" placeholder="Search by trade, client, or site..." class="vd-input" style="width: 100%; padding: 7px 10px; font-size: 13px; border: 1px solid var(--border-default); border-radius: 6px;" />
+          </div>
           <div style="flex: 1; min-width: 160px;">
             <label style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 4px;">Status</label>
-            <select name="status" class="vd-form-select" style="width: 100%; padding: 7px 10px; font-size: 13px;">
+            <select name="status" id="vd-vacancy-status-filter" class="vd-form-select" style="width: 100%; padding: 7px 10px; font-size: 13px;">
               <option value="">All Statuses</option>
               <option value="OPEN" ${options.statusFilter === "OPEN" ? "selected" : ""}>Open</option>
               <option value="IN_REVIEW" ${options.statusFilter === "IN_REVIEW" ? "selected" : ""}>In Review</option>
@@ -164,7 +168,7 @@ export function renderOpsVacancyInboxView(options: VacancyInboxViewOptions): str
           </div>
           <div style="flex: 1; min-width: 160px;">
             <label style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 4px;">Urgency</label>
-            <select name="urgency" class="vd-form-select" style="width: 100%; padding: 7px 10px; font-size: 13px;">
+            <select name="urgency" id="vd-vacancy-urgency-filter" class="vd-form-select" style="width: 100%; padding: 7px 10px; font-size: 13px;">
               <option value="">All Urgencies</option>
               <option value="CRITICAL" ${options.urgencyFilter === "CRITICAL" ? "selected" : ""}>Critical</option>
               <option value="HIGH" ${options.urgencyFilter === "HIGH" ? "selected" : ""}>High</option>
@@ -198,6 +202,39 @@ export function renderOpsVacancyInboxView(options: VacancyInboxViewOptions): str
             ${rows}
           </tbody>
         </table>
+      </div>
+
+      <!-- Update Vacancy Status Modal -->
+      <div id="vd-update-vacancy-modal" class="vd-modal-backdrop" style="display: none;">
+        <div class="vd-modal" style="max-width: 500px;">
+          <div class="vd-modal-header">
+            <h2 class="vd-modal-title">Update Staffing Vacancy Status</h2>
+            <button type="button" class="vd-modal-close-btn" onclick="document.getElementById('vd-update-vacancy-modal').style.display='none'">✕</button>
+          </div>
+          <form id="vd-update-vacancy-form" onsubmit="event.preventDefault(); window.vdVacancies && window.vdVacancies.submitStatusUpdate(this);">
+            <div class="vd-modal-body" style="display: flex; flex-direction: column; gap: 16px;">
+              <input type="hidden" id="vac-update-id" name="id" value="" />
+              <div>
+                <label style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 4px;">Fulfillment Status</label>
+                <select id="vac-update-status" name="status" class="vd-form-select" style="width: 100%; padding: 8px 12px; font-size: 13px;">
+                  <option value="OPEN">OPEN - Awaiting candidate sourcing</option>
+                  <option value="IN_REVIEW">IN_REVIEW - Evaluating candidate profiles</option>
+                  <option value="FULFILLING">FULFILLING - Onboarding / assigning candidates</option>
+                  <option value="FULFILLED">FULFILLED - Requirement completely met</option>
+                  <option value="CANCELLED">CANCELLED - Closed by client request</option>
+                </select>
+              </div>
+              <div>
+                <label style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 4px;">Fulfilled Headcount</label>
+                <input type="number" id="vac-update-fulfilled" name="fulfilledCount" min="0" max="100" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px; font-size: 13px;" />
+              </div>
+              <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                <button type="button" class="vd-btn vd-btn-secondary" onclick="document.getElementById('vd-update-vacancy-modal').style.display='none'">Cancel</button>
+                <button type="submit" class="vd-btn vd-btn-primary">Save Status</button>
+              </div>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   `;

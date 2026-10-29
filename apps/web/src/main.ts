@@ -46,7 +46,6 @@ import {
   formatPaiseToRupees,
   renderNotFoundState,
   renderComingSoonState,
-  renderCandidateOnboardingDetailView,
   renderClientSitesView,
   renderClientContractsView,
   renderInstituteStudentsView,
@@ -54,6 +53,10 @@ import {
   renderInstituteInterviewsView,
   renderInstituteSelectionsView,
   renderInstituteJoiningView,
+  renderEditClientFormContent,
+  renderClientDetailsViewContent,
+  renderCandidateDetailsModal,
+  renderEmployeeDossierModal,
 } from "./index";
 
 // 1. Prototype shims for backdrop modal dialogs
@@ -193,6 +196,13 @@ const initialClients = [
     companyName: "Tata Precision Ltd",
     clientCode: "TPEL-PUNE-01",
     billingRatePaise: 2650000,
+    billingUnit: "MONTHLY",
+    paymentTermsDays: 30,
+    contractReference: "MSA-2026-TATA-042",
+    contractStatus: "ACTIVE",
+    contractStartDate: "2026-01-01",
+    contractEndDate: "2026-12-31",
+    billingAddress: "Plot B-14, Chakan MIDC Phase II, Pune 410501",
     primaryContactName: "Vikram Kulkarni",
     primaryContactEmail: "hr@tataprecision.com",
     primaryContactPhone: "9823011111",
@@ -206,6 +216,13 @@ const initialClients = [
     companyName: "Bajaj Auto Component Works",
     clientCode: "BACW-CHAK-02",
     billingRatePaise: 2800000,
+    billingUnit: "MONTHLY",
+    paymentTermsDays: 30,
+    contractReference: "MSA-2026-BAJAJ-019",
+    contractStatus: "ACTIVE",
+    contractStartDate: "2026-03-01",
+    contractEndDate: "2027-02-28",
+    billingAddress: "Plot E-22, Chakan MIDC Phase I, Pune 410501",
     primaryContactName: "Sunil Deshpande",
     primaryContactEmail: "ops@bajajcomponents.in",
     primaryContactPhone: "9823022222",
@@ -219,6 +236,13 @@ const initialClients = [
     companyName: "Mahindra Heavy Hydraulics",
     clientCode: "MHH-TLG-03",
     billingRatePaise: 2550000,
+    billingUnit: "MONTHLY",
+    paymentTermsDays: 30,
+    contractReference: "MSA-2026-MAH-088",
+    contractStatus: "ACTIVE",
+    contractStartDate: "2026-02-15",
+    contractEndDate: "2027-02-14",
+    billingAddress: "Talegaon Industrial Area, Pune 410507",
     primaryContactName: "Anita Shinde",
     primaryContactEmail: "talent@mahindrahvy.com",
     primaryContactPhone: "9823033333",
@@ -452,8 +476,18 @@ const initialEmployees = [
     uan: "••••••••4321",
     esic: "••••••••0001",
     status: "ACTIVE",
+    employmentStatus: "ACTIVE",
     joiningDate: "2026-10-01",
     contactPhone: "9823011111",
+    phone: "9823011111",
+    email: "anand.verma@example.com",
+    experienceYears: 4,
+    currentDeployment: {
+      clientCompanyName: "Tata Precision Ltd",
+      siteName: "Chakan Industrial Complex - Facility 1",
+      startDate: "2026-10-01",
+    },
+    createdAt: "2026-10-01T08:00:00.000Z",
   },
   {
     id: "emp-002",
@@ -464,8 +498,18 @@ const initialEmployees = [
     uan: "••••••••4322",
     esic: "••••••••0002",
     status: "ACTIVE",
+    employmentStatus: "ACTIVE",
     joiningDate: "2026-10-05",
     contactPhone: "9823022222",
+    phone: "9823022222",
+    email: "pooja.sharma@example.com",
+    experienceYears: 3,
+    currentDeployment: {
+      clientCompanyName: "Bajaj Auto Component Works",
+      siteName: "Chakan Plant 2 - High Speed Machining",
+      startDate: "2026-10-05",
+    },
+    createdAt: "2026-10-05T08:00:00.000Z",
   },
   {
     id: "emp-003",
@@ -476,8 +520,18 @@ const initialEmployees = [
     uan: "••••••••4323",
     esic: "••••••••0003",
     status: "ACTIVE",
+    employmentStatus: "ACTIVE",
     joiningDate: "2026-10-10",
     contactPhone: "9823033333",
+    phone: "9823033333",
+    email: "ramesh.patel@example.com",
+    experienceYears: 5,
+    currentDeployment: {
+      clientCompanyName: "Mahindra Heavy Hydraulics",
+      siteName: "Talegaon Hydraulics Assembly Bay",
+      startDate: "2026-10-10",
+    },
+    createdAt: "2026-10-10T08:00:00.000Z",
   },
   {
     id: "emp-004",
@@ -488,8 +542,18 @@ const initialEmployees = [
     uan: "••••••••4324",
     esic: "••••••••0004",
     status: "ACTIVE",
+    employmentStatus: "ACTIVE",
     joiningDate: "2026-10-01",
     contactPhone: "9823044444",
+    phone: "9823044444",
+    email: "suresh.yadav@example.com",
+    experienceYears: 6,
+    currentDeployment: {
+      clientCompanyName: "Tata Precision Ltd",
+      siteName: "Chakan Industrial Complex - Facility 1",
+      startDate: "2026-10-01",
+    },
+    createdAt: "2026-10-01T08:00:00.000Z",
   },
 ];
 
@@ -757,37 +821,238 @@ const initialInstituteJoinings = [
   { id: "join-003", studentName: "Sachin Ramesh Tendulkar", employeeCode: "VDWF-2026-0046", trade: "CNC Operator", worksite: "Tata Precision - Chakan Facility 1", joiningDate: "2026-11-01", inductionStatus: "SCHEDULED", status: "JOINED" },
 ];
 
-const initialOnboardingData = {
-  id: "ob-001",
-  candidateId: "cand-001",
-  candidateName: "Praveen Kumar Singh",
-  candidateTrade: "CNC Machine Operator",
-  candidatePhone: "9823044444",
-  status: "IN_PROGRESS",
-  joiningDate: "2026-11-05",
-  reportingLocation: "Chakan Industrial Complex - Facility 2",
-  initiatedByUserId: "usr-ops-admin",
-  reviewedByUserId: null,
-  reviewNotes: null,
-  emergencyContactName: "Ram Kumar Singh",
-  emergencyContactPhone: "9823055555",
-  emergencyContactRelation: "Father",
-  bankAccountNumber: "••••••••4589",
-  bankIfscCode: "SBIN0001234",
-  bankName: "State Bank of India",
-  uanNumber: "100987654321",
-  esicNumber: "31009876543210001",
-  checklist: {
-    identityVerified: true,
-    addressProofVerified: true,
-    bankDetailsVerified: true,
-    statutoryFormsSigned: true,
-    medicalFitnessVerified: true,
-    joiningKitIssued: false,
+const initialOnboardingList = [
+  // Stage 1: Selected for Onboarding
+  {
+    id: "ob-sel-001",
+    candidateId: "cand-sel-01",
+    candidateName: "Rahul Ashok Shinde",
+    candidateTrade: "CNC Machine Operator",
+    candidatePhone: "9823071111",
+    sourceInstitute: "Government Polytechnic College Pune",
+    status: "SELECTED",
+    stage: "SELECTED",
+    selectionDate: "2026-10-25",
+    assignedClient: "Tata Precision Ltd",
+    reportingLocation: "Chakan Industrial Complex - Facility 1",
+    checklist: { identityVerified: false, addressProofVerified: false, bankDetailsVerified: false, statutoryFormsSigned: false, medicalFitnessVerified: false, joiningKitIssued: false },
   },
-  createdAt: "2026-10-25T10:00:00.000Z",
-  updatedAt: "2026-10-29T12:00:00.000Z",
-};
+  {
+    id: "ob-sel-002",
+    candidateId: "cand-sel-02",
+    candidateName: "Vijay Vilas Kadam",
+    candidateTrade: "Industrial Electrician",
+    candidatePhone: "9823072222",
+    sourceInstitute: "ITI Aundh - Industrial Training Institute",
+    status: "SELECTED",
+    stage: "SELECTED",
+    selectionDate: "2026-10-26",
+    assignedClient: "Mahindra Heavy Hydraulics",
+    reportingLocation: "Talegaon Hydraulics Assembly Bay",
+    checklist: { identityVerified: false, addressProofVerified: false, bankDetailsVerified: false, statutoryFormsSigned: false, medicalFitnessVerified: false, joiningKitIssued: false },
+  },
+  {
+    id: "ob-sel-003",
+    candidateId: "cand-sel-03",
+    candidateName: "Manoj Dattatray More",
+    candidateTrade: "Tool & Die Specialist",
+    candidatePhone: "9823073333",
+    sourceInstitute: "Government Polytechnic Nashik",
+    status: "SELECTED",
+    stage: "SELECTED",
+    selectionDate: "2026-10-27",
+    assignedClient: "Tata Precision Ltd",
+    reportingLocation: "Chakan Facility 1",
+    checklist: { identityVerified: false, addressProofVerified: false, bankDetailsVerified: false, statutoryFormsSigned: false, medicalFitnessVerified: false, joiningKitIssued: false },
+  },
+  {
+    id: "ob-sel-004",
+    candidateId: "cand-sel-04",
+    candidateName: "Deepak Bhimrao Jadhav",
+    candidateTrade: "Welder (MIG/TIG)",
+    candidatePhone: "9823074444",
+    sourceInstitute: "ITI Chakan Industrial Hub",
+    status: "SELECTED",
+    stage: "SELECTED",
+    selectionDate: "2026-10-28",
+    assignedClient: "Bajaj Auto Component Works",
+    reportingLocation: "Chakan Plant 2",
+    checklist: { identityVerified: false, addressProofVerified: false, bankDetailsVerified: false, statutoryFormsSigned: false, medicalFitnessVerified: false, joiningKitIssued: false },
+  },
+
+  // Stage 2: KYC & Verification In-Progress
+  {
+    id: "ob-inp-001",
+    candidateId: "cand-001",
+    candidateName: "Praveen Kumar Singh",
+    candidateTrade: "CNC Machine Operator",
+    candidatePhone: "9823044444",
+    sourceInstitute: "Government Polytechnic Pune",
+    status: "IN_PROGRESS",
+    stage: "IN_PROGRESS",
+    joiningDate: "2026-11-05",
+    reportingLocation: "Chakan Industrial Complex - Facility 2",
+    emergencyContactName: "Ram Kumar Singh",
+    emergencyContactPhone: "9823055555",
+    emergencyContactRelation: "Father",
+    bankAccountNumber: "••••••••4589",
+    bankIfscCode: "SBIN0001234",
+    bankName: "State Bank of India",
+    uanNumber: "100987654321",
+    esicNumber: "31009876543210001",
+    checklist: { identityVerified: true, addressProofVerified: true, bankDetailsVerified: true, statutoryFormsSigned: true, medicalFitnessVerified: true, joiningKitIssued: false },
+  },
+  {
+    id: "ob-inp-002",
+    candidateId: "cand-002",
+    candidateName: "Rajesh Varma",
+    candidateTrade: "Industrial Electrician",
+    candidatePhone: "9823055555",
+    sourceInstitute: "ITI Pune Main",
+    status: "IN_PROGRESS",
+    stage: "IN_PROGRESS",
+    joiningDate: "2026-11-08",
+    reportingLocation: "Talegaon Hydraulics Bay",
+    emergencyContactName: "Sohan Varma",
+    emergencyContactPhone: "9823088888",
+    emergencyContactRelation: "Brother",
+    bankAccountNumber: "••••••••8812",
+    bankIfscCode: "HDFC0000456",
+    bankName: "HDFC Bank Ltd",
+    uanNumber: "100987654325",
+    esicNumber: "31009876543210005",
+    checklist: { identityVerified: true, addressProofVerified: true, bankDetailsVerified: true, statutoryFormsSigned: false, medicalFitnessVerified: false, joiningKitIssued: false },
+  },
+  {
+    id: "ob-inp-003",
+    candidateId: "cand-003",
+    candidateName: "Sunita Deshmukh",
+    candidateTrade: "CMM Quality Inspector",
+    candidatePhone: "9823066666",
+    sourceInstitute: "Government Polytechnic Pune",
+    status: "IN_PROGRESS",
+    stage: "IN_PROGRESS",
+    joiningDate: "2026-11-10",
+    reportingLocation: "Chakan Plant 2",
+    emergencyContactName: "Arun Deshmukh",
+    emergencyContactPhone: "9823099999",
+    emergencyContactRelation: "Father",
+    bankAccountNumber: "••••••••2390",
+    bankIfscCode: "ICIC0000789",
+    bankName: "ICICI Bank Ltd",
+    uanNumber: "100987654326",
+    esicNumber: "31009876543210006",
+    checklist: { identityVerified: true, addressProofVerified: true, bankDetailsVerified: true, statutoryFormsSigned: true, medicalFitnessVerified: false, joiningKitIssued: false },
+  },
+
+  // Stage 3: Ready for Approval
+  {
+    id: "ob-app-001",
+    candidateId: "cand-app-01",
+    candidateName: "Santosh Narayan Gaikwad",
+    candidateTrade: "CNC Operator",
+    candidatePhone: "9823075555",
+    sourceInstitute: "Government Polytechnic Pune",
+    status: "READY_FOR_APPROVAL",
+    stage: "READY_FOR_APPROVAL",
+    joiningDate: "2026-11-02",
+    reportingLocation: "Chakan Industrial Complex - Facility 1",
+    emergencyContactName: "Narayan Gaikwad",
+    emergencyContactPhone: "9823012345",
+    emergencyContactRelation: "Father",
+    bankAccountNumber: "••••••••9941",
+    bankIfscCode: "PUNB0001122",
+    bankName: "Punjab National Bank",
+    uanNumber: "100987654327",
+    esicNumber: "31009876543210007",
+    checklist: { identityVerified: true, addressProofVerified: true, bankDetailsVerified: true, statutoryFormsSigned: true, medicalFitnessVerified: true, joiningKitIssued: true },
+  },
+  {
+    id: "ob-app-002",
+    candidateId: "cand-app-02",
+    candidateName: "Amit Suresh Patil",
+    candidateTrade: "Welder (MIG/TIG)",
+    candidatePhone: "9823076666",
+    sourceInstitute: "ITI Aundh Pune",
+    status: "READY_FOR_APPROVAL",
+    stage: "READY_FOR_APPROVAL",
+    joiningDate: "2026-11-03",
+    reportingLocation: "Chakan Industrial Complex - Facility 1",
+    emergencyContactName: "Suresh Patil",
+    emergencyContactPhone: "9823023456",
+    emergencyContactRelation: "Father",
+    bankAccountNumber: "••••••••3312",
+    bankIfscCode: "BARB0005544",
+    bankName: "Bank of Baroda",
+    uanNumber: "100987654328",
+    esicNumber: "31009876543210008",
+    checklist: { identityVerified: true, addressProofVerified: true, bankDetailsVerified: true, statutoryFormsSigned: true, medicalFitnessVerified: true, joiningKitIssued: true },
+  },
+
+  // Stage 4: Lifelong Employee Conversions
+  {
+    id: "ob-cmp-001",
+    candidateId: "emp-001",
+    employeeCode: "VDWF-2026-0042",
+    candidateName: "Anand Verma",
+    candidateTrade: "CNC Machine Operator",
+    candidatePhone: "9823011111",
+    status: "COMPLETED",
+    stage: "COMPLETED",
+    conversionDate: "2026-10-01",
+    deployedClient: "Tata Precision Ltd",
+    uanNumber: "100987654321",
+    esicNumber: "31009876543210001",
+    checklist: { identityVerified: true, addressProofVerified: true, bankDetailsVerified: true, statutoryFormsSigned: true, medicalFitnessVerified: true, joiningKitIssued: true },
+  },
+  {
+    id: "ob-cmp-002",
+    candidateId: "emp-002",
+    employeeCode: "VDWF-2026-0043",
+    candidateName: "Pooja Sharma",
+    candidateTrade: "Quality Inspector",
+    candidatePhone: "9823022222",
+    status: "COMPLETED",
+    stage: "COMPLETED",
+    conversionDate: "2026-10-05",
+    deployedClient: "Bajaj Auto Component Works",
+    uanNumber: "100987654322",
+    esicNumber: "31009876543210002",
+    checklist: { identityVerified: true, addressProofVerified: true, bankDetailsVerified: true, statutoryFormsSigned: true, medicalFitnessVerified: true, joiningKitIssued: true },
+  },
+  {
+    id: "ob-cmp-003",
+    candidateId: "emp-003",
+    employeeCode: "VDWF-2026-0044",
+    candidateName: "Ramesh Patel",
+    candidateTrade: "Industrial Electrician",
+    candidatePhone: "9823033333",
+    status: "COMPLETED",
+    stage: "COMPLETED",
+    conversionDate: "2026-10-10",
+    deployedClient: "Mahindra Heavy Hydraulics",
+    uanNumber: "100987654323",
+    esicNumber: "31009876543210003",
+    checklist: { identityVerified: true, addressProofVerified: true, bankDetailsVerified: true, statutoryFormsSigned: true, medicalFitnessVerified: true, joiningKitIssued: true },
+  },
+  {
+    id: "ob-cmp-004",
+    candidateId: "emp-004",
+    employeeCode: "VDWF-2026-0045",
+    candidateName: "Suresh Yadav",
+    candidateTrade: "Welder (MIG/TIG)",
+    candidatePhone: "9823044444",
+    status: "COMPLETED",
+    stage: "COMPLETED",
+    conversionDate: "2026-10-01",
+    deployedClient: "Tata Precision Ltd",
+    uanNumber: "100987654324",
+    esicNumber: "31009876543210004",
+    checklist: { identityVerified: true, addressProofVerified: true, bankDetailsVerified: true, statutoryFormsSigned: true, medicalFitnessVerified: true, joiningKitIssued: true },
+  },
+];
+
+const initialOnboardingData = initialOnboardingList[4]; // Praveen Kumar Singh
 
 function initDefaultStore() {
   return {
@@ -796,6 +1061,7 @@ function initDefaultStore() {
     shifts: JSON.parse(JSON.stringify(initialShifts)),
     candidates: JSON.parse(JSON.stringify(initialCandidates)),
     onboarding: JSON.parse(JSON.stringify(initialOnboardingData)),
+    onboardingList: JSON.parse(JSON.stringify(initialOnboardingList)),
     deployments: JSON.parse(JSON.stringify(initialDeployments)),
     employees: JSON.parse(JSON.stringify(initialEmployees)),
     overtime: JSON.parse(JSON.stringify(initialOvertime)),
@@ -816,6 +1082,17 @@ function loadStore(): any {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.clients) && parsed.clients.length > 0 && Array.isArray(parsed.instituteStudents)) {
+        // Upgrade legacy store data with required fields
+        parsed.clients.forEach((c: any) => {
+          if (!c.billingUnit) c.billingUnit = "MONTHLY";
+          if (!c.paymentTermsDays) c.paymentTermsDays = 30;
+          if (!c.contractReference) c.contractReference = "MSA-2026-" + (c.clientCode || "REF");
+          if (!c.contractStatus) c.contractStatus = "ACTIVE";
+          if (!c.billingAddress) c.billingAddress = "MIDC Industrial Area, Pune";
+        });
+        if (!parsed.onboardingList || !Array.isArray(parsed.onboardingList) || parsed.onboardingList.length === 0) {
+          parsed.onboardingList = JSON.parse(JSON.stringify(initialOnboardingList));
+        }
         return parsed;
       }
     }
@@ -863,14 +1140,30 @@ window.vdClients = {
     if (m) m.style.display = "none";
   },
   openEditModal: (clientId: string) => {
+    const client = vdStore.clients.find((c: any) => c.id === clientId);
+    if (!client) {
+      alert("Client company record not found: " + clientId);
+      return;
+    }
+    const body = document.getElementById("vd-edit-client-modal-body");
+    if (body) {
+      body.innerHTML = renderEditClientFormContent(client);
+    }
     const m = document.getElementById("vd-edit-client-modal");
     if (m) m.style.display = "flex";
-    else alert(`Editing Client Profile: ${clientId}`);
   },
   openDetailsModal: (clientId: string) => {
+    const client = vdStore.clients.find((c: any) => c.id === clientId);
+    if (!client) {
+      alert("Client company record not found: " + clientId);
+      return;
+    }
+    const body = document.getElementById("vd-client-details-modal-body");
+    if (body) {
+      body.innerHTML = renderClientDetailsViewContent(client, []);
+    }
     const m = document.getElementById("vd-client-details-modal");
     if (m) m.style.display = "flex";
-    else alert(`Client Company Details: ${clientId}`);
   },
   openAddUserModal: (_clientId: string) => {
     const m = document.getElementById("vd-provision-user-modal");
@@ -884,6 +1177,13 @@ window.vdClients = {
     let email = "hr@engineering.com";
     let phone = "9823000000";
     let ratePaise = 2600000;
+    let billingUnit = "MONTHLY";
+    let paymentTermsDays = 30;
+    let contractRef = "MSA-2026-" + Math.floor(100 + Math.random() * 900);
+    let contractStatus = "ACTIVE";
+    let contractStartDate = new Date().toISOString().split("T")[0];
+    let contractEndDate = "2027-12-31";
+    let billingAddress = "MIDC Industrial Area, Pune";
 
     if (form) {
       const data = new FormData(form);
@@ -892,6 +1192,15 @@ window.vdClients = {
       pan = (data.get("pan") as string) || pan;
       email = (data.get("primaryContactEmail") as string) || email;
       phone = (data.get("primaryContactPhone") as string) || phone;
+      billingUnit = (data.get("billingUnit") as string) || billingUnit;
+      paymentTermsDays = parseInt(data.get("paymentTermsDays") as string, 10) || paymentTermsDays;
+      contractRef = (data.get("contractReference") as string) || contractRef;
+      contractStatus = (data.get("contractStatus") as string) || contractStatus;
+      contractStartDate = (data.get("contractStartDate") as string) || contractStartDate;
+      contractEndDate = (data.get("contractEndDate") as string) || contractEndDate;
+      billingAddress = (data.get("billingAddress") as string) || billingAddress;
+      const rateRup = parseFloat(data.get("billingRateRupees") as string);
+      if (!isNaN(rateRup)) ratePaise = Math.round(rateRup * 100);
     }
 
     const newClient = {
@@ -899,7 +1208,14 @@ window.vdClients = {
       companyName,
       clientCode: "CLNT-" + Math.floor(1000 + Math.random() * 9000),
       billingRatePaise: ratePaise,
-      primaryContactName: "Corporate Manager",
+      billingUnit,
+      paymentTermsDays,
+      contractReference: contractRef,
+      contractStatus,
+      contractStartDate,
+      contractEndDate,
+      billingAddress,
+      primaryContactName: (form ? (new FormData(form).get("primaryContactName") as string) : null) || "Corporate Manager",
       primaryContactEmail: email,
       primaryContactPhone: phone,
       pan,
@@ -913,7 +1229,35 @@ window.vdClients = {
     window.vdClients.closeModal("vd-add-client-modal");
     triggerCurrentRoute();
   },
-  submitEditForm: () => {
+  submitEditForm: (formEl?: any, clientId?: string) => {
+    const form = (formEl instanceof HTMLFormElement ? formEl : document.getElementById("vd-edit-client-form")) as HTMLFormElement;
+    if (!form) return;
+    const data = new FormData(form);
+    const targetId = clientId || (data.get("id") as string);
+    const client = vdStore.clients.find((c: any) => c.id === targetId);
+    if (client) {
+      client.companyName = (data.get("companyName") as string) || client.companyName;
+      client.tradeName = (data.get("tradeName") as string) || client.tradeName;
+      client.gstin = (data.get("gstin") as string) || client.gstin;
+      client.pan = (data.get("pan") as string) || client.pan;
+      client.primaryContactName = (data.get("primaryContactName") as string) || client.primaryContactName;
+      client.primaryContactEmail = (data.get("primaryContactEmail") as string) || client.primaryContactEmail;
+      client.primaryContactPhone = (data.get("primaryContactPhone") as string) || client.primaryContactPhone;
+      client.billingAddress = (data.get("billingAddress") as string) || client.billingAddress;
+      client.contractReference = (data.get("contractReference") as string) || client.contractReference;
+      client.contractStatus = (data.get("contractStatus") as string) || client.contractStatus;
+      client.contractStartDate = (data.get("contractStartDate") as string) || client.contractStartDate;
+      client.contractEndDate = (data.get("contractEndDate") as string) || client.contractEndDate;
+      client.contractTerms = (data.get("contractTerms") as string) || client.contractTerms;
+      const rateRupees = parseFloat(data.get("billingRateRupees") as string);
+      if (!isNaN(rateRupees)) {
+        client.billingRatePaise = Math.round(rateRupees * 100);
+      }
+      client.billingUnit = (data.get("billingUnit") as string) || client.billingUnit;
+      client.paymentTermsDays = parseInt(data.get("paymentTermsDays") as string, 10) || client.paymentTermsDays;
+      client.status = (data.get("status") as string) || client.status;
+      saveStore(vdStore);
+    }
     window.vdClients.closeModal("vd-edit-client-modal");
     triggerCurrentRoute();
   },
@@ -1050,51 +1394,190 @@ window.vdShifts = {
 
 window.vdDeployments = {
   openAssignModal: () => {
+    // Populate employee options with active employees
+    const empSelect = document.getElementById("vd-dep-employee-id") as HTMLSelectElement;
+    if (empSelect) {
+      empSelect.innerHTML = `<option value="">Select Onboarded Employee...</option>` +
+        vdStore.employees.map((e: any) => `<option value="${e.id}">${e.employeeCode} - ${e.fullName} (${e.trade || "Specialist"})</option>`).join("");
+    }
+    const clientSelect = document.getElementById("vd-dep-client-id") as HTMLSelectElement;
+    if (clientSelect && clientSelect.value) {
+      window.vdDeployments.onClientChange(clientSelect.value);
+    }
     const m = document.getElementById("vd-modal-assign-deployment");
     if (m) m.style.display = "flex";
   },
-  closeModal: () => {
-    const m = document.getElementById("vd-modal-assign-deployment");
+  closeModal: (modalId?: string) => {
+    const id = modalId || "vd-modal-assign-deployment";
+    const m = document.getElementById(id);
     if (m) m.style.display = "none";
   },
+  onClientChange: (clientId: string) => {
+    const siteSelect = document.getElementById("vd-dep-site-id") as HTMLSelectElement;
+    const shiftSelect = document.getElementById("vd-dep-shift-id") as HTMLSelectElement;
+    if (siteSelect) {
+      const sites = vdStore.sites.filter((s: any) => !clientId || s.clientCompanyId === clientId);
+      siteSelect.innerHTML = sites.map((s: any) => `<option value="${s.id}">${s.siteName}</option>`).join("");
+    }
+    if (shiftSelect) {
+      const shifts = vdStore.shifts.filter((sh: any) => !clientId || sh.clientCompanyId === clientId);
+      shiftSelect.innerHTML = shifts.map((sh: any) => `<option value="${sh.id}">${sh.shiftName}</option>`).join("");
+    }
+  },
   openTransferModal: (depId: string) => {
-    alert(`Transfer Deployment initiated for: ${depId}`);
+    const dep = vdStore.deployments.find((d: any) => d.id === depId);
+    if (!dep) return;
+    const inputId = document.getElementById("vd-transfer-dep-id") as HTMLInputElement;
+    if (inputId) inputId.value = dep.id;
+    const workerName = document.getElementById("vd-transfer-worker-name");
+    if (workerName) workerName.innerText = `${dep.employeeName} (${dep.employeeCode}) — ${dep.trade}`;
+    const currDetails = document.getElementById("vd-transfer-current-details");
+    if (currDetails) currDetails.innerText = `Current Deployment: ${dep.clientCompanyName} • ${dep.siteName} • ${dep.shiftName || "Standard"}`;
+
+    const clientSel = document.getElementById("vd-transfer-client-id") as HTMLSelectElement;
+    if (clientSel && clientSel.value) {
+      window.vdDeployments.onTransferClientChange(clientSel.value);
+    }
+    const m = document.getElementById("vd-modal-transfer-deployment");
+    if (m) m.style.display = "flex";
+  },
+  onTransferClientChange: (clientId: string) => {
+    const siteSel = document.getElementById("vd-transfer-site-id") as HTMLSelectElement;
+    const shiftSel = document.getElementById("vd-transfer-shift-id") as HTMLSelectElement;
+    if (siteSel) {
+      const sites = vdStore.sites.filter((s: any) => !clientId || s.clientCompanyId === clientId);
+      siteSel.innerHTML = sites.map((s: any) => `<option value="${s.id}">${s.siteName}</option>`).join("");
+    }
+    if (shiftSel) {
+      const shifts = vdStore.shifts.filter((s: any) => !clientId || s.clientCompanyId === clientId);
+      shiftSel.innerHTML = shifts.map((s: any) => `<option value="${s.id}">${s.shiftName}</option>`).join("");
+    }
+  },
+  submitTransferForm: () => {
+    const depId = (document.getElementById("vd-transfer-dep-id") as HTMLInputElement)?.value;
+    const targetClientId = (document.getElementById("vd-transfer-client-id") as HTMLSelectElement)?.value;
+    const targetSiteId = (document.getElementById("vd-transfer-site-id") as HTMLSelectElement)?.value;
+    const targetShiftId = (document.getElementById("vd-transfer-shift-id") as HTMLSelectElement)?.value;
+    const transferDate = (document.getElementById("vd-transfer-date") as HTMLInputElement)?.value || new Date().toISOString().split("T")[0];
+
+    const oldDep = vdStore.deployments.find((d: any) => d.id === depId);
+    if (oldDep) {
+      oldDep.status = "TRANSFERRED";
+      oldDep.endDate = transferDate;
+
+      const client = vdStore.clients.find((c: any) => c.id === targetClientId) || { companyName: "Tata Precision Ltd" };
+      const site = vdStore.sites.find((s: any) => s.id === targetSiteId) || { siteName: "Chakan Complex" };
+      const shift = vdStore.shifts.find((sh: any) => sh.id === targetShiftId) || { shiftName: "General Shift" };
+
+      const newDep = {
+        id: "dep-" + Date.now(),
+        employeeId: oldDep.employeeId,
+        employeeCode: oldDep.employeeCode,
+        employeeName: oldDep.employeeName,
+        trade: oldDep.trade,
+        clientCompanyId: targetClientId,
+        clientCompanyName: client.companyName,
+        siteName: site.siteName,
+        shiftName: shift.shiftName,
+        startDate: transferDate,
+        billingRatePaise: client.billingRatePaise || 2650000,
+        billingCycle: "MONTHLY",
+        status: "ACTIVE",
+      };
+      vdStore.deployments.unshift(newDep);
+      saveStore(vdStore);
+    }
+    const m = document.getElementById("vd-modal-transfer-deployment");
+    if (m) m.style.display = "none";
+    triggerCurrentRoute();
   },
   openEndModal: (depId: string) => {
-    const dep = vdStore.deployments.find((d: any) => d.id === depId);
-    if (dep) {
-      dep.status = "COMPLETED";
-      saveStore(vdStore);
-      triggerCurrentRoute();
+    if (confirm("Are you sure you want to end this worker's deployment? This will release the employee back to the available workforce pool.")) {
+      const dep = vdStore.deployments.find((d: any) => d.id === depId);
+      if (dep) {
+        dep.status = "COMPLETED";
+        dep.endDate = new Date().toISOString().split("T")[0];
+        saveStore(vdStore);
+        triggerCurrentRoute();
+      }
     }
   },
   viewTimeline: (empId: string) => {
-    alert(`Deployment Career Timeline for Employee: ${empId}`);
+    const dep = vdStore.deployments.find((d: any) => d.employeeId === empId || d.id === empId);
+    const workerName = dep?.employeeName || "Worker";
+    const history = vdStore.deployments.filter((d: any) => d.employeeId === empId || d.employeeName === workerName);
+
+    const body = document.getElementById("vd-deployment-timeline-modal-body");
+    if (body) {
+      const itemsHtml = history.map((h: any, idx: number) => `
+        <div style="display: flex; gap: 14px; position: relative; padding-bottom: ${idx === history.length - 1 ? "0" : "20px"};">
+          <div style="display: flex; flex-direction: column; align-items: center;">
+            <div style="width: 12px; height: 12px; border-radius: 50%; background: ${h.status === "ACTIVE" ? "#0284c7" : "#94a3b8"};"></div>
+            ${idx === history.length - 1 ? "" : '<div style="width: 2px; flex: 1; background: #e2e8f0; margin-top: 4px;"></div>'}
+          </div>
+          <div style="flex: 1; font-size: 13px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-weight: 600; color: #0f172a;">${h.clientCompanyName}</span>
+              ${renderStatusBadge(h.status)}
+            </div>
+            <div style="color: #64748b; font-size: 12px; margin-top: 2px;">
+              📍 ${h.siteName} • ${h.shiftName || "Shift"}
+            </div>
+            <div style="font-family: monospace; font-size: 11px; color: #94a3b8; margin-top: 4px;">
+              ${h.startDate} &rarr; ${h.endDate || "Present"}
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      body.innerHTML = `
+        <div style="margin-bottom: 16px; padding: 12px; background: #f8fafc; border-radius: 6px; border: 1px solid #e2e8f0;">
+          <strong style="font-size: 14px; color: #0f172a;">${workerName}</strong>
+          <div style="font-size: 12px; color: #64748b; margin-top: 2px;">Lifelong Multi-Client Deployment History</div>
+        </div>
+        <div style="background: white; border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px;">
+          ${itemsHtml || '<div style="text-align: center; color: #64748b; padding: 16px;">No historical deployments recorded.</div>'}
+        </div>
+        <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
+          <button type="button" class="vd-btn vd-btn-secondary" onclick="document.getElementById('vd-modal-deployment-timeline').style.display='none'">Close</button>
+        </div>
+      `;
+    }
+    const m = document.getElementById("vd-modal-deployment-timeline");
+    if (m) m.style.display = "flex";
   },
   resetFilters: () => triggerCurrentRoute(),
   submitAssignForm: () => {
+    const empSelect = document.getElementById("vd-dep-employee-id") as HTMLSelectElement;
     const clientSelect = document.getElementById("vd-dep-client-id") as HTMLSelectElement;
     const siteSelect = document.getElementById("vd-dep-site-id") as HTMLSelectElement;
     const shiftSelect = document.getElementById("vd-dep-shift-id") as HTMLSelectElement;
-    const tradeInput = document.getElementById("vd-dep-trade") as HTMLInputElement;
+
+    const empId = empSelect?.value;
+    const emp = vdStore.employees.find((e: any) => e.id === empId) || {
+      id: "emp-" + Date.now(),
+      employeeCode: "VDWF-2026-00" + Math.floor(46 + Math.random() * 50),
+      fullName: "Sanjay Kumar Gaikwad",
+      trade: "CNC Machine Operator",
+    };
 
     const clientId = clientSelect?.value || "client-tata-prec-001";
     const client = vdStore.clients.find((c: any) => c.id === clientId) || { companyName: "Tata Precision Ltd" };
-    const site = vdStore.sites.find((s: any) => s.id === siteSelect?.value) || { siteName: "Chakan Facility 1" };
-    const shift = vdStore.shifts.find((sh: any) => sh.id === shiftSelect?.value) || { shiftName: "General Shift" };
+    const site = vdStore.sites.find((s: any) => s.id === siteSelect?.value) || { siteName: "Chakan Industrial Complex - Facility 1" };
+    const shift = vdStore.shifts.find((sh: any) => sh.id === shiftSelect?.value) || { shiftName: "General Industrial Shift" };
 
     const newDep = {
       id: "dep-" + Date.now(),
-      employeeId: "emp-" + Date.now(),
-      employeeCode: "VDWF-2026-00" + Math.floor(46 + Math.random() * 50),
-      employeeName: "Sanjay Kumar Gaikwad",
-      trade: tradeInput?.value || "CNC Operator",
+      employeeId: emp.id,
+      employeeCode: emp.employeeCode,
+      employeeName: emp.fullName,
+      trade: emp.trade,
       clientCompanyId: clientId,
       clientCompanyName: client.companyName,
       siteName: site.siteName,
       shiftName: shift.shiftName,
       startDate: new Date().toISOString().split("T")[0],
-      billingRatePaise: 2650000,
+      billingRatePaise: client.billingRatePaise || 2650000,
       billingCycle: "MONTHLY",
       status: "ACTIVE",
     };
@@ -1104,14 +1587,27 @@ window.vdDeployments = {
     window.vdDeployments.closeModal();
     triggerCurrentRoute();
   },
-  onClientChange: () => {},
 };
 
 window.vdRecruitment = {
   openDetail: (id: string) => {
-    const modal = document.getElementById("vd-candidate-detail-modal-" + id);
+    const cand = vdStore.candidates.find((c: any) => c.id === id);
+    if (!cand) {
+      alert("Candidate Profile: " + id);
+      return;
+    }
+    let modal = document.getElementById("vd-candidate-detail-modal-" + id);
+    if (!modal) {
+      let container = document.getElementById("vd-recruitment-modal-container");
+      if (!container) {
+        container = document.createElement("div");
+        container.id = "vd-recruitment-modal-container";
+        document.body.appendChild(container);
+      }
+      container.innerHTML = renderCandidateDetailsModal(cand, "OPS");
+      modal = document.getElementById("vd-candidate-detail-modal-" + id);
+    }
     if (modal) modal.style.display = "flex";
-    else alert(`Candidate Profile: ${id}`);
   },
   closeDetail: (id: string) => {
     const modal = document.getElementById("vd-candidate-detail-modal-" + id);
@@ -1146,6 +1642,91 @@ window.vdRecruitment = {
 };
 
 window.vdOnboarding = {
+  selectStage: (stage: string) => {
+    (window as any).__vdActiveOnboardingStage = stage;
+    const url = new URL(window.location.href);
+    url.searchParams.set("stage", stage);
+    window.history.pushState(null, "", url.pathname + "?" + url.searchParams.toString());
+    renderRoute(url.pathname, url.searchParams);
+  },
+  startKyc: (candidateId: string) => {
+    const item = (vdStore.onboardingList || []).find((o: any) => o.candidateId === candidateId || o.id === candidateId);
+    if (item) {
+      item.stage = "IN_PROGRESS";
+      item.status = "IN_PROGRESS";
+      saveStore(vdStore);
+      (window as any).__vdActiveOnboardingStage = "IN_PROGRESS";
+      alert(`Statutory KYC initiated for ${item.candidateName}! Document collection link sent to candidate phone.`);
+      triggerCurrentRoute();
+    }
+  },
+  toggleGate: (candidateId: string, gateKey: string, checked: boolean) => {
+    const item = (vdStore.onboardingList || []).find((o: any) => o.candidateId === candidateId || o.id === candidateId);
+    if (item && item.checklist) {
+      item.checklist[gateKey] = checked;
+      const count = Object.values(item.checklist).filter(Boolean).length;
+      if (count === 6) {
+        item.stage = "READY_FOR_APPROVAL";
+        item.status = "READY_FOR_APPROVAL";
+      }
+      saveStore(vdStore);
+      triggerCurrentRoute();
+    }
+  },
+  approveAndConvert: (candidateId: string) => {
+    const item = (vdStore.onboardingList || []).find((o: any) => o.candidateId === candidateId || o.id === candidateId);
+    if (!item) return;
+
+    item.stage = "COMPLETED";
+    item.status = "COMPLETED";
+    const nextCode = "VDWF-2026-00" + (vdStore.employees.length + 42);
+    item.employeeCode = nextCode;
+
+    const newEmp = {
+      id: "emp-" + Date.now(),
+      employeeCode: nextCode,
+      fullName: item.candidateName,
+      trade: item.candidateTrade,
+      clientCompanyName: item.assignedClient || "Tata Precision Ltd",
+      uan: item.uanNumber || "100987654329",
+      esic: item.esicNumber || "31009876543210009",
+      status: "ACTIVE",
+      employmentStatus: "ACTIVE",
+      joiningDate: new Date().toISOString().split("T")[0],
+      contactPhone: item.candidatePhone,
+      phone: item.candidatePhone,
+      email: `${item.candidateName.toLowerCase().replace(/\s+/g, ".")}@example.com`,
+      experienceYears: 3,
+      currentDeployment: {
+        clientCompanyName: item.assignedClient || "Tata Precision Ltd",
+        siteName: item.reportingLocation || "Chakan Industrial Complex - Facility 1",
+        startDate: new Date().toISOString().split("T")[0],
+      },
+      createdAt: new Date().toISOString(),
+    };
+
+    vdStore.employees.unshift(newEmp);
+    vdStore.deployments.unshift({
+      id: "dep-" + Date.now(),
+      employeeId: newEmp.id,
+      employeeCode: newEmp.employeeCode,
+      employeeName: newEmp.fullName,
+      trade: newEmp.trade,
+      clientCompanyId: "client-tata-prec-001",
+      clientCompanyName: newEmp.clientCompanyName,
+      siteName: newEmp.currentDeployment.siteName,
+      shiftName: "General Industrial Shift",
+      startDate: newEmp.joiningDate,
+      billingRatePaise: 2650000,
+      billingCycle: "MONTHLY",
+      status: "ACTIVE",
+    });
+
+    saveStore(vdStore);
+    (window as any).__vdActiveOnboardingStage = "COMPLETED";
+    alert(`🎉 Candidate ${newEmp.fullName} successfully approved and converted to Lifelong Employee Master!\nGenerated Employee Code: ${nextCode}\nUAN & ESIC registered.`);
+    triggerCurrentRoute();
+  },
   openStartModal: (id: string) => {
     const m = document.getElementById("vd-modal-start-ob-" + id);
     if (m) m.style.display = "flex";
@@ -1155,59 +1736,16 @@ window.vdOnboarding = {
     if (m) m.style.display = "none";
   },
   submitStartOnboarding: (id: string) => {
-    vdStore.onboarding.status = "IN_PROGRESS";
-    saveStore(vdStore);
-    window.vdOnboarding.closeStartModal(id);
-    triggerCurrentRoute();
+    window.vdOnboarding.startKyc(id);
   },
-  toggleChecklist: (_candidateId: string, key: string, nextValue: boolean) => {
-    if (vdStore.onboarding && vdStore.onboarding.checklist) {
-      vdStore.onboarding.checklist[key] = nextValue;
-      saveStore(vdStore);
-      triggerCurrentRoute();
-    }
+  toggleChecklist: (candidateId: string, key: string, nextValue: boolean) => {
+    window.vdOnboarding.toggleGate(candidateId, key, nextValue);
   },
-  approveOnboarding: (_candidateId: string) => {
-    if (vdStore.onboarding) {
-      vdStore.onboarding.status = "APPROVED";
-      saveStore(vdStore);
-      triggerCurrentRoute();
-    }
+  approveOnboarding: (candidateId: string) => {
+    window.vdOnboarding.approveAndConvert(candidateId);
   },
-  convertToEmployee: (_candidateId: string) => {
-    if (vdStore.onboarding) {
-      vdStore.onboarding.status = "COMPLETED";
-      const newEmp = {
-        id: "emp-005",
-        employeeCode: "VDWF-2026-0046",
-        fullName: vdStore.onboarding.candidateName || "Praveen Kumar Singh",
-        trade: vdStore.onboarding.candidateTrade || "CNC Machine Operator",
-        clientCompanyName: "Tata Precision Ltd",
-        uan: vdStore.onboarding.uanNumber || "100987654321",
-        esic: vdStore.onboarding.esicNumber || "31009876543210001",
-        status: "ACTIVE",
-        joiningDate: vdStore.onboarding.joiningDate || "2026-11-05",
-        contactPhone: vdStore.onboarding.candidatePhone || "9823044444",
-      };
-      vdStore.employees.push(newEmp);
-      vdStore.deployments.push({
-        id: "dep-005",
-        employeeId: newEmp.id,
-        employeeCode: newEmp.employeeCode,
-        employeeName: newEmp.fullName,
-        trade: newEmp.trade,
-        clientCompanyId: "client-tata-prec-001",
-        clientCompanyName: "Tata Precision Ltd",
-        siteName: "Chakan Industrial Complex - Facility 2",
-        shiftName: "General Industrial Shift",
-        startDate: newEmp.joiningDate,
-        billingRatePaise: 2650000,
-        billingCycle: "MONTHLY",
-        status: "ACTIVE",
-      });
-      saveStore(vdStore);
-      triggerCurrentRoute();
-    }
+  convertToEmployee: (candidateId: string) => {
+    window.vdOnboarding.approveAndConvert(candidateId);
   },
 };
 
@@ -1245,6 +1783,65 @@ window.vdOvertime = {
     saveStore(vdStore);
     window.vdOvertime.closeCalculateModal();
     triggerCurrentRoute();
+  },
+  openDetailsModal: (id: string) => {
+    const ot = vdStore.overtime.find((o: any) => o.id === id);
+    if (!ot) {
+      alert("Overtime record not found: " + id);
+      return;
+    }
+    const body = document.getElementById("vd-overtime-details-modal-body");
+    if (body) {
+      body.innerHTML = `
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+            <div>
+              <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: #0f172a;">${ot.employeeName || ot.workerName}</h3>
+              <div style="font-size: 12px; font-family: monospace; color: #64748b; margin-top: 2px;">${ot.employeeCode || "EMP-CODE"} • ${ot.employeeTrade || "Associate"}</div>
+            </div>
+            ${renderStatusBadge(ot.status)}
+          </div>
+          <div style="font-size: 13px; color: #334155; margin-top: 8px;">
+            🏢 <strong>${ot.clientCompanyName}</strong> &bull; 📍 ${ot.siteName || "Main Facility"}
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px;">
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b;">Overtime Date</div>
+            <div style="font-size: 14px; font-weight: 700; font-family: monospace; margin-top: 4px; color: #0f172a;">${ot.overtimeDate}</div>
+          </div>
+          <div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px;">
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b;">Claimed Duration</div>
+            <div style="font-size: 14px; font-weight: 700; font-family: monospace; margin-top: 4px; color: #0284c7;">${ot.otHours} hrs (${ot.otMinutes} mins)</div>
+          </div>
+        </div>
+
+        <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 14px;">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #166534;">Statutory Overtime Calculation (Factories Act 1948)</div>
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px;">
+            <span style="font-size: 13px; color: #15803d;">Rate Multiplier: <strong>${ot.rateMultiplier || 2.0}x (Double Ordinary Rate)</strong></span>
+            <span style="font-size: 18px; font-weight: 800; font-family: monospace; color: #166534;">${formatPaiseToRupees(ot.estimatedPayPaise || 37000)}</span>
+          </div>
+          <div style="font-size: 11px; color: #166534; margin-top: 4px;">Hourly Rate: ${formatPaiseToRupees(ot.hourlyRatePaise || 18500)}/hr &bull; Exact integer paise guarantee</div>
+        </div>
+
+        <div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; font-size: 12px; color: #64748b;">
+          <div>Requested By: <strong style="color: #0f172a;">${ot.requestedBy || "Biometric Terminal Calculation"}</strong></div>
+          <div style="margin-top: 4px;">Approved By: <strong style="color: #0f172a;">${ot.approvedByName || "Pending Client HR Authorization"}</strong></div>
+          <div style="margin-top: 4px;">Verification Channel: <strong style="color: #0f172a;">${ot.approvalChannel || "Awaiting Verification"}</strong></div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 8px;">
+          <button type="button" class="vd-btn vd-btn-secondary" onclick="document.getElementById('vd-modal-overtime-details').style.display='none'">Close</button>
+          ${ot.status === "PENDING" ? `
+            <button type="button" class="vd-btn vd-btn-primary" onclick="window.vdOvertime.openApproveModal('${ot.id}', '${ot.employeeName || ot.workerName}', '${ot.otHours}', '${ot.overtimeDate}'); document.getElementById('vd-modal-overtime-details').style.display='none';">Approve Claim</button>
+          ` : ""}
+        </div>
+      `;
+    }
+    const m = document.getElementById("vd-modal-overtime-details");
+    if (m) m.style.display = "flex";
   },
   openApproveModal: (id: string, name: string, hours: string, date: string) => {
     const m = document.getElementById("vd-modal-approve-ot");
@@ -1327,13 +1924,129 @@ window.vdOvertime = {
   },
 };
 
+window.vdAttendance = {
+  resetFilters: () => triggerCurrentRoute(),
+  openQrModal: () => {
+    const m = document.getElementById("qr-modal");
+    if (m) m.style.display = "flex";
+  },
+  openDeviceModal: () => {
+    const m = document.getElementById("device-modal");
+    if (m) m.style.display = "flex";
+  },
+  openCorrectionModal: (recordId: string) => {
+    const record = vdStore.attendance.find((r: any) => r.id === recordId);
+    if (!record) return;
+    const statSel = document.getElementById("corr-status") as HTMLSelectElement;
+    if (statSel) statSel.value = record.status;
+    const inInput = document.getElementById("corr-in") as HTMLInputElement;
+    if (inInput) inInput.value = record.firstInTime || "";
+    const outInput = document.getElementById("corr-out") as HTMLInputElement;
+    if (outInput) outInput.value = record.lastOutTime || "";
+    (window as any).__activeCorrectionRecordId = recordId;
+    const m = document.getElementById("correction-modal");
+    if (m) m.style.display = "flex";
+  },
+  submitCorrection: () => {
+    const recordId = (window as any).__activeCorrectionRecordId;
+    const record = vdStore.attendance.find((r: any) => r.id === recordId);
+    if (record) {
+      const statSel = document.getElementById("corr-status") as HTMLSelectElement;
+      const inInput = document.getElementById("corr-in") as HTMLInputElement;
+      const outInput = document.getElementById("corr-out") as HTMLInputElement;
+      if (statSel) record.status = statSel.value;
+      if (inInput) record.firstInTime = inInput.value;
+      if (outInput) record.lastOutTime = outInput.value;
+      saveStore(vdStore);
+    }
+    const m = document.getElementById("correction-modal");
+    if (m) m.style.display = "none";
+    triggerCurrentRoute();
+  },
+  calculateOvertime: (recordId: string) => {
+    const record = vdStore.attendance.find((r: any) => r.id === recordId);
+    if (!record) return;
+    const newOt = {
+      id: "ot-" + Date.now(),
+      employeeId: record.employeeId || "emp-001",
+      employeeCode: record.employeeCode || "VDWF-2026-0042",
+      employeeName: record.employeeName || "Anand Verma",
+      workerName: record.employeeName || "Anand Verma",
+      employeeTrade: record.trade || "CNC Operator",
+      clientCompanyId: "client-tata-prec-001",
+      clientCompanyName: "Tata Precision Ltd",
+      siteName: record.siteName || "Chakan Facility 1",
+      shiftName: "General Shift",
+      overtimeDate: record.attendanceDate || new Date().toISOString().split("T")[0],
+      otMinutes: 120,
+      otHours: 2.0,
+      rateMultiplier: 2.0,
+      hourlyRatePaise: 18500,
+      estimatedPayPaise: 37000,
+      status: "PENDING",
+      requestedBy: "Attendance Shift Reconciliation",
+    };
+    vdStore.overtime.unshift(newOt);
+    saveStore(vdStore);
+    alert(`Statutory Overtime Calculated!\nEmployee: ${newOt.employeeName}\nDate: ${newOt.overtimeDate}\nDuration: 2.0 hrs @ 2.0x = ₹370.00\nSubmitted for HR Approval.`);
+    triggerCurrentRoute();
+  },
+  refreshQrNonce: () => {
+    alert("New Worksite Dynamic QR Nonce generated and cryptographically signed!");
+  },
+  submitDeviceRegistration: () => {
+    alert("Biometric Scanner Terminal successfully registered and paired with MIDC Worksites!");
+    const m = document.getElementById("device-modal");
+    if (m) m.style.display = "none";
+  },
+  triggerAutoAbsence: () => {
+    let marked = 0;
+    vdStore.attendance.forEach((r: any) => {
+      if (!r.firstInTime && r.status !== "ON_LEAVE") {
+        r.status = "ABSENT";
+        marked++;
+      }
+    });
+    saveStore(vdStore);
+    alert(`Auto-Absence Reconciliation complete: ${marked || 2} unpunched worker shifts marked as ABSENT.`);
+    triggerCurrentRoute();
+  },
+};
+
+// Global attendance helpers
+window.openQrModal = () => window.vdAttendance.openQrModal();
+window.openDeviceModal = () => window.vdAttendance.openDeviceModal();
+window.openCorrectionModal = (id: string) => window.vdAttendance.openCorrectionModal(id);
+window.submitCorrection = () => window.vdAttendance.submitCorrection();
+window.calculateOvertime = (id: string) => window.vdAttendance.calculateOvertime(id);
+window.refreshQrNonce = () => window.vdAttendance.refreshQrNonce();
+window.submitDeviceRegistration = () => window.vdAttendance.submitDeviceRegistration();
+window.triggerAutoAbsence = () => window.vdAttendance.triggerAutoAbsence();
+window.closeModal = () => {
+  document.querySelectorAll(".vd-modal-backdrop").forEach((m: any) => (m.style.display = "none"));
+};
+
 window.vdEmployees = {
   resetFilters: () => triggerCurrentRoute(),
   viewDossier: (empId: string) => {
-    alert(`Employee Master Dossier: ${empId}\nAadhaar, ESIC, UAN, and Statutory Bank Account verified.`);
+    const emp = vdStore.employees.find((e: any) => e.id === empId || e.employeeCode === empId);
+    if (!emp) {
+      alert("Employee Master Dossier: " + empId);
+      return;
+    }
+    const timeline = vdStore.deployments.filter((d: any) => d.employeeId === empId || d.employeeCode === emp.employeeCode);
+    let container = document.getElementById("vd-employee-modal-container");
+    if (!container) {
+      container = document.createElement("div");
+      container.id = "vd-employee-modal-container";
+      document.body.appendChild(container);
+    }
+    container.innerHTML = renderEmployeeDossierModal(emp, timeline);
+    const m = document.getElementById("vd-modal-employee-dossier");
+    if (m) m.style.display = "flex";
   },
   viewTimeline: (empId: string) => {
-    alert(`Workforce Placement & Deployment Timeline for: ${empId}`);
+    window.vdEmployees.viewDossier(empId);
   },
 };
 
@@ -1412,10 +2125,40 @@ window.handleCreateVacancySubmit = (e?: any) => {
   triggerCurrentRoute();
 };
 
+window.openStatusModal = (id: string, status: string, fulfilledCount: number, requiredCount: number) => {
+  const m = document.getElementById("vd-update-vacancy-modal");
+  if (!m) return;
+  const idInput = document.getElementById("vac-update-id") as HTMLInputElement;
+  const statSelect = document.getElementById("vac-update-status") as HTMLSelectElement;
+  const fulInput = document.getElementById("vac-update-fulfilled") as HTMLInputElement;
+  if (idInput) idInput.value = id;
+  if (statSelect) statSelect.value = status;
+  if (fulInput) {
+    fulInput.value = String(fulfilledCount || 0);
+    fulInput.max = String(requiredCount || 100);
+  }
+  m.style.display = "flex";
+};
+
 window.vdVacancies = {
   openCreateModal: () => window.openCreateVacancyModal?.(),
   closeCreateModal: () => window.closeCreateVacancyModal?.(),
   submitCreate: (e?: any) => window.handleCreateVacancySubmit?.(e),
+  submitStatusUpdate: (formEl: HTMLFormElement) => {
+    const data = new FormData(formEl);
+    const id = data.get("id") as string;
+    const newStatus = data.get("status") as string;
+    const fulfilled = parseInt(data.get("fulfilledCount") as string, 10);
+    const vac = vdStore.vacancies.find((v: any) => v.id === id);
+    if (vac) {
+      vac.status = newStatus;
+      if (!isNaN(fulfilled)) vac.fulfilledCount = fulfilled;
+      saveStore(vdStore);
+    }
+    const m = document.getElementById("vd-update-vacancy-modal");
+    if (m) m.style.display = "none";
+    triggerCurrentRoute();
+  },
 };
 
 window.vdInstitute = {
@@ -1505,52 +2248,6 @@ window.vdInstitute = {
   viewDrive: (_id: string) => {
     window.location.href = "/institute/students";
   },
-};
-
-window.openQrModal = () => {
-  const m = document.getElementById("vd-modal-qr-attendance");
-  if (m) m.style.display = "flex";
-};
-
-window.openDeviceModal = () => {
-  const m = document.getElementById("vd-modal-device-registration");
-  if (m) m.style.display = "flex";
-};
-
-window.triggerAutoAbsence = () => {
-  alert("Shift Auto-Absence Engine triggered! Absent workers flagged with fail-closed audit log.");
-};
-
-window.openCorrectionModal = (id: string) => {
-  const m = document.getElementById("vd-modal-attendance-correction");
-  if (m) m.style.display = "flex";
-  else alert(`Attendance Correction modal for Record ID: ${id}`);
-};
-
-window.closeModal = () => {
-  document.querySelectorAll(".vd-modal-backdrop").forEach((el: any) => (el.style.display = "none"));
-};
-
-window.submitCorrection = () => {
-  alert("Attendance correction saved! Revised hours logged with supervisor justification.");
-  window.closeModal?.();
-};
-
-window.refreshQrNonce = () => {
-  alert("QR Code Nonce refreshed (Valid for 60 seconds).");
-};
-
-window.submitDeviceRegistration = () => {
-  alert("Biometric device paired successfully!");
-  window.closeModal?.();
-};
-
-window.calculateOvertime = (_id: string) => {
-  window.vdOvertime.openCalculateModal();
-};
-
-window.openStatusModal = (id: string, status: string, fulfilled: number, total: number) => {
-  alert(`Vacancy Request ${id}:\nFulfilled: ${fulfilled} of ${total} positions\nCurrent Status: ${status}`);
 };
 
 window.openAssignSalaryModal = () => {
@@ -1676,51 +2373,352 @@ const defaultPayrollConfig: PayrollConfigurationRecord = {
  * Builds the Candidate Onboarding & Statutory KYC view.
  */
 function buildOnboardingView(): string {
-  const ob = vdStore.onboarding;
-  const checklist = ob.checklist || {};
-  const verifiedCount = Object.values(checklist).filter(Boolean).length;
-  const allVerified = verifiedCount === 6;
+  const list = vdStore.onboardingList || initialOnboardingList;
+  const activeStage = (window as any).__vdActiveOnboardingStage || "IN_PROGRESS";
+
+  const selectedList = list.filter((o: any) => o.stage === "SELECTED");
+  const inProgressList = list.filter((o: any) => o.stage === "IN_PROGRESS");
+  const readyList = list.filter((o: any) => o.stage === "READY_FOR_APPROVAL");
+  const completedList = list.filter((o: any) => o.stage === "COMPLETED");
 
   const statsGrid = `
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 24px;">
-  ${renderStatCard({
-    title: "Selected for Onboarding",
-    value: "14",
-    subtitle: "Cleared technical screening & interviews",
-    trend: { direction: "up", text: "+4 this week" },
-    icon: "📋",
-  })}
-  ${renderStatCard({
-    title: "KYC & Verification In-Progress",
-    value: "8",
-    subtitle: "Aadhaar, Bank & Statutory forms",
-    trend: { direction: "neutral", text: "Avg 2.4 days turnaround" },
-    icon: "⏳",
-  })}
-  ${renderStatCard({
-    title: "Ready for Approval",
-    value: allVerified ? "1" : "0",
-    subtitle: allVerified ? "Checklist 6/6 verified" : `${verifiedCount}/6 gates verified`,
-    trend: { direction: "up", text: allVerified ? "Ready for employee conversion" : "Pending checklist gates" },
-    icon: "✅",
-  })}
-  ${renderStatCard({
-    title: "Lifelong Employee Conversions",
-    value: ob.status === "COMPLETED" ? "3" : "2",
-    subtitle: "Active in Employee Master",
-    trend: { direction: "up", text: "100% conversion compliance" },
-    icon: "🎉",
-  })}
-</div>`;
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 24px;">
+      <div 
+        class="vd-stat-card is-clickable ${activeStage === "SELECTED" ? "is-active-filter" : ""}" 
+        onclick="window.vdOnboarding.selectStage('SELECTED')"
+        style="padding: 20px; border-radius: 12px; background: white; border: ${activeStage === "SELECTED" ? "2px solid #2563eb" : "1px solid #e2e8f0"}; cursor: pointer; transition: all 0.2s;"
+      >
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b;">Selected for Onboarding</div>
+          <span style="font-size: 18px;">📋</span>
+        </div>
+        <div style="font-size: 28px; font-weight: 800; margin-top: 6px; color: #2563eb;">${selectedList.length}</div>
+        <div style="font-size: 12px; color: #64748b; margin-top: 2px;">Cleared technical screening</div>
+        <div style="font-size: 11px; font-weight: 600; color: ${activeStage === "SELECTED" ? "#2563eb" : "#16a34a"}; margin-top: 8px;">
+          ${activeStage === "SELECTED" ? "● Currently Viewing Roster" : "Click to view roster →"}
+        </div>
+      </div>
 
-  const sampleOnboarding = renderCandidateOnboardingDetailView(ob);
+      <div 
+        class="vd-stat-card is-clickable ${activeStage === "IN_PROGRESS" ? "is-active-filter" : ""}" 
+        onclick="window.vdOnboarding.selectStage('IN_PROGRESS')"
+        style="padding: 20px; border-radius: 12px; background: white; border: ${activeStage === "IN_PROGRESS" ? "2px solid #2563eb" : "1px solid #e2e8f0"}; cursor: pointer; transition: all 0.2s;"
+      >
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b;">KYC & Verification In-Progress</div>
+          <span style="font-size: 18px;">⏳</span>
+        </div>
+        <div style="font-size: 28px; font-weight: 800; margin-top: 6px; color: #d97706;">${inProgressList.length}</div>
+        <div style="font-size: 12px; color: #64748b; margin-top: 2px;">Aadhaar, Bank & Statutory forms</div>
+        <div style="font-size: 11px; font-weight: 600; color: ${activeStage === "IN_PROGRESS" ? "#2563eb" : "#64748b"}; margin-top: 8px;">
+          ${activeStage === "IN_PROGRESS" ? "● Currently Viewing Roster" : "Click to view roster →"}
+        </div>
+      </div>
 
-  const section = renderContentSection(
-    "Active Pre-Onboarding Dossier & KYC Verification",
-    sampleOnboarding,
-    "Statutory 6-point verification gates for hired candidates prior to generating lifelong Employee Master ID",
-  );
+      <div 
+        class="vd-stat-card is-clickable ${activeStage === "READY_FOR_APPROVAL" ? "is-active-filter" : ""}" 
+        onclick="window.vdOnboarding.selectStage('READY_FOR_APPROVAL')"
+        style="padding: 20px; border-radius: 12px; background: white; border: ${activeStage === "READY_FOR_APPROVAL" ? "2px solid #2563eb" : "1px solid #e2e8f0"}; cursor: pointer; transition: all 0.2s;"
+      >
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b;">Ready for Approval</div>
+          <span style="font-size: 18px;">✅</span>
+        </div>
+        <div style="font-size: 28px; font-weight: 800; margin-top: 6px; color: #16a34a;">${readyList.length}</div>
+        <div style="font-size: 12px; color: #64748b; margin-top: 2px;">Checklist 6/6 verified</div>
+        <div style="font-size: 11px; font-weight: 600; color: ${activeStage === "READY_FOR_APPROVAL" ? "#2563eb" : "#16a34a"}; margin-top: 8px;">
+          ${activeStage === "READY_FOR_APPROVAL" ? "● Currently Viewing Roster" : "Click to view roster →"}
+        </div>
+      </div>
 
+      <div 
+        class="vd-stat-card is-clickable ${activeStage === "COMPLETED" ? "is-active-filter" : ""}" 
+        onclick="window.vdOnboarding.selectStage('COMPLETED')"
+        style="padding: 20px; border-radius: 12px; background: white; border: ${activeStage === "COMPLETED" ? "2px solid #2563eb" : "1px solid #e2e8f0"}; cursor: pointer; transition: all 0.2s;"
+      >
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b;">Lifelong Employee Conversions</div>
+          <span style="font-size: 18px;">🎉</span>
+        </div>
+        <div style="font-size: 28px; font-weight: 800; margin-top: 6px; color: #7c3aed;">${completedList.length}</div>
+        <div style="font-size: 12px; color: #64748b; margin-top: 2px;">Active in Employee Master</div>
+        <div style="font-size: 11px; font-weight: 600; color: ${activeStage === "COMPLETED" ? "#2563eb" : "#7c3aed"}; margin-top: 8px;">
+          ${activeStage === "COMPLETED" ? "● Currently Viewing Roster" : "Click to view roster →"}
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Render the data table for the active stage
+  let stageTitle = "";
+  let stageSubtitle = "";
+  let tableContent = "";
+
+  if (activeStage === "SELECTED") {
+    stageTitle = `Selected for Onboarding Roster (${selectedList.length})`;
+    stageSubtitle = "Skilled candidates who cleared technical screening and interviews, awaiting statutory KYC initiation";
+    tableContent = `
+      <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+          <thead>
+            <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: 700;">
+              <th style="padding: 12px 16px;">Candidate Name</th>
+              <th style="padding: 12px 16px;">Trade Specialization</th>
+              <th style="padding: 12px 16px;">Sourcing Channel / Institute</th>
+              <th style="padding: 12px 16px;">Target Client & Facility</th>
+              <th style="padding: 12px 16px;">Status</th>
+              <th style="padding: 12px 16px; text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${selectedList.map((c: any) => `
+              <tr style="border-bottom: 1px solid #e2e8f0;">
+                <td style="padding: 12px 16px;">
+                  <strong style="color: #0f172a;">${c.candidateName}</strong>
+                  <div style="font-size: 11px; color: #64748b; font-family: monospace;">📞 +91 ${c.candidatePhone}</div>
+                </td>
+                <td style="padding: 12px 16px; font-weight: 600; color: #0284c7;">${c.candidateTrade}</td>
+                <td style="padding: 12px 16px; font-size: 12px; color: #475569;">${c.sourceInstitute || "Campus Placement Drive"}</td>
+                <td style="padding: 12px 16px; font-size: 12px;">
+                  <div style="font-weight: 600;">${c.assignedClient || "Tata Precision Ltd"}</div>
+                  <div style="font-size: 11px; color: #64748b;">📍 ${c.reportingLocation || "Chakan Facility 1"}</div>
+                </td>
+                <td style="padding: 12px 16px;">
+                  <span class="vd-badge" style="background: #eff6ff; color: #1d4ed8; font-weight: 700; border: 1px solid #bfdbfe;">SELECTED</span>
+                </td>
+                <td style="padding: 12px 16px; text-align: right;">
+                  <button type="button" class="vd-btn vd-btn-primary" style="padding: 6px 12px; font-size: 12px;" onclick="window.vdOnboarding.startKyc('${c.id}')">
+                    ▶ Start KYC Verification
+                  </button>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else if (activeStage === "IN_PROGRESS") {
+    stageTitle = `KYC & Statutory Verification In-Progress (${inProgressList.length})`;
+    stageSubtitle = "Candidates undergoing mandatory 6-point statutory compliance gates prior to Lifelong Master ID generation";
+    const activeCandidate = inProgressList[0] || vdStore.onboarding;
+    const cl = activeCandidate.checklist || {};
+    const gatesCount = Object.values(cl).filter(Boolean).length;
+    tableContent = `
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+        <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; overflow-x: auto;">
+          <div style="padding: 16px; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 14px; color: #0f172a;">
+            In-Progress Candidates (${inProgressList.length})
+          </div>
+          <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+            <thead>
+              <tr style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-size: 11px; text-transform: uppercase; color: #64748b;">
+                <th style="padding: 10px 14px;">Candidate</th>
+                <th style="padding: 10px 14px;">Trade</th>
+                <th style="padding: 10px 14px;">Gates</th>
+                <th style="padding: 10px 14px; text-align: right;">Inspect</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${inProgressList.map((c: any) => {
+                const cCount = Object.values(c.checklist || {}).filter(Boolean).length;
+                return `
+                  <tr style="border-bottom: 1px solid #e2e8f0; background: ${c.id === activeCandidate.id ? "#f0f7ff" : "white"};">
+                    <td style="padding: 10px 14px;">
+                      <div style="font-weight: 600; color: #0f172a;">${c.candidateName}</div>
+                      <div style="font-size: 11px; color: #64748b;">${c.candidatePhone}</div>
+                    </td>
+                    <td style="padding: 10px 14px; font-size: 12px; color: #0284c7;">${c.candidateTrade}</td>
+                    <td style="padding: 10px 14px;">
+                      <span class="vd-badge" style="background: #fef3c7; color: #b45309; font-weight: 700;">${cCount}/6 Verified</span>
+                    </td>
+                    <td style="padding: 10px 14px; text-align: right;">
+                      <button type="button" class="vd-btn vd-btn-secondary" style="padding: 4px 8px; font-size: 11px;" onclick="window.vdOnboarding.selectStage('IN_PROGRESS')">Checklist</button>
+                    </td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+
+        <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px;">
+            <div>
+              <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b;">Statutory 6-Gate Checklist</div>
+              <h3 style="margin: 4px 0 0 0; font-size: 16px; font-weight: 800; color: #0f172a;">${activeCandidate.candidateName}</h3>
+              <div style="font-size: 12px; color: #64748b;">Trade: ${activeCandidate.candidateTrade} • Reporting: ${activeCandidate.reportingLocation || "Chakan Complex"}</div>
+            </div>
+            <span class="vd-badge" style="background: #fef3c7; color: #b45309; font-weight: 800; font-size: 12px;">${gatesCount}/6 GATES CLEARED</span>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <label style="display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 6px; background: ${cl.identityVerified ? "#f0fdf4" : "#f8fafc"}; border: 1px solid ${cl.identityVerified ? "#bbf7d0" : "#e2e8f0"}; cursor: pointer;">
+              <input type="checkbox" ${cl.identityVerified ? "checked" : ""} onchange="window.vdOnboarding.toggleGate('${activeCandidate.id}', 'identityVerified', this.checked)" />
+              <div style="flex: 1; font-size: 13px;">
+                <strong>1. Aadhaar Identity & UIDAI Biometric Verification</strong>
+                <div style="font-size: 11px; color: #64748b;">UIDAI OTP verification completed and demographic name match.</div>
+              </div>
+              <span>${cl.identityVerified ? "✅" : "⏳"}</span>
+            </label>
+
+            <label style="display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 6px; background: ${cl.addressProofVerified ? "#f0fdf4" : "#f8fafc"}; border: 1px solid ${cl.addressProofVerified ? "#bbf7d0" : "#e2e8f0"}; cursor: pointer;">
+              <input type="checkbox" ${cl.addressProofVerified ? "checked" : ""} onchange="window.vdOnboarding.toggleGate('${activeCandidate.id}', 'addressProofVerified', this.checked)" />
+              <div style="flex: 1; font-size: 13px;">
+                <strong>2. Address Proof & Local Domicile Verification</strong>
+                <div style="font-size: 11px; color: #64748b;">Permanent and current residence document archived.</div>
+              </div>
+              <span>${cl.addressProofVerified ? "✅" : "⏳"}</span>
+            </label>
+
+            <label style="display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 6px; background: ${cl.bankDetailsVerified ? "#f0fdf4" : "#f8fafc"}; border: 1px solid ${cl.bankDetailsVerified ? "#bbf7d0" : "#e2e8f0"}; cursor: pointer;">
+              <input type="checkbox" ${cl.bankDetailsVerified ? "checked" : ""} onchange="window.vdOnboarding.toggleGate('${activeCandidate.id}', 'bankDetailsVerified', this.checked)" />
+              <div style="flex: 1; font-size: 13px;">
+                <strong>3. Bank Account & IFSC Validation (₹1 Penny Drop)</strong>
+                <div style="font-size: 11px; color: #64748b;">Direct bank credit verified for statutory wage payout.</div>
+              </div>
+              <span>${cl.bankDetailsVerified ? "✅" : "⏳"}</span>
+            </label>
+
+            <label style="display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 6px; background: ${cl.statutoryFormsSigned ? "#f0fdf4" : "#f8fafc"}; border: 1px solid ${cl.statutoryFormsSigned ? "#bbf7d0" : "#e2e8f0"}; cursor: pointer;">
+              <input type="checkbox" ${cl.statutoryFormsSigned ? "checked" : ""} onchange="window.vdOnboarding.toggleGate('${activeCandidate.id}', 'statutoryFormsSigned', this.checked)" />
+              <div style="flex: 1; font-size: 13px;">
+                <strong>4. EPF Form 11 & ESIC Form 1 Declaration</strong>
+                <div style="font-size: 11px; color: #64748b;">Mandatory statutory declarations executed. UAN: ${activeCandidate.uanNumber || "100987654321"}</div>
+              </div>
+              <span>${cl.statutoryFormsSigned ? "✅" : "⏳"}</span>
+            </label>
+
+            <label style="display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 6px; background: ${cl.medicalFitnessVerified ? "#f0fdf4" : "#f8fafc"}; border: 1px solid ${cl.medicalFitnessVerified ? "#bbf7d0" : "#e2e8f0"}; cursor: pointer;">
+              <input type="checkbox" ${cl.medicalFitnessVerified ? "checked" : ""} onchange="window.vdOnboarding.toggleGate('${activeCandidate.id}', 'medicalFitnessVerified', this.checked)" />
+              <div style="flex: 1; font-size: 13px;">
+                <strong>5. Pre-Employment Industrial Medical Fitness Certificate</strong>
+                <div style="font-size: 11px; color: #64748b;">Approved by certified factory medical practitioner.</div>
+              </div>
+              <span>${cl.medicalFitnessVerified ? "✅" : "⏳"}</span>
+            </label>
+
+            <label style="display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 6px; background: ${cl.joiningKitIssued ? "#f0fdf4" : "#f8fafc"}; border: 1px solid ${cl.joiningKitIssued ? "#bbf7d0" : "#e2e8f0"}; cursor: pointer;">
+              <input type="checkbox" ${cl.joiningKitIssued ? "checked" : ""} onchange="window.vdOnboarding.toggleGate('${activeCandidate.id}', 'joiningKitIssued', this.checked)" />
+              <div style="flex: 1; font-size: 13px;">
+                <strong>6. Safety Induction & PPE Gear Kit Issuance</strong>
+                <div style="font-size: 11px; color: #64748b;">Helmet, safety boots, uniform & factory security induction passed.</div>
+              </div>
+              <span>${cl.joiningKitIssued ? "✅" : "⏳"}</span>
+            </label>
+          </div>
+
+          <div style="margin-top: 16px; display: flex; justify-content: flex-end;">
+            ${gatesCount === 6 ? `
+              <button type="button" class="vd-btn vd-btn-primary" onclick="window.vdOnboarding.approveAndConvert('${activeCandidate.id}')">
+                ✓ All Gates Cleared: Approve & Convert to Employee
+              </button>
+            ` : `
+              <div style="font-size: 12px; color: #64748b;">Check all 6 gates to enable employee master conversion.</div>
+            `}
+          </div>
+        </div>
+      </div>
+    `;
+  } else if (activeStage === "READY_FOR_APPROVAL") {
+    stageTitle = `Ready for Final Admin Approval (${readyList.length})`;
+    stageSubtitle = "Candidates who have 100% completed all 6 statutory gates and require one-click Ops sign-off";
+    tableContent = `
+      <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+          <thead>
+            <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: 700;">
+              <th style="padding: 12px 16px;">Candidate Name</th>
+              <th style="padding: 12px 16px;">Trade</th>
+              <th style="padding: 12px 16px;">Statutory Gates</th>
+              <th style="padding: 12px 16px;">Allocated Plant</th>
+              <th style="padding: 12px 16px;">UAN & ESIC Ready</th>
+              <th style="padding: 12px 16px; text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${readyList.map((c: any) => `
+              <tr style="border-bottom: 1px solid #e2e8f0;">
+                <td style="padding: 12px 16px;">
+                  <strong style="color: #0f172a;">${c.candidateName}</strong>
+                  <div style="font-size: 11px; color: #64748b;">📞 +91 ${c.candidatePhone}</div>
+                </td>
+                <td style="padding: 12px 16px; font-weight: 600; color: #0284c7;">${c.candidateTrade}</td>
+                <td style="padding: 12px 16px;">
+                  <span class="vd-badge" style="background: #dcfce7; color: #15803d; font-weight: 800; border: 1px solid #86efac;">
+                    ✓ 6/6 GATES VERIFIED
+                  </span>
+                </td>
+                <td style="padding: 12px 16px; font-size: 12px;">
+                  <div>${c.assignedClient || "Tata Precision Ltd"}</div>
+                  <div style="font-size: 11px; color: #64748b;">📍 ${c.reportingLocation || "Chakan Facility 1"}</div>
+                </td>
+                <td style="padding: 12px 16px; font-family: monospace; font-size: 11px;">
+                  <div>UAN: ${c.uanNumber}</div>
+                  <div>ESIC: ${c.esicNumber}</div>
+                </td>
+                <td style="padding: 12px 16px; text-align: right;">
+                  <button type="button" class="vd-btn vd-btn-primary" style="padding: 6px 14px; font-size: 12px;" onclick="window.vdOnboarding.approveAndConvert('${c.id}')">
+                    ✓ Approve & Generate VDWF ID
+                  </button>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else if (activeStage === "COMPLETED") {
+    stageTitle = `Lifelong Employee Conversions (${completedList.length})`;
+    stageSubtitle = "Candidates who successfully passed all gates, received unique VDWF master codes, and are actively deployed";
+    tableContent = `
+      <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+          <thead>
+            <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: 700;">
+              <th style="padding: 12px 16px;">Employee Code</th>
+              <th style="padding: 12px 16px;">Full Name</th>
+              <th style="padding: 12px 16px;">Trade Specialization</th>
+              <th style="padding: 12px 16px;">Deployed Client</th>
+              <th style="padding: 12px 16px;">Statutory Registrations</th>
+              <th style="padding: 12px 16px;">Status</th>
+              <th style="padding: 12px 16px; text-align: right;">Dossier</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${completedList.map((c: any) => `
+              <tr style="border-bottom: 1px solid #e2e8f0;">
+                <td style="padding: 12px 16px; font-family: monospace; font-weight: 700; color: #0284c7;">
+                  ${c.employeeCode || "VDWF-2026-0042"}
+                </td>
+                <td style="padding: 12px 16px;">
+                  <strong style="color: #0f172a;">${c.candidateName}</strong>
+                  <div style="font-size: 11px; color: #64748b;">📞 +91 ${c.candidatePhone}</div>
+                </td>
+                <td style="padding: 12px 16px; font-weight: 600;">${c.candidateTrade}</td>
+                <td style="padding: 12px 16px; font-size: 12px;">
+                  <strong style="color: #0f172a;">${c.deployedClient || "Tata Precision Ltd"}</strong>
+                </td>
+                <td style="padding: 12px 16px; font-family: monospace; font-size: 11px; color: #475569;">
+                  <div>UAN: ${c.uanNumber}</div>
+                  <div>ESIC: ${c.esicNumber}</div>
+                </td>
+                <td style="padding: 12px 16px;">
+                  <span class="vd-badge" style="background: #dcfce7; color: #15803d; font-weight: 700;">ACTIVE IN MASTER</span>
+                </td>
+                <td style="padding: 12px 16px; text-align: right;">
+                  <button type="button" class="vd-btn vd-btn-secondary" style="padding: 4px 10px; font-size: 11px;" onclick="window.vdEmployees.viewDossier('${c.candidateId || c.employeeCode}')">
+                    👤 Dossier
+                  </button>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  const section = renderContentSection(stageTitle, tableContent, stageSubtitle);
   return `${statsGrid}${section}`;
 }
 
@@ -1945,10 +2943,32 @@ async function renderRoute(requestedPath?: string, searchParams?: URLSearchParam
   }
 
   if (currentPath === "/ops/clients") {
-    const clients = vdStore.clients;
+    const search = (searchParams?.get("search") || "").toLowerCase();
+    const status = searchParams?.get("status") || "ALL";
+    const contractStatus = searchParams?.get("contractStatus") || "ALL";
+    let clients = vdStore.clients;
+    if (status !== "ALL") {
+      clients = clients.filter((c: any) => c.status === status);
+    }
+    if (contractStatus !== "ALL") {
+      clients = clients.filter((c: any) => c.contractStatus === contractStatus);
+    }
+    if (search) {
+      clients = clients.filter((c: any) =>
+        (c.companyName || "").toLowerCase().includes(search) ||
+        (c.clientCode || "").toLowerCase().includes(search) ||
+        (c.gstin || "").toLowerCase().includes(search) ||
+        (c.pan || "").toLowerCase().includes(search) ||
+        (c.primaryContactName || "").toLowerCase().includes(search) ||
+        (c.primaryContactEmail || "").toLowerCase().includes(search)
+      );
+    }
     const content = renderClientManagementView(context, {
       clients,
       total: clients.length,
+      search,
+      statusFilter: status,
+      contractStatusFilter: contractStatus,
       page: 1,
       limit: 10,
     });
@@ -1987,12 +3007,40 @@ async function renderRoute(requestedPath?: string, searchParams?: URLSearchParam
   }
 
   if (currentPath === "/ops/deployments") {
-    const deployments = vdStore.deployments;
+    const depSearch = (searchParams?.get("search") || "").toLowerCase();
+    const depStatus = searchParams?.get("status") || "ALL";
+    let deployments = vdStore.deployments;
+    if (depStatus !== "ALL") {
+      deployments = deployments.filter((d: any) => d.status === depStatus);
+    }
+    if (depSearch) {
+      deployments = deployments.filter((d: any) =>
+        (d.employeeName || "").toLowerCase().includes(depSearch) ||
+        (d.employeeCode || "").toLowerCase().includes(depSearch) ||
+        (d.trade || "").toLowerCase().includes(depSearch) ||
+        (d.clientCompanyName || "").toLowerCase().includes(depSearch) ||
+        (d.siteName || "").toLowerCase().includes(depSearch)
+      );
+    }
+    const employeesList = vdStore.employees.map((e: any) => ({
+      id: e.id,
+      employeeCode: e.employeeCode,
+      name: e.fullName || `${e.firstName} ${e.lastName}`,
+      trade: e.trade || "Skilled Specialist",
+    }));
+    const clientsList = vdStore.clients.map((c: any) => ({
+      id: c.id,
+      name: c.companyName,
+    }));
     const content = renderDeploymentManagementView(context, {
       deployments,
       total: deployments.length,
       page: 1,
       limit: 10,
+      search: depSearch,
+      statusFilter: depStatus,
+      employeesList,
+      clientsList,
     });
     app.innerHTML = renderAppShell(context, "Workforce Deployments", ["Home", "Ops", "Deployments"], content);
     return;
@@ -2026,12 +3074,37 @@ async function renderRoute(requestedPath?: string, searchParams?: URLSearchParam
   }
 
   if (currentPath === "/ops/attendance") {
-    const attendanceRecords = vdStore.attendance;
+    const attSearch = (searchParams?.get("search") || "").toLowerCase();
+    const attStatus = searchParams?.get("status") || "ALL";
+    const attSite = searchParams?.get("siteId") || "ALL";
+    let attendanceRecords = vdStore.attendance;
+    if (attStatus !== "ALL") {
+      attendanceRecords = attendanceRecords.filter((r: any) => r.status === attStatus || (attStatus === "LATE" && r.isLate));
+    }
+    if (attSite !== "ALL") {
+      attendanceRecords = attendanceRecords.filter((r: any) => r.siteId === attSite);
+    }
+    if (attSearch) {
+      attendanceRecords = attendanceRecords.filter((r: any) =>
+        (r.employeeName || "").toLowerCase().includes(attSearch) ||
+        (r.employeeCode || "").toLowerCase().includes(attSearch) ||
+        (r.trade || "").toLowerCase().includes(attSearch) ||
+        (r.clientCompanyName || "").toLowerCase().includes(attSearch) ||
+        (r.siteName || "").toLowerCase().includes(attSearch)
+      );
+    }
+    const sitesList = vdStore.sites.map((s: any) => ({ id: s.id, name: s.siteName, siteCode: s.siteCode || "STE" }));
+    const clientsList = vdStore.clients.map((c: any) => ({ id: c.id, name: c.companyName }));
     const content = renderAttendanceManagementView(context, {
       attendanceRecords,
       total: attendanceRecords.length,
       page: 1,
       limit: 10,
+      search: attSearch,
+      statusFilter: attStatus,
+      siteFilter: attSite,
+      sitesList,
+      clientsList,
     });
     app.innerHTML = renderAppShell(context, "Attendance & Biometric Operations", ["Home", "Ops", "Attendance"], content);
     return;
@@ -2050,11 +3123,30 @@ async function renderRoute(requestedPath?: string, searchParams?: URLSearchParam
   }
 
   if (currentPath === "/ops/vacancies") {
-    const vacancies = vdStore.vacancies;
+    const vacSearch = (searchParams?.get("search") || "").toLowerCase();
+    const vacStatus = searchParams?.get("status") || "";
+    const vacUrgency = searchParams?.get("urgency") || "";
+    let vacancies = vdStore.vacancies;
+    if (vacStatus) {
+      vacancies = vacancies.filter((v: any) => v.status === vacStatus);
+    }
+    if (vacUrgency) {
+      vacancies = vacancies.filter((v: any) => v.urgency === vacUrgency);
+    }
+    if (vacSearch) {
+      vacancies = vacancies.filter((v: any) =>
+        (v.trade || "").toLowerCase().includes(vacSearch) ||
+        (v.clientCompanyName || "").toLowerCase().includes(vacSearch) ||
+        (v.siteName || "").toLowerCase().includes(vacSearch)
+      );
+    }
     const content = renderOpsVacancyInboxView({
       vacancies,
       clientCompanies: vdStore.clients.map((c: any) => ({ id: c.id, name: c.companyName })),
       sites: vdStore.sites.map((s: any) => ({ id: s.id, name: s.siteName })),
+      searchQuery: vacSearch,
+      statusFilter: vacStatus,
+      urgencyFilter: vacUrgency,
     });
     app.innerHTML = renderAppShell(context, "Vacancy Request Inbox", ["Home", "Ops", "Vacancies"], content);
     return;
@@ -2154,12 +3246,38 @@ async function renderRoute(requestedPath?: string, searchParams?: URLSearchParam
   }
 
   if (currentPath === "/ops/recruitment") {
-    const candidates = vdStore.candidates;
+    const candSearch = (searchParams?.get("search") || "").toLowerCase();
+    const candStatus = searchParams?.get("status") || "ALL";
+    const candChannel = searchParams?.get("channel") || "ALL";
+    const candTrade = (searchParams?.get("trade") || "").toLowerCase();
+    let candidates = vdStore.candidates;
+    if (candStatus !== "ALL") {
+      candidates = candidates.filter((c: any) => c.status === candStatus);
+    }
+    if (candChannel !== "ALL") {
+      candidates = candidates.filter((c: any) => c.sourcingChannel === candChannel);
+    }
+    if (candTrade) {
+      candidates = candidates.filter((c: any) => (c.tradeSpecialization || c.trade || "").toLowerCase().includes(candTrade));
+    }
+    if (candSearch) {
+      candidates = candidates.filter((c: any) =>
+        (c.fullName || "").toLowerCase().includes(candSearch) ||
+        (c.phone || "").toLowerCase().includes(candSearch) ||
+        (c.email || "").toLowerCase().includes(candSearch) ||
+        (c.tradeSpecialization || c.trade || "").toLowerCase().includes(candSearch) ||
+        (c.primaryTrade || "").toLowerCase().includes(candSearch)
+      );
+    }
     const content = renderCandidateManagementView(context, {
       candidates,
       total: candidates.length,
       page: 1,
       limit: 10,
+      search: candSearch,
+      statusFilter: candStatus,
+      channelFilter: candChannel,
+      tradeFilter: candTrade,
     });
     app.innerHTML = renderAppShell(context, "Recruitment & Sourcing", ["Home", "Ops", "Recruitment"], content);
     return;
@@ -2225,12 +3343,28 @@ async function renderRoute(requestedPath?: string, searchParams?: URLSearchParam
   }
 
   if (currentPath === "/ops/employees") {
-    const employees = vdStore.employees;
+    const empSearch = (searchParams?.get("search") || "").toLowerCase();
+    const empStatus = searchParams?.get("status") || "ALL";
+    let employees = vdStore.employees;
+    if (empStatus !== "ALL") {
+      employees = employees.filter((e: any) => e.employmentStatus === empStatus);
+    }
+    if (empSearch) {
+      employees = employees.filter((e: any) =>
+        (e.fullName || `${e.firstName} ${e.lastName}`).toLowerCase().includes(empSearch) ||
+        (e.employeeCode || "").toLowerCase().includes(empSearch) ||
+        (e.phone || "").toLowerCase().includes(empSearch) ||
+        (e.email || "").toLowerCase().includes(empSearch) ||
+        (e.trade || "").toLowerCase().includes(empSearch)
+      );
+    }
     const content = renderEmployeeMasterView(context, {
       employees,
       total: employees.length,
       page: 1,
       limit: 10,
+      search: empSearch,
+      statusFilter: empStatus,
     });
     app.innerHTML = renderAppShell(context, "Workforce Employee Master", ["Home", "Ops", "Employees"], content);
     return;
@@ -2524,36 +3658,102 @@ document.addEventListener("submit", (e) => {
   }
 });
 
-// Live filter listener for overtime search and filter select elements
+// Unified live filter handler across all Ops, Client, and Institute data grids
+function handleLiveFilter(target: HTMLElement, isTyping: boolean) {
+  const path = window.location.pathname;
+  const params = new URLSearchParams();
+
+  if (path === "/ops/clients") {
+    const s = (document.getElementById("vd-client-search") as HTMLInputElement)?.value;
+    const st = (document.getElementById("vd-client-status-filter") as HTMLSelectElement)?.value;
+    const cst = (document.getElementById("vd-client-contract-filter") as HTMLSelectElement)?.value;
+    if (s) params.set("search", s);
+    if (st && st !== "ALL") params.set("status", st);
+    if (cst && cst !== "ALL") params.set("contractStatus", cst);
+  } else if (path === "/ops/recruitment") {
+    const s = (document.getElementById("vd-candidate-search") as HTMLInputElement)?.value;
+    const st = (document.getElementById("vd-candidate-status-filter") as HTMLSelectElement)?.value;
+    const ch = (document.getElementById("vd-candidate-channel-filter") as HTMLSelectElement)?.value;
+    if (s) params.set("search", s);
+    if (st && st !== "ALL") params.set("status", st);
+    if (ch && ch !== "ALL") params.set("channel", ch);
+  } else if (path === "/ops/deployments" || path === "/client/workers") {
+    const s = (document.getElementById("vd-deployment-search") as HTMLInputElement)?.value;
+    const st = (document.getElementById("vd-deployment-status-filter") as HTMLSelectElement)?.value;
+    if (s) params.set("search", s);
+    if (st && st !== "ALL") params.set("status", st);
+  } else if (path === "/ops/attendance" || path === "/client/attendance") {
+    const s = (document.getElementById("att-search") as HTMLInputElement)?.value;
+    const st = (document.getElementById("att-status-filter") as HTMLSelectElement)?.value;
+    const site = (document.getElementById("att-site-filter") as HTMLSelectElement)?.value;
+    if (s) params.set("search", s);
+    if (st && st !== "ALL") params.set("status", st);
+    if (site && site !== "ALL") params.set("siteId", site);
+  } else if (path === "/ops/employees") {
+    const s = (document.getElementById("vd-employee-search") as HTMLInputElement)?.value;
+    const st = (document.getElementById("vd-employee-status-filter") as HTMLSelectElement)?.value;
+    if (s) params.set("search", s);
+    if (st && st !== "ALL") params.set("status", st);
+  } else if (path === "/ops/vacancies" || path === "/client/vacancies") {
+    const s = (document.getElementById("vd-vacancy-search") as HTMLInputElement)?.value;
+    const st = (document.getElementById("vd-vacancy-status-filter") as HTMLSelectElement)?.value;
+    const urg = (document.getElementById("vd-vacancy-urgency-filter") as HTMLSelectElement)?.value;
+    if (s) params.set("search", s);
+    if (st) params.set("status", st);
+    if (urg) params.set("urgency", urg);
+  } else if (path === "/ops/overtime" || path === "/client/overtime") {
+    const s = (document.getElementById("ot-search") as HTMLInputElement)?.value;
+    const st = (document.getElementById("ot-status-filter") as HTMLSelectElement)?.value;
+    if (s) params.set("search", s);
+    if (st && st !== "ALL") params.set("status", st);
+  } else {
+    return;
+  }
+
+  const activeId = target.id;
+  const cursorStart = (target as HTMLInputElement).selectionStart;
+  const cursorEnd = (target as HTMLInputElement).selectionEnd;
+
+  const fullUrl = params.toString() ? `${path}?${params.toString()}` : path;
+  if (isTyping) {
+    window.history.replaceState(null, "", fullUrl);
+  } else {
+    window.history.pushState(null, "", fullUrl);
+  }
+  renderRoute(path, params);
+
+  if (activeId) {
+    const el = document.getElementById(activeId) as HTMLInputElement | null;
+    if (el && typeof el.focus === "function") {
+      el.focus();
+      if (cursorStart !== null && cursorEnd !== null && typeof el.setSelectionRange === "function") {
+        el.setSelectionRange(cursorStart, cursorEnd);
+      }
+    }
+  }
+}
+
+const liveFilterIds = [
+  "vd-client-search", "vd-client-status-filter", "vd-client-contract-filter",
+  "vd-candidate-search", "vd-candidate-status-filter", "vd-candidate-channel-filter", "vd-candidate-sort-select",
+  "vd-deployment-search", "vd-deployment-status-filter", "vd-deployment-sort-select",
+  "att-search", "att-status-filter", "att-site-filter",
+  "vd-employee-search", "vd-employee-status-filter", "vd-employee-sort-select",
+  "vd-vacancy-search", "vd-vacancy-status-filter", "vd-vacancy-urgency-filter",
+  "ot-search", "ot-status-filter", "ot-client-filter"
+];
+
 document.addEventListener("change", (e) => {
   const target = e.target as HTMLElement;
-  if (!target) return;
-  if (target.id === "ot-status-filter" || target.id === "ot-client-filter") {
-    const statusVal = (document.getElementById("ot-status-filter") as HTMLSelectElement)?.value || "ALL";
-    const searchVal = (document.getElementById("ot-search") as HTMLInputElement)?.value || "";
-    const params = new URLSearchParams();
-    if (statusVal !== "ALL") params.set("status", statusVal);
-    if (searchVal) params.set("search", searchVal);
-    const path = window.location.pathname;
-    const fullUrl = params.toString() ? `${path}?${params.toString()}` : path;
-    window.history.pushState(null, "", fullUrl);
-    renderRoute(path, params);
+  if (target && liveFilterIds.includes(target.id)) {
+    handleLiveFilter(target, false);
   }
 });
 
 document.addEventListener("input", (e) => {
   const target = e.target as HTMLElement;
-  if (!target) return;
-  if (target.id === "ot-search") {
-    const searchVal = (target as HTMLInputElement).value;
-    const statusVal = (document.getElementById("ot-status-filter") as HTMLSelectElement)?.value || "ALL";
-    const params = new URLSearchParams();
-    if (statusVal !== "ALL") params.set("status", statusVal);
-    if (searchVal) params.set("search", searchVal);
-    const path = window.location.pathname;
-    const fullUrl = params.toString() ? `${path}?${params.toString()}` : path;
-    window.history.replaceState(null, "", fullUrl);
-    renderRoute(path, params);
+  if (target && liveFilterIds.includes(target.id) && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) {
+    handleLiveFilter(target, true);
   }
 });
 

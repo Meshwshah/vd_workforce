@@ -309,7 +309,7 @@ export function renderOvertimeManagementView(
             type="button" 
             class="vd-btn vd-btn-ghost" 
             style="padding: 4px 8px; font-size: 11px;"
-            onclick="alert('Overtime Record Details: ID ${r.id}\\nStatus: ${r.status}\\nApproved By: ${r.approvedByName || "N/A"}\\nApproved Channel: ${r.approvalChannel || "N/A"}')"
+            onclick="window.vdOvertime && window.vdOvertime.openDetailsModal('${r.id}')"
           >
             Details
           </button>
@@ -367,6 +367,7 @@ export function renderOvertimeManagementView(
   const approveModalHtml = renderOvertimeApprovalModal();
   const rejectModalHtml = renderOvertimeRejectionModal();
   const batchApproveModalHtml = renderBatchOvertimeApprovalModal();
+  const detailsModalHtml = renderOvertimeDetailsModal();
 
   const errorAlertHtml = options.errorMessage
     ? renderAlert({
@@ -387,7 +388,25 @@ export function renderOvertimeManagementView(
     ${approveModalHtml}
     ${rejectModalHtml}
     ${batchApproveModalHtml}
+    ${detailsModalHtml}
   `);
+}
+
+/**
+ * Renders modal for viewing complete overtime details and statutory breakdown.
+ */
+export function renderOvertimeDetailsModal(): string {
+  const body = `
+    <div id="vd-overtime-details-modal-body" style="display: flex; flex-direction: column; gap: 16px;">
+      <div style="text-align: center; color: var(--text-secondary); padding: 24px;">Loading details...</div>
+    </div>
+  `;
+  return renderModal({
+    id: "vd-modal-overtime-details",
+    title: "Overtime Claim Breakdown & Statutory Audit",
+    bodyHtml: body,
+    maxWidth: "600px",
+  });
 }
 
 /**

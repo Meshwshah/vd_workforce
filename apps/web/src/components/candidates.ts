@@ -400,11 +400,11 @@ export function renderCandidateManagementView(
       ? renderPagination(options.page, totalPages, options.total, options.limit)
       : "";
 
-  // 10. Selected Candidate Details Modal
+  // 10. Selected & Pipeline Candidate Details Modals
   const userRole = context.user?.roleName || context.role || undefined;
-  const detailsModalHtml = options.selectedCandidate
-    ? renderCandidateDetailsModal(options.selectedCandidate, userRole)
-    : "";
+  const detailsModalHtml = options.candidates
+    .map((c) => renderCandidateDetailsModal(c, userRole))
+    .join("");
 
   // 11. Client Interactivity Script
   const clientScriptHtml = `

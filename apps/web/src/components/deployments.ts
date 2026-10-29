@@ -317,6 +317,8 @@ export function renderDeploymentManagementView(
     options.employeesList || [],
     options.clientsList || [],
   );
+  const transferModalHtml = renderTransferDeploymentModal(options.clientsList || []);
+  const timelineModalHtml = renderDeploymentTimelineModal();
 
   const errorAlertHtml = options.errorMessage
     ? renderAlert({
@@ -334,6 +336,8 @@ export function renderDeploymentManagementView(
     ${kpisHtml}
     ${tableSectionHtml}
     ${assignModalHtml}
+    ${transferModalHtml}
+    ${timelineModalHtml}
   `);
 }
 
@@ -517,5 +521,80 @@ export function renderAssignDeploymentModal(
     title: "Assign Worker Deployment",
     bodyHtml: formBody,
     maxWidth: "600px",
+  });
+}
+
+/**
+ * Renders Transfer Deployment Modal dialog
+ */
+export function renderTransferDeploymentModal(clients: { id: string; name: string }[]): string {
+  const clientOptions = clients.map((c) => `<option value="${c.id}">${c.name}</option>`).join("");
+  const formBody = `
+    <form id="vd-transfer-deployment-form" onsubmit="event.preventDefault(); window.vdDeployments && window.vdDeployments.submitTransferForm();">
+      <input type="hidden" id="vd-transfer-dep-id" />
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px;">
+          <div style="font-size: 13px; font-weight: 600;" id="vd-transfer-worker-name">Worker Name</div>
+          <div style="font-size: 12px; color: #64748b; margin-top: 4px;" id="vd-transfer-current-details">Current: Client & Worksite</div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div>
+            <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Target Client Company <span style="color: red;">*</span></label>
+            <select id="vd-transfer-client-id" class="vd-input" required style="width: 100%;" onchange="window.vdDeployments && window.vdDeployments.onTransferClientChange(this.value)">
+              <option value="">Select Target Client...</option>
+              ${clientOptions}
+            </select>
+          </div>
+          <div>
+            <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Target Worksite <span style="color: red;">*</span></label>
+            <select id="vd-transfer-site-id" class="vd-input" required style="width: 100%;">
+              <option value="">Select Worksite...</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div>
+            <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Target Work Shift</label>
+            <select id="vd-transfer-shift-id" class="vd-input" style="width: 100%;">
+              <option value="">Standard Shift</option>
+            </select>
+          </div>
+          <div>
+            <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Effective Transfer Date <span style="color: red;">*</span></label>
+            <input type="date" id="vd-transfer-date" class="vd-input" required value="${new Date().toISOString().split("T")[0]}" style="width: 100%;" />
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+          <button type="button" class="vd-btn vd-btn-secondary" onclick="window.vdDeployments && window.vdDeployments.closeModal('vd-modal-transfer-deployment')">Cancel</button>
+          <button type="submit" class="vd-btn vd-btn-primary">Confirm Transfer</button>
+        </div>
+      </div>
+    </form>
+  `;
+
+  return renderModal({
+    id: "vd-modal-transfer-deployment",
+    title: "Transfer Worker Deployment",
+    bodyHtml: formBody,
+    maxWidth: "600px",
+  });
+}
+
+/**
+ * Renders Deployment Timeline Modal dialog
+ */
+export function renderDeploymentTimelineModal(): string {
+  return renderModal({
+    id: "vd-modal-deployment-timeline",
+    title: "Worker Deployment & Placement History Timeline",
+    bodyHtml: `
+      <div id="vd-deployment-timeline-modal-body" style="padding: 12px;">
+        <div style="text-align: center; color: var(--text-secondary); padding: 24px;">Loading timeline...</div>
+      </div>
+    `,
+    maxWidth: "640px",
   });
 }

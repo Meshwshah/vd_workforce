@@ -217,7 +217,7 @@ export function renderClientManagementView(
             ${formatPaiseToRupees(client.billingRatePaise)}
           </div>
           <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
-            ${client.billingUnit} &bull; ${client.paymentTermsDays}d Net
+            ${client.billingUnit || "MONTHLY_PER_WORKER"} &bull; ${client.paymentTermsDays || 30}d Net
           </div>
         </div>
       `,

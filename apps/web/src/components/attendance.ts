@@ -333,15 +333,40 @@ export function renderAttendanceManagementView(
     "Real-time punch records verified through GPS, QR, Face, and Biometric sensors",
   );
 
-  // Modals
-  let modalsHtml = "";
-  if (options.activeModal === "CORRECTION" && options.selectedRecord) {
-    modalsHtml += renderCorrectionModal(options.selectedRecord);
-  } else if (options.activeModal === "QR_CODE") {
-    modalsHtml += renderSiteQrModal(options.sitesList || []);
-  } else if (options.activeModal === "DEVICE_REGISTER") {
-    modalsHtml += renderBiometricDeviceModal(options.clientsList || [], options.sitesList || []);
-  }
+  // Modals - Always rendered in DOM with display: none for instant client modal triggers
+  const activeRecord: AttendanceRecord = options.selectedRecord || options.attendanceRecords[0] || ({
+    id: "att-default",
+    employeeId: "emp-001",
+    employeeCode: "VDWF-2026-0042",
+    employeeName: "Anand Verma",
+    deploymentId: "dep-001",
+    clientCompanyId: "client-tata-prec-001",
+    clientCompanyName: "Tata Precision Ltd",
+    siteId: "site-001",
+    siteName: "Chakan Complex",
+    shiftId: "shift-001",
+    shiftName: "General Shift",
+    attendanceDate: new Date().toISOString().split("T")[0],
+    status: "PRESENT",
+    firstInTime: "08:55",
+    lastOutTime: "18:05",
+    totalWorkMinutes: 480,
+    totalBreakMinutes: 60,
+    overtimeMinutes: 0,
+    isLate: false,
+    lateMinutes: 0,
+    entrySource: "BIOMETRIC",
+    verificationConfidence: 99,
+    isCorrected: false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  } as any);
+
+  const modalsHtml = `
+    ${renderCorrectionModal(activeRecord)}
+    ${renderSiteQrModal(options.sitesList || [])}
+    ${renderBiometricDeviceModal(options.clientsList || [], options.sitesList || [])}
+  `;
 
   return renderPageContainer(
     breadcrumbsHtml + headerHtml + alertHtml + kpisHtml + tableSectionHtml + modalsHtml,

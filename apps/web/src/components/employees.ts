@@ -282,12 +282,44 @@ export function renderEmployeeMasterView(
       })
     : "";
 
+  const fallbackEmp: EmployeeRecord = options.selectedEmployee || options.employees[0] || ({
+    id: "emp-001",
+    employeeCode: "VDWF-2026-0042",
+    candidateId: "cand-001",
+    fullName: "Anand Verma",
+    phone: "9823011111",
+    email: "anand.verma@example.com",
+    dateOfBirth: "1998-05-12",
+    gender: "MALE",
+    address: "Pune, Maharashtra",
+    qualification: "Diploma in Mechanical Engineering",
+    trade: "CNC Operator",
+    experienceYears: 4,
+    aadhaarReference: "XXXX-XXXX-4589",
+    panReference: "ABCDE1234F",
+    bankAccountNumber: "XXXXXX5678",
+    bankIfscCode: "SBIN0001234",
+    bankName: "State Bank of India",
+    uanReference: "100904561234",
+    esicReference: "31245678901234567",
+    employmentStatus: "ACTIVE",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  } as any);
+
+  const dossierModalHtml = `
+    <div id="vd-employee-modal-container">
+      ${renderEmployeeDossierModal(fallbackEmp, options.selectedTimeline || [])}
+    </div>
+  `;
+
   return renderPageContainer(`
     ${breadcrumbsHtml}
     ${errorAlertHtml}
     ${headerHtml}
     ${kpisHtml}
     ${tableSectionHtml}
+    ${dossierModalHtml}
   `);
 }
 
@@ -403,7 +435,7 @@ export function renderEmployeeDossierModal(
         <button 
           type="button" 
           class="vd-btn vd-btn-outline" 
-          onclick="document.getElementById('vd-modal-employee-dossier').close()"
+          onclick="document.getElementById('vd-modal-employee-dossier').style.display='none'"
         >
           Close Dossier
         </button>

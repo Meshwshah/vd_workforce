@@ -2014,3 +2014,69 @@ h1, h2, h3, .vd-page-title, .vd-section-title, .vd-stat-value {
   background-color: #f8fafc !important;
   overflow-x: auto !important;
 }
+
+/* --- Modal Scrollability & Sidebar Scrollbar (User Feedback Item 1 & 9) --- */
+.vd-app-sidebar {
+  max-height: calc(100vh - 64px) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(100, 116, 139, 0.35) transparent !important;
+}
+
+.vd-app-sidebar::-webkit-scrollbar {
+  width: 6px !important;
+}
+
+.vd-app-sidebar::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+.vd-app-sidebar::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35) !important;
+  border-radius: 9999px !important;
+}
+
+.vd-app-sidebar::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.6) !important;
+}
+
+.vd-modal-backdrop {
+  z-index: 9999 !important;
+}
+
+/* Ensure modal dialogs fit within viewport and are always scrollable */
+.vd-modal,
+.vd-modal-dialog {
+  max-height: 90vh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.vd-modal-body,
+#vd-add-client-modal .vd-modal-body,
+#vd-edit-client-modal .vd-modal-body,
+#vd-client-details-modal .vd-modal-body,
+#vd-assign-deployment-modal .vd-modal-body {
+  overflow-y: auto !important;
+  max-height: calc(90vh - 120px) !important;
+  padding: 24px !important;
+}
+
+/* Interactive Filter Card Pill States */
+.vd-stat-card.is-clickable {
+  cursor: pointer !important;
+  transition: all 0.15s ease !important;
+}
+
+.vd-stat-card.is-clickable:hover {
+  border-color: #3b82f6 !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 8px 16px -4px rgba(59, 130, 246, 0.12) !important;
+}
+
+.vd-stat-card.is-active-filter {
+  border: 2px solid #2563eb !important;
+  background: #f0f7ff !important;
+}
